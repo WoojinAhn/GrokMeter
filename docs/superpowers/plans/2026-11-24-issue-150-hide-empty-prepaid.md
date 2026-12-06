@@ -34,15 +34,15 @@ The user explicitly requests implementation and local installation. The before/a
 - [x] Implement one visibility decision, equivalent to `mode == .sharedWeekly && snapshot.credit.availability == .current && snapshot.credit.value?.remainingCents == 0` for hiding; preserve optional/stale semantics. Feed it into all title, row, tooltip, AX, preview and icon paths. Single readouts must be vertically centered, not a blank lower string with stacked layout.
 - [x] Run focused and full `swift test`; run `swift build -c release`. Final results: 1,351 tests passed, release build succeeded.
 - [x] Capture and inspect AppKit synthetic light/dark artifacts for empty, funded, exhausted and unknown states; cover transitions with view tests. Refresh affected public screenshots with synthetic identities only.
-- [x] Independent specification review passed. Gemini Neon design findings were reproduced/adjudicated and corrected; a fresh Gemini Neon XHigh final static review approved the candidate with no blocking defects. The coordinator verified tests and renders separately. GitHub Bugbot remains pending user acceptance of usage-based billing; no Grok CLI calls.
+- [x] Independent specification review passed. Gemini Neon design findings were reproduced/adjudicated and corrected; a fresh Gemini Neon XHigh final static review approved the candidate with no blocking defects. The coordinator verified tests and renders separately. Paid GitHub Bugbot activation was subsequently declined and is excluded from this delivery; no Grok CLI review calls.
 
 ## Task 2: Delivery
 
 **Files:** four localized READMEs, `docs/screenshots/popover-shared-no-purchases.png`, `docs/screenshots/settings-shared-no-purchases.png`, issue #150 evidence. Coordinator owns documentation and delivery; implementer may edit only Sources and Tests.
 
 - [x] Synchronize the shared behavior note in all four READMEs and sweep obsolete no-purchases presentation copy. Historical plans remain historical.
-- [ ] Commit/push with #150, open a focused PR against the installed authentication branch, and inspect the resulting CI and GitHub review.
-- [ ] Fetch origin/main before packaging, preserve the installed signing identity, back up the installed app and preferences, replace with the verified dev artifact and relaunch.
-- [ ] Verify signature/hash/build marker/settings; use native AX paths to check the actual zero-credit UI and successful authentication. Keep account screenshots private. Update #150 with measured evidence and any limits.
+- [x] Commit/push with #150, open a focused PR against the installed authentication branch, and inspect the resulting CI and GitHub review. PR #151 contains the UI implementation and the test-only #152 compatibility correction. All seven jobs in [run 45227106096](https://github.com/WoojinAhn/CursorMeter/actions/runs/45227106096) passed for application revision `fe1807d`, including four native smoke platforms and final artifact verification. No GitHub bot review ran.
+- [x] Fetch origin/main before packaging, preserve the installed signing identity, back up the installed app and preferences, replace with the verified dev artifact and relaunch. Installed development build: `fe1807d`; both the original app and the intermediate build have separate backups.
+- [x] Verify signature/hash/build marker/settings; use native AX paths to check the actual zero-credit UI and successful authentication. Keep account screenshots private. Update #150 with measured evidence and any limits. The installed binary and signing identity were reverified on December 6, 2026; functional settings are preserved. The only changed tracked preference is session-expiry diagnostic history.
 
-No purchase, paid validation inference, auth changes, merge, public release or issue closure is included. The user separately authorized GitHub Grok review integration and a PR.
+No purchase, paid validation inference, auth changes, merge, public release or issue closure is included. The user authorized a PR and investigation of GitHub Grok review integration, then declined the required paid activation. Bugbot remains disabled and is not a completion prerequisite.
