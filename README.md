@@ -1,23 +1,23 @@
 **English** | [한국어](README.ko.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 <p align="center">
-  <img src="Resources/AppIcon.png" width="80" alt="CursorMeter icon">
+  <img src="Resources/AppIcon.png" width="80" alt="GrokMeter icon">
 </p>
 
-<h1 align="center">CursorMeter</h1>
+<h1 align="center">GrokMeter</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
-  <img src="https://img.shields.io/github/license/WoojinAhn/CursorMeter" alt="License">
-  <img src="https://img.shields.io/github/v/release/WoojinAhn/CursorMeter" alt="Release">
+  <img src="https://img.shields.io/github/license/WoojinAhn/GrokMeter" alt="License">
+  <img src="https://img.shields.io/github/v/release/WoojinAhn/GrokMeter" alt="Release">
 </p>
 
 A lightweight macOS menu bar app for monitoring [Cursor](https://www.cursor.com/) IDE usage at a glance — no browser tab needed.
 
-Unlike in-editor extensions, CursorMeter runs independently as a native macOS app: always visible in the menu bar whether the IDE is open or not, with persistent login via Keychain across restarts.
+Unlike in-editor extensions, GrokMeter runs independently as a native macOS app: always visible in the menu bar whether the IDE is open or not, with persistent login via Keychain across restarts.
 
-Cursor [announced two usage pools for individual plans on February 11, 2026](https://cursor.com/blog/increased-agent-usage). CursorMeter now represents **Cursor Models** and **Other Models** separately, following Cursor’s reported usage percentages.
+Cursor [announced two usage pools for individual plans on February 11, 2026](https://cursor.com/blog/increased-agent-usage). GrokMeter now represents **Cursor Models** and **Other Models** separately, following Cursor’s reported usage percentages.
 
 The split meter has **one visual layout: a center pie and an outer ring**. For legacy monthly plans, Settings → Display lets you swap their placement and choose percentages, dollars, or both. Shared weekly plans keep weekly usage outside and prepaid consumption inside when credit remains. A verified zero balance uses a single weekly ring; Manage Credits stays available for funding.
 
@@ -39,7 +39,7 @@ The split meter has **one visual layout: a center pie and an outer ring**. For l
 - Settings UI (refresh interval, notification thresholds, menu bar display format, jump-effect intensity, weekly-chart style, recent usage)
 - Launch at login support
 - In-app update checker
-- **Zero-config login** — if the Cursor IDE is signed in on the same Mac, CursorMeter connects automatically (no separate login). If the IDE isn't signed in yet, the popover guides you: one click opens the IDE, and the app connects itself the moment you finish signing in. Logging out pauses the automatic IDE connection until you reconnect. Encrypted IDE tokens are supported. If access is needed, choose **Connect Cursor IDE** and authorize **Cursor Safe Storage** in the macOS prompt; automatic checks never show this prompt.
+- **Zero-config login** — if the Cursor IDE is signed in on the same Mac, GrokMeter connects automatically (no separate login). If the IDE isn't signed in yet, the popover guides you: one click opens the IDE, and the app connects itself the moment you finish signing in. Logging out pauses the automatic IDE connection until you reconnect. Encrypted IDE tokens are supported. If access is needed, choose **Connect Cursor IDE** and authorize **Cursor Safe Storage** in the macOS prompt; automatic checks never show this prompt.
 - **Browser (WebView) login is deprecated** — it still works (Google, GitHub, Enterprise SSO), but is hidden behind an opt-in: Settings → General → "Enable browser login". It reappears automatically only when the Cursor IDE app is not installed, so there is always at least one way to connect.
 - Auto-refresh at configurable intervals (1/2/5/15 min)
 - **Activity-driven refresh** — local Cursor activity triggers a refresh within ~1 minute instead of waiting for the next poll. Interval polling remains the fallback, including for usage from another device. Visibility depends on Cursor’s reporting delay. Toggle in Settings → Refresh → "Refresh on Cursor activity".
@@ -64,24 +64,26 @@ See [`SECURITY.md`](SECURITY.md) for the full threat model and reporting policy.
 
 ## Installation
 
+GrokMeter is the new name for CursorMeter. The installer below upgrades the app in `/Applications` while retaining its saved login, settings, and usage data. For a manual upgrade, quit CursorMeter, install and open GrokMeter, then remove the old `CursorMeter.app` to avoid launching both. Check **Launch at Login** after upgrading. Replace any previously saved, old-version install command with the command below.
+
 ### Quick Install (recommended)
 
 Run the same command on Apple Silicon and Intel Macs. The script detects your Mac, downloads the matching build, verifies its checksum when published, and installs it in `/Applications`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/main/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/WoojinAhn/GrokMeter/main/Scripts/install.sh | bash
 ```
 
 Intel installation requires a release with an `x86_64` ZIP. If the latest release does not include one yet, the script stops without replacing your existing app.
 
 ### Manual Install
 
-1. Download the ZIP for your Mac from [Releases](https://github.com/WoojinAhn/CursorMeter/releases): **Apple Silicon:** `CursorMeter-<version>.zip`; **Intel:** `CursorMeter-<version>-x86_64.zip` (when included in the release).
+1. Download the ZIP for your Mac from [Releases](https://github.com/WoojinAhn/GrokMeter/releases): **Apple Silicon:** `GrokMeter-<version>.zip`; **Intel:** `GrokMeter-<version>-x86_64.zip` (when included in the release).
 2. Optional — if the release includes a `.zip.sha256` asset, you can check the download:
-   `shasum -a 256 -c CursorMeter-<version>.zip.sha256`
-   For Intel, use `CursorMeter-<version>-x86_64.zip.sha256` instead.
+   `shasum -a 256 -c GrokMeter-<version>.zip.sha256`
+   For Intel, use `GrokMeter-<version>-x86_64.zip.sha256` instead.
    (This detects a corrupted or wrong file. It is not a publisher signature — the app is ad-hoc signed, see step 4.)
-3. Unzip and drag `CursorMeter.app` to `/Applications`
+3. Unzip and drag `GrokMeter.app` to `/Applications`
 4. On first launch, macOS may block the app (unsigned). To bypass:
    - **Right-click** the app → **Open** → click **Open** in the dialog
    - Or: System Settings → Privacy & Security → click **Open Anyway**
@@ -93,10 +95,10 @@ Intel installation requires a release with an `x86_64` ZIP. If the latest releas
 bash Scripts/package_app.sh
 
 # Install
-cp -r CursorMeter.app /Applications/
+cp -r GrokMeter.app /Applications/
 ```
 
-Requires Swift 6.0+ and Xcode. To build for a specific architecture, run `BUILD_ARCH=arm64 bash Scripts/package_app.sh` or `BUILD_ARCH=x86_64 bash Scripts/package_app.sh`. Both produce `CursorMeter.app`; set `APP_OUTPUT_DIR` to keep them in separate directories.
+Requires Swift 6.0+ and Xcode. To build for a specific architecture, run `BUILD_ARCH=arm64 bash Scripts/package_app.sh` or `BUILD_ARCH=x86_64 bash Scripts/package_app.sh`. Both produce `GrokMeter.app`; set `APP_OUTPUT_DIR` to keep them in separate directories.
 
 For fewer Keychain prompts when replacing local builds, see [local development signing](docs/LOCAL_SIGNING.md). Downloaded releases are unchanged.
 
@@ -114,7 +116,7 @@ This app uses several of Cursor's **undocumented internal endpoints** (usage, au
 
 ## Contributing
 
-Found a bug or have an idea? [Open an issue](https://github.com/WoojinAhn/CursorMeter/issues) — feedback and suggestions are always welcome. Pull requests are not accepted at this time.
+Found a bug or have an idea? [Open an issue](https://github.com/WoojinAhn/GrokMeter/issues) — feedback and suggestions are always welcome. Pull requests are not accepted at this time.
 
 ## Screenshots
 

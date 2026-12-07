@@ -1,10 +1,14 @@
 # Local development signing
 
-CursorMeter normally packages apps with ad-hoc signing. You can opt into a reusable
+GrokMeter normally packages apps with ad-hoc signing. You can opt into a reusable
 Apple Development identity so successive local builds have a stable signing
 requirement. This is for developers replacing their own local builds. It does not
 change downloaded releases or resolve their update-time Keychain prompts; public
-Developer ID signing and notarization are tracked separately in [#31](https://github.com/WoojinAhn/CursorMeter/issues/31).
+Developer ID signing and notarization are tracked separately in [#31](https://github.com/WoojinAhn/GrokMeter/issues/31).
+
+The GrokMeter rename retains the `com.woojin.CursorMeter` bundle identifier and
+designated requirement. Keep the same selected identity when replacing a local
+CursorMeter build; changing the app name does not require a new certificate.
 
 ## One-time setup
 
@@ -38,8 +42,8 @@ From the repository root:
 
 ```bash
 CM_DEV_SIGNING_IDENTITY='YOUR_40_HEX_SHA1' bash Scripts/package_app.sh
-codesign --verify --deep --strict CursorMeter.app
-codesign -d -r- CursorMeter.app
+codesign --verify --deep --strict GrokMeter.app
+codesign -d -r- GrokMeter.app
 ```
 
 Replace the placeholder with your fingerprint. The designated requirement must

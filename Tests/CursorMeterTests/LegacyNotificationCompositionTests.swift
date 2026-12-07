@@ -161,7 +161,7 @@ final class LegacyNotificationCompositionTests: XCTestCase {
         let manager = NotificationManager(requestAuthorization: { true }, deliver: {
             messages.append(($0.identifier, .init(title: $0.content.title, body: $0.content.body)))
         })
-        await manager.notifyUpdateAvailable(version: "0.8.2", releaseURL: "https://github.com/WoojinAhn/CursorMeter/releases/tag/v0.8.2")
+        await manager.notifyUpdateAvailable(version: "0.8.2", releaseURL: "https://github.com/WoojinAhn/GrokMeter/releases/tag/v0.8.2")
         await manager.notifyRefreshFailing()
         await manager.notifySessionExpired()
         XCTAssertEqual(messages.map(\.0), ["update-available", "refresh-failing", "session-expired"])

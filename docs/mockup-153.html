@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GrokMeter naming preview</title>
+<style>
+  :root { color-scheme: light dark; font: 16px -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { max-width: 900px; margin: 70px auto; padding: 0 24px; background: #202024; color: #f0f0f4; }
+  h1 { font-size: 30px; letter-spacing: -.5px; margin-bottom: 12px; }
+  p { color: #c5c5cc; line-height: 1.6; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 36px 0; }
+  article { background: #303034; border: 1px solid #55555d; border-radius: 18px; padding: 28px; }
+  h2 { margin: 0 0 24px; font-size: 14px; color: #b9b9c2; font-weight: 500; }
+  .app { display: flex; gap: 14px; align-items: center; margin-bottom: 28px; font-size: 25px; font-weight: 600; }
+  img { width: 64px; height: 64px; }
+  dl { margin: 0; } dt { color: #b9b9c2; font-size: 13px; margin-top: 18px; } dd { margin: 6px 0 0; }
+  code { font-size: 13px; overflow-wrap: anywhere; }
+  @media (max-width: 640px) { main { grid-template-columns: 1fr; } body { margin-top: 30px; } }
+</style>
+<h1>One app, a new name</h1>
+<p>The meter, settings layout, and Manage Credits stay in place. This preview shows naming changes only.</p>
+<main>
+  <article><h2>BEFORE</h2><div class="app"><img src="../Resources/AppIcon.png" alt="">CursorMeter</div>
+    <dl><dt>Application</dt><dd><code>CursorMeter.app</code></dd><dt>Menu bar accessibility name</dt><dd>CursorMeter</dd><dt>Apple Silicon download</dt><dd><code>CursorMeter-0.13.2.zip</code></dd></dl>
+  </article>
+  <article><h2>AFTER</h2><div class="app"><img src="../Resources/AppIcon.png" alt="">GrokMeter</div>
+    <dl><dt>Application</dt><dd><code>GrokMeter.app</code></dd><dt>Menu bar accessibility name</dt><dd>GrokMeter</dd><dt>Apple Silicon download</dt><dd><code>GrokMeter-0.14.0.zip</code></dd></dl>
+  </article>
+</main>
+<p>Existing saved login, preferences, and usage data keep their storage identities. Cursor IDE connection names continue to identify the provider.</p>
+</html>

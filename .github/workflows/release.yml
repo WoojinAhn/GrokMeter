@@ -72,19 +72,19 @@ jobs:
             echo ""
             echo "### Quick Install (recommended)"
             echo ""
-            echo 'Automatically selects the Apple Silicon or Intel build, downloads, unzips, removes quarantine, and moves to `/Applications`. ([view script](https://github.com/WoojinAhn/CursorMeter/blob/'"${GITHUB_REF_NAME}"'/Scripts/install.sh))'
+            echo 'Automatically selects the Apple Silicon or Intel build, downloads, unzips, removes quarantine, and moves to `/Applications`. ([view script](https://github.com/WoojinAhn/GrokMeter/blob/'"${GITHUB_REF_NAME}"'/Scripts/install.sh))'
             echo ""
             echo '```bash'
-            echo "curl -fsSL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/${GITHUB_REF_NAME}/Scripts/install.sh | bash"
+            echo "curl -fsSL https://raw.githubusercontent.com/WoojinAhn/GrokMeter/${GITHUB_REF_NAME}/Scripts/install.sh | bash"
             echo '```'
             echo ""
             echo "### Manual Install"
-            echo "1. Download **CursorMeter-${VERSION}.zip** for Apple Silicon or **CursorMeter-${VERSION}-x86_64.zip** for Intel (macOS 14 or later)."
-            echo '2. Download the matching `.zip.sha256` file. Apple Silicon: `shasum -a 256 -c CursorMeter-'"${VERSION}"'.zip.sha256`; Intel: `shasum -a 256 -c CursorMeter-'"${VERSION}"'-x86_64.zip.sha256`.'
+            echo "1. Download **GrokMeter-${VERSION}.zip** for Apple Silicon or **GrokMeter-${VERSION}-x86_64.zip** for Intel (macOS 14 or later)."
+            echo '2. Download the matching `.zip.sha256` file. Apple Silicon: `shasum -a 256 -c GrokMeter-'"${VERSION}"'.zip.sha256`; Intel: `shasum -a 256 -c GrokMeter-'"${VERSION}"'-x86_64.zip.sha256`.'
             echo "3. Unzip the archive"
-            echo '4. Remove quarantine: `xattr -cr CursorMeter.app`'
+            echo '4. Remove quarantine: `xattr -cr GrokMeter.app`'
             echo '5. If upgrading, quit the running app first (menu bar → Quit)'
-            echo '6. Move `CursorMeter.app` to `/Applications`'
+            echo '6. Move `GrokMeter.app` to `/Applications`'
             echo "7. Launch from Applications or Spotlight"
             echo ""
             echo "---"
@@ -93,19 +93,19 @@ jobs:
             echo ""
             echo "### 빠른 설치 (권장)"
             echo ""
-            echo 'Apple Silicon 또는 Intel 빌드를 자동 선택하고 다운로드, 압축 해제, 격리 해제, `/Applications` 이동을 자동으로 수행합니다. ([스크립트 보기](https://github.com/WoojinAhn/CursorMeter/blob/'"${GITHUB_REF_NAME}"'/Scripts/install.sh))'
+            echo 'Apple Silicon 또는 Intel 빌드를 자동 선택하고 다운로드, 압축 해제, 격리 해제, `/Applications` 이동을 자동으로 수행합니다. ([스크립트 보기](https://github.com/WoojinAhn/GrokMeter/blob/'"${GITHUB_REF_NAME}"'/Scripts/install.sh))'
             echo ""
             echo '```bash'
-            echo "curl -fsSL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/${GITHUB_REF_NAME}/Scripts/install.sh | bash"
+            echo "curl -fsSL https://raw.githubusercontent.com/WoojinAhn/GrokMeter/${GITHUB_REF_NAME}/Scripts/install.sh | bash"
             echo '```'
             echo ""
             echo "### 수동 설치"
-            echo "1. Apple Silicon은 **CursorMeter-${VERSION}.zip**, Intel은 **CursorMeter-${VERSION}-x86_64.zip** 다운로드 (macOS 14 이상)."
-            echo '2. 해당 ZIP의 `.zip.sha256` 파일도 다운로드합니다. Apple Silicon: `shasum -a 256 -c CursorMeter-'"${VERSION}"'.zip.sha256`; Intel: `shasum -a 256 -c CursorMeter-'"${VERSION}"'-x86_64.zip.sha256`.'
+            echo "1. Apple Silicon은 **GrokMeter-${VERSION}.zip**, Intel은 **GrokMeter-${VERSION}-x86_64.zip** 다운로드 (macOS 14 이상)."
+            echo '2. 해당 ZIP의 `.zip.sha256` 파일도 다운로드합니다. Apple Silicon: `shasum -a 256 -c GrokMeter-'"${VERSION}"'.zip.sha256`; Intel: `shasum -a 256 -c GrokMeter-'"${VERSION}"'-x86_64.zip.sha256`.'
             echo "3. 압축 해제"
-            echo '4. 격리 해제: `xattr -cr CursorMeter.app`'
+            echo '4. 격리 해제: `xattr -cr GrokMeter.app`'
             echo '5. 업그레이드 시, 실행 중인 앱 먼저 종료 (메뉴바 → Quit)'
-            echo '6. `CursorMeter.app`을 `/Applications`로 이동'
+            echo '6. `GrokMeter.app`을 `/Applications`로 이동'
             echo "7. Applications 또는 Spotlight에서 실행"
             echo ""
             echo "---"
@@ -133,10 +133,10 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
-            verified/CursorMeter-${{ steps.version.outputs.version }}.zip
-            verified/CursorMeter-${{ steps.version.outputs.version }}.zip.sha256
-            verified/CursorMeter-${{ steps.version.outputs.version }}-x86_64.zip
-            verified/CursorMeter-${{ steps.version.outputs.version }}-x86_64.zip.sha256
+            verified/GrokMeter-${{ steps.version.outputs.version }}.zip
+            verified/GrokMeter-${{ steps.version.outputs.version }}.zip.sha256
+            verified/GrokMeter-${{ steps.version.outputs.version }}-x86_64.zip
+            verified/GrokMeter-${{ steps.version.outputs.version }}-x86_64.zip.sha256
             verified/build-*.json
             verified/smoke-*.json
           fail_on_unmatched_files: true

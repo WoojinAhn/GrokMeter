@@ -1,23 +1,23 @@
 [English](README.md) | [한국어](README.ko.md) | [简体中文](README.zh-CN.md) | **日本語**
 
 <p align="center">
-  <img src="Resources/AppIcon.png" width="80" alt="CursorMeter のアイコン">
+  <img src="Resources/AppIcon.png" width="80" alt="GrokMeter のアイコン">
 </p>
 
-<h1 align="center">CursorMeter</h1>
+<h1 align="center">GrokMeter</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
-  <img src="https://img.shields.io/github/license/WoojinAhn/CursorMeter" alt="ライセンス">
-  <img src="https://img.shields.io/github/v/release/WoojinAhn/CursorMeter" alt="リリース">
+  <img src="https://img.shields.io/github/license/WoojinAhn/GrokMeter" alt="ライセンス">
+  <img src="https://img.shields.io/github/v/release/WoojinAhn/GrokMeter" alt="リリース">
 </p>
 
 [Cursor](https://www.cursor.com/) IDE の使用量をひと目で確認できる、軽量な macOS メニューバーアプリです。ブラウザーのタブを開く必要はありません。
 
-エディター内の拡張機能とは異なり、CursorMeter は独立したネイティブ macOS アプリとして動作します。IDE を開いていなくてもメニューバーに常駐し、Keychain により再起動後もログイン状態を維持します。
+エディター内の拡張機能とは異なり、GrokMeter は独立したネイティブ macOS アプリとして動作します。IDE を開いていなくてもメニューバーに常駐し、Keychain により再起動後もログイン状態を維持します。
 
-Cursor は [2026 年 2 月 11 日、個人向けプランに 2 つの使用枠を導入すると発表しました](https://cursor.com/blog/increased-agent-usage)。CursorMeter は現在、Cursor が報告する使用率に従い、**Cursor Models** と **Other Models** を分けて表示します。
+Cursor は [2026 年 2 月 11 日、個人向けプランに 2 つの使用枠を導入すると発表しました](https://cursor.com/blog/increased-agent-usage)。GrokMeter は現在、Cursor が報告する使用率に従い、**Cursor Models** と **Other Models** を分けて表示します。
 
 2 つの使用枠のメーターは、**中央の円グラフと外側のリングという 1 種類のレイアウト**に対応しています。従来の月間プランでは Settings → Display で配置を入れ替え、パーセント、ドル金額、または両方を選べます。共有週間プランでは外側に週間使用量を表示し、プリペイド残高がある場合は中央に消費率を表示します。残高がゼロと確認できた場合は週間リングのみを表示し、チャージ用の Manage Credits メニューは維持します。
 
@@ -39,7 +39,7 @@ Cursor は [2026 年 2 月 11 日、個人向けプランに 2 つの使用枠�
 - 設定画面（更新間隔、通知しきい値、メニューバーの表示形式、急増エフェクトの強度、週間グラフのスタイル、最近の使用履歴）
 - ログイン時の起動に対応
 - アプリ内でのアップデート確認
-- **設定不要のログイン** — 同じ Mac 上の Cursor IDE にログイン済みなら、CursorMeter が自動的に接続します（別途ログインする必要はありません）。IDE にまだログインしていない場合はポップオーバーで案内します。1 回のクリックで IDE を開き、ログインが完了するとアプリが自動接続します。ログアウトすると、再接続するまで IDE への自動接続を停止します。 暗号化されたIDEトークンにも対応しています。アクセス許可が必要な場合は **Connect Cursor IDE** を選び、macOSの **Cursor Safe Storage** 要求を許可してください。自動確認ではこのダイアログを表示しません。
+- **設定不要のログイン** — 同じ Mac 上の Cursor IDE にログイン済みなら、GrokMeter が自動的に接続します（別途ログインする必要はありません）。IDE にまだログインしていない場合はポップオーバーで案内します。1 回のクリックで IDE を開き、ログインが完了するとアプリが自動接続します。ログアウトすると、再接続するまで IDE への自動接続を停止します。 暗号化されたIDEトークンにも対応しています。アクセス許可が必要な場合は **Connect Cursor IDE** を選び、macOSの **Cursor Safe Storage** 要求を許可してください。自動確認ではこのダイアログを表示しません。
 - **ブラウザー（WebView）ログインは非推奨** — 引き続き利用できます（Google、GitHub、Enterprise SSO）が、初期状態では非表示です。Settings → General → "Enable browser login" で明示的に有効にできます。Cursor IDE アプリがインストールされていない場合に限り自動的に再表示されるため、少なくとも 1 つの接続方法が常に用意されます。
 - 自動更新間隔を設定可能（1/2/5/15 分）
 - **アクティビティに応じた更新** — ローカルの Cursor の動作を検知すると、次の定期ポーリングを待たずに約 1 分以内に更新します。定期ポーリングは、ほかのデバイスでの利用分も含めてフォールバックとして引き続き使われます。表示までの時間は Cursor の報告遅延に左右されます。Settings → Refresh → "Refresh on Cursor activity" で切り替えられます。
@@ -64,24 +64,26 @@ Cursor は [2026 年 2 月 11 日、個人向けプランに 2 つの使用枠�
 
 ## インストール
 
+GrokMeter は CursorMeter の新しい名前です。以下のインストーラーは、保存済みのログイン・設定・使用量データを維持しながら `/Applications` のアプリを更新します。手動更新では CursorMeter を終了し、GrokMeter をインストールして起動した後、二重起動を避けるため古い `CursorMeter.app` を削除してください。更新後は **Launch at Login** も確認してください。以前のバージョンに固定されたインストールコマンドを保存している場合は、以下のコマンドに置き換えてください。
+
 ### クイックインストール（推奨）
 
 Apple Silicon と Intel Mac で同じコマンドを実行できます。スクリプトが Mac を判別して対応するビルドをダウンロードし、チェックサムが公開されていれば検証したうえで、`/Applications` にインストールします。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/main/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/WoojinAhn/GrokMeter/main/Scripts/install.sh | bash
 ```
 
 Intel へのインストールには、`x86_64` ZIP を含むリリースが必要です。最新リリースにまだ含まれていない場合、既存のアプリを置き換えずにスクリプトを終了します。
 
 ### 手動インストール
 
-1. [Releases](https://github.com/WoojinAhn/CursorMeter/releases) から Mac に対応する ZIP をダウンロードします。**Apple Silicon：** `CursorMeter-<version>.zip`、**Intel：** `CursorMeter-<version>-x86_64.zip`（リリースに含まれる場合）。
+1. [Releases](https://github.com/WoojinAhn/GrokMeter/releases) から Mac に対応する ZIP をダウンロードします。**Apple Silicon：** `GrokMeter-<version>.zip`、**Intel：** `GrokMeter-<version>-x86_64.zip`（リリースに含まれる場合）。
 2. 任意 — リリースに `.zip.sha256` ファイルが含まれていれば、ダウンロード内容を検証できます。
-   `shasum -a 256 -c CursorMeter-<version>.zip.sha256`
-   Intel では `CursorMeter-<version>-x86_64.zip.sha256` を使ってください。
+   `shasum -a 256 -c GrokMeter-<version>.zip.sha256`
+   Intel では `GrokMeter-<version>-x86_64.zip.sha256` を使ってください。
    （破損したファイルや誤ったファイルを検出するための確認であり、配布者の署名を検証するものではありません。アプリは ad-hoc 署名です。手順 4 を参照してください。）
-3. 解凍して `CursorMeter.app` を `/Applications` にドラッグします
+3. 解凍して `GrokMeter.app` を `/Applications` にドラッグします
 4. 初回起動時、macOS がアプリをブロックすることがあります（未署名）。次の方法で開けます。
    - アプリを**右クリック** → **Open** → ダイアログで **Open** をクリック
    - または System Settings → Privacy & Security → **Open Anyway** をクリック
@@ -93,10 +95,10 @@ Intel へのインストールには、`x86_64` ZIP を含むリリースが必�
 bash Scripts/package_app.sh
 
 # インストール
-cp -r CursorMeter.app /Applications/
+cp -r GrokMeter.app /Applications/
 ```
 
-Swift 6.0+ と Xcode が必要です。特定のアーキテクチャ向けにビルドするには、`BUILD_ARCH=arm64 bash Scripts/package_app.sh` または `BUILD_ARCH=x86_64 bash Scripts/package_app.sh` を実行します。どちらも `CursorMeter.app` を生成するため、別々のディレクトリに保存する場合は `APP_OUTPUT_DIR` を設定してください。
+Swift 6.0+ と Xcode が必要です。特定のアーキテクチャ向けにビルドするには、`BUILD_ARCH=arm64 bash Scripts/package_app.sh` または `BUILD_ARCH=x86_64 bash Scripts/package_app.sh` を実行します。どちらも `GrokMeter.app` を生成するため、別々のディレクトリに保存する場合は `APP_OUTPUT_DIR` を設定してください。
 
 ローカルビルドの入れ替え時にキーチェーンの承認を繰り返す場合は、[ローカル開発用の署名（英語）](docs/LOCAL_SIGNING.md)を参照してください。ダウンロードするリリースには影響しません。
 
@@ -114,7 +116,7 @@ swift test    # 全テストを実行（Xcode が必要）
 
 ## コントリビュート
 
-不具合やアイデアがあれば、[issue を作成](https://github.com/WoojinAhn/CursorMeter/issues)してください。フィードバックや提案はいつでも歓迎します。現在、Pull Request は受け付けていません。
+不具合やアイデアがあれば、[issue を作成](https://github.com/WoojinAhn/GrokMeter/issues)してください。フィードバックや提案はいつでも歓迎します。現在、Pull Request は受け付けていません。
 
 ## スクリーンショット
 

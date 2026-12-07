@@ -33,17 +33,22 @@ fi
 
 # 1. Reinstall (CLAUDE.md App Reinstall sequence)
 bash Scripts/package_app.sh
-pkill -9 -x CursorMeter || true
-rm -rf /Applications/CursorMeter.app
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+if [ -e /Applications/CursorMeter.app ]; then
+    echo "ERROR: migrate CursorMeter with Scripts/install.sh before capturing GrokMeter." >&2
+    echo "This capture helper does not perform the renamed-app migration." >&2
+    exit 1
+fi
+pkill -9 -x GrokMeter || true
+rm -rf /Applications/GrokMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 sleep 2
 
 # 2. Open Settings via the popover (retry loop — the status-item click toggles,
 #    so never assume open/closed state).
 osascript <<'EOF'
 tell application "System Events"
-  tell process "CursorMeter"
+  tell process "GrokMeter"
     repeat with i from 1 to 3
       click menu bar item 1 of menu bar 1
       delay 0.6
@@ -62,7 +67,7 @@ EOF
 for TAB in "${TABS[@]}"; do
   GEOM=$(osascript <<EOF
 tell application "System Events"
-  tell process "CursorMeter"
+  tell process "GrokMeter"
     click button "$TAB" of toolbar 1 of window 1
     delay 0.9
     set {posX, posY} to position of window 1

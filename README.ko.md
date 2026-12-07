@@ -1,23 +1,23 @@
 [English](README.md) | **한국어** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 <p align="center">
-  <img src="Resources/AppIcon.png" width="80" alt="CursorMeter icon">
+  <img src="Resources/AppIcon.png" width="80" alt="GrokMeter icon">
 </p>
 
-<h1 align="center">CursorMeter</h1>
+<h1 align="center">GrokMeter</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
-  <img src="https://img.shields.io/github/license/WoojinAhn/CursorMeter" alt="License">
-  <img src="https://img.shields.io/github/v/release/WoojinAhn/CursorMeter" alt="Release">
+  <img src="https://img.shields.io/github/license/WoojinAhn/GrokMeter" alt="License">
+  <img src="https://img.shields.io/github/v/release/WoojinAhn/GrokMeter" alt="Release">
 </p>
 
 [Cursor](https://www.cursor.com/) IDE의 사용량을 macOS 메뉴바에서 한눈에 모니터링하는 경량 앱입니다. 브라우저 탭을 열 필요 없이 확인할 수 있습니다.
 
-에디터 내 확장과 달리, CursorMeter는 네이티브 macOS 앱으로 독립 실행됩니다. IDE를 열지 않아도 메뉴바에서 항상 확인 가능하며, Keychain 기반으로 재시작 후에도 로그인이 유지됩니다.
+에디터 내 확장과 달리, GrokMeter는 네이티브 macOS 앱으로 독립 실행됩니다. IDE를 열지 않아도 메뉴바에서 항상 확인 가능하며, Keychain 기반으로 재시작 후에도 로그인이 유지됩니다.
 
-Cursor는 [2026년 2월 11일 개인 요금제의 사용량 풀 분리를 공식 발표했습니다](https://cursor.com/blog/increased-agent-usage). CursorMeter도 Cursor가 제공하는 사용률에 맞춰 **Cursor Models**와 **Other Models**를 각각 보여줍니다.
+Cursor는 [2026년 2월 11일 개인 요금제의 사용량 풀 분리를 공식 발표했습니다](https://cursor.com/blog/increased-agent-usage). GrokMeter도 Cursor가 제공하는 사용률에 맞춰 **Cursor Models**와 **Other Models**를 각각 보여줍니다.
 
 분리 미터는 **중앙 원과 바깥 링으로 구성된 한 가지 표현 방식**을 제공합니다. 기존 월간 플랜은 설정 → Display에서 안팎 배치와 퍼센트·달러·둘 다 표시를 선택할 수 있습니다. 공유 주간 플랜은 바깥에 주간 사용량을 표시하고, 크레딧이 남아 있을 때 안쪽에 소진율을 표시합니다. 잔액이 0으로 확인되면 주간 링만 표시하며, 충전을 위한 Manage Credits 메뉴는 유지합니다.
 
@@ -64,24 +64,26 @@ Cursor는 [2026년 2월 11일 개인 요금제의 사용량 풀 분리를 공식
 
 ## 설치
 
+GrokMeter는 CursorMeter의 새 이름입니다. 아래 설치 스크립트는 저장된 로그인·설정·사용량 데이터를 유지하면서 `/Applications`의 앱을 교체합니다. 수동으로 업그레이드한다면 CursorMeter를 종료하고 GrokMeter를 설치·실행한 뒤, 두 앱이 함께 실행되지 않도록 기존 `CursorMeter.app`을 제거하세요. 업그레이드 후 **Launch at Login**도 확인하세요. 이전 버전에 고정된 설치 명령을 저장해 두었다면 아래 명령으로 바꾸세요.
+
 ### 빠른 설치 (권장)
 
 Apple Silicon과 Intel Mac에서 같은 명령어를 실행하면 됩니다. 스크립트가 Mac을 자동 판별해 맞는 빌드를 다운로드하고, 체크섬이 게시되어 있으면 검증한 뒤 `/Applications`에 설치합니다.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/main/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/WoojinAhn/GrokMeter/main/Scripts/install.sh | bash
 ```
 
 Intel 설치에는 `x86_64` ZIP이 포함된 릴리스가 필요합니다. 최신 릴리스에 해당 파일이 아직 없으면 기존 앱을 교체하지 않고 중단합니다.
 
 ### 수동 설치
 
-1. [Releases](https://github.com/WoojinAhn/CursorMeter/releases)에서 Mac에 맞는 ZIP 다운로드: **Apple Silicon:** `CursorMeter-<version>.zip`; **Intel:** `CursorMeter-<version>-x86_64.zip` (릴리스에 포함된 경우).
+1. [Releases](https://github.com/WoojinAhn/GrokMeter/releases)에서 Mac에 맞는 ZIP 다운로드: **Apple Silicon:** `GrokMeter-<version>.zip`; **Intel:** `GrokMeter-<version>-x86_64.zip` (릴리스에 포함된 경우).
 2. (선택) 릴리즈에 `.zip.sha256` 자산이 있으면 다운로드를 확인할 수 있습니다:
-   `shasum -a 256 -c CursorMeter-<version>.zip.sha256`
-   Intel은 대신 `CursorMeter-<version>-x86_64.zip.sha256` 파일을 사용합니다.
+   `shasum -a 256 -c GrokMeter-<version>.zip.sha256`
+   Intel은 대신 `GrokMeter-<version>-x86_64.zip.sha256` 파일을 사용합니다.
    (손상되거나 잘못된 파일을 걸러냅니다. 배포자 서명이 아닙니다 — 앱은 ad-hoc 서명이므로 4단계 참고.)
-3. 압축 해제 후 `CursorMeter.app`을 `/Applications`로 이동
+3. 압축 해제 후 `GrokMeter.app`을 `/Applications`로 이동
 4. 최초 실행 시 macOS가 차단할 수 있습니다 (미서명 앱). 우회 방법:
    - 앱을 **우클릭** → **열기** → 대화상자에서 **열기** 클릭
    - 또는: 시스템 설정 → 개인정보 보호 및 보안 → **확인 없이 열기** 클릭
@@ -93,10 +95,10 @@ Intel 설치에는 `x86_64` ZIP이 포함된 릴리스가 필요합니다. 최�
 bash Scripts/package_app.sh
 
 # 설치
-cp -r CursorMeter.app /Applications/
+cp -r GrokMeter.app /Applications/
 ```
 
-Swift 6.0+ 및 Xcode가 필요합니다. 특정 아키텍처로 빌드하려면 `BUILD_ARCH=arm64 bash Scripts/package_app.sh` 또는 `BUILD_ARCH=x86_64 bash Scripts/package_app.sh`를 실행합니다. 둘 다 `CursorMeter.app`을 생성하며, `APP_OUTPUT_DIR`을 지정하면 서로 다른 디렉터리에 보관할 수 있습니다.
+Swift 6.0+ 및 Xcode가 필요합니다. 특정 아키텍처로 빌드하려면 `BUILD_ARCH=arm64 bash Scripts/package_app.sh` 또는 `BUILD_ARCH=x86_64 bash Scripts/package_app.sh`를 실행합니다. 둘 다 `GrokMeter.app`을 생성하며, `APP_OUTPUT_DIR`을 지정하면 서로 다른 디렉터리에 보관할 수 있습니다.
 
 로컬 빌드를 교체할 때 키체인 승인 반복을 줄이려면 [로컬 개발 빌드 서명](docs/LOCAL_SIGNING.ko.md)을 참고하세요. 다운로드하는 릴리즈는 바뀌지 않습니다.
 
@@ -114,7 +116,7 @@ swift test    # 전체 테스트 실행 (Xcode 필요)
 
 ## 기여하기
 
-버그를 발견하셨거나 아이디어가 있으신가요? [이슈를 열어주세요](https://github.com/WoojinAhn/CursorMeter/issues) — 피드백과 제안은 언제나 환영합니다. 현재 Pull Request는 받지 않습니다.
+버그를 발견하셨거나 아이디어가 있으신가요? [이슈를 열어주세요](https://github.com/WoojinAhn/GrokMeter/issues) — 피드백과 제안은 언제나 환영합니다. 현재 Pull Request는 받지 않습니다.
 
 ## 스크린샷
 

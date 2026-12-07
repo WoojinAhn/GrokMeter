@@ -9,11 +9,13 @@ final class ExternalURLTests: XCTestCase {
     }
 
     func testAllowsGitHubRepoPath() {
-        XCTAssertTrue(
-            ExternalURL.isAllowedGitHub(
-                URL(string: "https://github.com/WoojinAhn/CursorMeter/releases/latest")!
+        for repository in ["GrokMeter", "CursorMeter"] {
+            XCTAssertTrue(
+                ExternalURL.isAllowedGitHub(
+                    URL(string: "https://github.com/WoojinAhn/\(repository)/releases/latest")!
+                )
             )
-        )
+        }
     }
 
     func testAllowsApiGitHubSubdomain() {
