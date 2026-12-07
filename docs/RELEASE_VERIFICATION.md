@@ -15,7 +15,11 @@ crash (#140); this gate adds process-level startup and refresh coverage (#142).
 2. Each job packages its architecture once using `package_app.sh`, with
    `BUILD_CHANNEL=release`. It records the ZIP and executable hashes, source
    commit/ref, version, Swift/Xcode/SDK versions, compiler command/target,
-   developer directory, runner image, and macOS build.
+   developer directory, runner image, and macOS build. The same ZIP then passes
+   fresh-install, CursorMeter migration, and failed-launch rollback tests in
+   temporary installation directories. HTTP uses local fixtures and launch uses
+   the isolated smoke mode; these tests do not verify the user's Login Items or
+   Keychain authorization experience.
 3. Four jobs download those same archives and execute them natively on macOS 15
    and 26, on both ARM and Intel. No compilation or re-signing occurs here.
 4. The final verification job checks both archive checksums against all four
@@ -58,7 +62,7 @@ also confirms that these controls are rejected as timeout and SIGABRT.
 Run the gate against a release-style archive prepared from the desired commit:
 
 ```bash
-python3 Scripts/test_release_app.py CursorMeter-0.0.0-ci.zip \
+python3 Scripts/test_release_app.py GrokMeter-0.0.0-ci.zip \
   --expected-arch arm64 --expected-version 0.0.0-ci \
   --report smoke-local.json --timeout 60 \
   --negative-controls --negative-timeout 5

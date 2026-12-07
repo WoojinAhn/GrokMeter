@@ -1,14 +1,14 @@
 # Cursor API — Reference
 
-Internal reference for the (undocumented) Cursor API surface used by CursorMeter. All endpoints are observed via the `cursor.com/dashboard` web client.
+Internal reference for the (undocumented) Cursor API surface used by CursorMeter. Sources include the `cursor.com/dashboard` web client and official bundled Cursor IDE/CLI clients.
 
 > **Status disclaimer**: every endpoint listed here is undocumented and not part of any public contract. Schemas, paths, query parameters, and authentication mechanics can change without notice. Treat as best-effort observation, not as a stable API.
 
 ## Authentication
 
-- **Session cookie** captured by `LoginWindow` after web-based login (`https://www.cursor.com/dashboard`).
+- **Session credential** derived from the signed-in Cursor IDE, or a cookie captured by `LoginWindow` after web-based login (`https://www.cursor.com/dashboard`).
 - The auth-bearing cookie is `WorkosCursorSessionToken` (current as of 2026-05). See `LoginWindow.requiredCookieNames`.
-- All endpoints below are GETs/POSTs with cookies attached.
+- Legacy `cursor.com` endpoints are GETs/POSTs with cookies attached. The shared-plan DashboardService methods below use the access JWT from the same selected credential as Bearer authorization, without a Cookie header.
 - **Bearer-token Admin API** at `api.cursor.com/teams/*` is a separate surface (team admin only) and is **not used by this app**.
 
 ## Endpoints used by CursorMeter (production code)
@@ -198,7 +198,7 @@ Many `/api/dashboard/*` POST endpoints exist (e.g. `get-team-spend`, `get-curren
 ## Known limitations / open questions
 
 - **Personal Pro/Pro+ weekly events** — `teamId: 0` verified on free and Ultra; Pro/Pro+ remain unverified. While logged in with the chart enabled, transient weekly fetch failures preserve cached data; two consecutive failures show the last successful update date and time. After a weekly fetch failure with no cached history available, a compact unavailable/retrying message is shown instead. Existing cache invalidation for rejected request shapes or access is unchanged.
-- **Weekly/recent pagination** — the shared weekly pipeline stops at the reported total, an empty page, or the 7-day cutoff, with a safety cap of 5 pages of 100 events. Histories exceeding that cap can be incomplete.
+- **Weekly/recent pagination** — the legacy event pipeline shared by the chart and recent list stops at the reported total, an empty page, or the 7-day cutoff, with a safety cap of 5 pages of 100 events. Histories exceeding that cap can be incomplete. Shared weekly billing does not reuse these legacy histories.
 - **Stability** — all paths are undocumented. Any contributor changing the consumer code should re-verify the response shape against a fresh dashboard capture.
 - **Rate limits** — server-side limits are undocumented. An ephemeral URLSession does not isolate account/server rate limits. The recent list adds no automatic requests to the existing weekly pipeline. Split cycle enrichment makes separately bounded requests, and all admission limits apply per Mac only.
 
@@ -208,3 +208,182 @@ Many `/api/dashboard/*` POST endpoints exist (e.g. `get-team-spend`, `get-curren
 2. Open DevTools → Network → XHR filter.
 3. Refresh the page; the endpoints under "Endpoints observed" above appear with response bodies viewable in the panel.
 4. Update this file if names, query params, or schema have drifted.
+
+
+## Shared weekly plans: existing Cursor authentication
+
+For personal accounts on the merged weekly plan, CursorMeter keeps the same IDE
+connection or saved Cursor browser session. It does not require a Grok login or
+read Grok CLI credentials. The DashboardService path below was verified with the
+same IDE access token used by the existing Cursor authentication path.
+
+All methods are read-only POST requests under
+`https://api2.cursor.sh/aiserver.v1.DashboardService/`, using JSON and
+`Connect-Protocol-Version: 1`. Authorization is the Bearer JWT extracted from the
+selected `WorkosCursorSessionToken`; the Cookie header is not sent to this host.
+Redirects are refused. Personal requests omit team headers and team IDs.
+
+| Method | Request | Meaning |
+| --- | --- | --- |
+| `GetPlanInfo` | `{}` | `isMerged` plus `planInfo.includedUsagePeriod` identifies the weekly regime |
+| `GetCurrentPeriodUsage` | `{"personalScope":true}` | `planUsage.totalPercentUsed`, `billingCycleStart` and `billingCycleEnd` supply the weekly meter |
+| `GetUserPrepaidBilling` | `{}` | Separate balance, funding/spending aggregates, optional monthly consumption and Auto Top-up, and limited top-up records |
+| `GetHardLimit` | `{"personalScope":true}` | Monthly additional-usage cap; not the purchased-credit denominator |
+
+The current-period cycle accepts the existing epoch-millisecond or ISO date
+formats. Its end must agree with `planInfo.includedUsageResetsAt` before the
+weekly reading is accepted. Auto/API monthly pool percentages are not substitutes
+for the shared total. A known shared account with a failed supplemental request
+must not fall back to displaying monthly percentages.
+
+Each accepted snapshot belongs to the existing session generation, exact selected
+credential and verified profile subject. The new reads support personal scope
+only. A confirmed team transition clears the old personal wallet. A shared RPC
+401/403 is a data failure, not authority to delete a valid primary credential or
+retry another account. An exact-credential retained profile can preserve stale
+readings during the existing IDE profile-404 fallback; it does not authorize a
+fresh wallet request. Logout and account/credential changes discard late results.
+
+The current individual subscription membership tokens are `plus`, `premium`,
+`super`, and `unified_ultra`, in addition to the existing recognized personal
+memberships. The installed official Cursor 3.30.14 membership enum and unified
+tier set verify these exact strings (2026-11-18). In particular, `unified_ultra`
+is distinct from legacy `ultra`, and `plus` is distinct from `pro_plus`.
+The [official plan documentation](https://cursor.com/docs/models-and-pricing)
+uses display names, which must not be substituted for these wire values.
+`GetPlanInfo` still determines the billing regime; these tokens only establish
+recognized personal scope. Team/business and unknown memberships remain excluded.
+A live `premium` response exposed the original legacy-only allowlist defect;
+the shared UI fixture now uses that current membership instead of `pro`.
+
+Prepaid int64 fields use protobuf JSON decimal strings (or exact integer numbers).
+Canonical Int64 strings retain exact source values; numeric JSON compatibility
+is bounded by Foundation Decimal precision rather than an arbitrary-precision
+JSON parser. Nonoptional proto3 scalar zero may be omitted only in a recognized eligible
+prepaid response. Optional `spentThisMonthCents` remains unknown when absent.
+`topUps` is bounded display history: the installed Cursor IDE requests `limit:1`.
+Never use a truncated history sum as the total purchased amount. A purchased-credit
+ratio requires valid aggregate arithmetic and purchase-record reconciliation;
+unknown origins, grants, refunds, conflicting rows or incomplete coverage leave
+the balance visible and the ratio unavailable. The raw consumer gRPC ledger uses
+different amount signs and is not interchangeable with this JSON response.
+Only `TOPUP_MANUAL` is currently verified for API2 purchase reconciliation.
+`PrepaidTopUpEntry.origin` is a plain string in the installed schema; the separate
+Grok ledger's automatic-purchase enum does not establish an API2 origin value.
+Auto Top-up settings remain independently readable even when a purchase origin
+cannot be recognized.
+
+The official Cursor commerce bridge maps an explicit `noUsageBasedAllowed` or a
+nonpositive `hardLimit` to a zero cap, the valid Int32 maximum 2147483647 to no cap,
+and other valid Int32 values from whole dollars to cents. Missing/malformed values remain
+unknown. `autoTopUp.monthlyCapCents` limits purchases and is not this consumption
+cap. `GetMonthlyBillingCycle` was separately observed to describe the subscription
+billing cycle; it must not be used as the calendar-month reset of
+`spentThisMonthCents`.
+
+A live tiny third-party request appeared in billing items with a sub-cent USD
+`pricing.contracted` while integer-cent wallet/monthly fields remained unchanged.
+These endpoints have different precision and update timing. Do not manufacture a
+new wallet balance by subtracting event prices or claim the displayed rounded
+row cost is the exact charge.
+
+### Current shared activity and monthly period (#148)
+
+Verified on 2026-11-19 using the existing IDE-derived Cursor session cookie and
+the same authenticated primary profile. All three reads returned HTTP 200 at
+`https://cursor.com`; redirects were refused. No extra login, inference, or
+billing mutation was required. These are read-only dashboard queries even when
+the HTTP method is POST.
+
+| Method and path | Request | Relevant response |
+| --- | --- | --- |
+| GET `/api/dashboard/v2/usage-status` | `scope=user` | `availability`, `monthlyUsage.{usedCents,limitCents,additionalUsageOff,periodStart,resetsAt}` |
+| GET `/api/dashboard/v2/query-billing-items` | `scope=user`, ISO `startTime`/`endTime`, `pageSize`, optional opaque `cursor` | `data[]`, `pagination.{hasMore,nextCursor}` |
+| POST `/api/dashboard/v2/query-daily-usage` | `scope:"user"`, ISO `startTime`/`endTime`, `groupBy:["usageType"]`, `filters:{}`, `topN:20` | range, `series[]`, `other`, totals and daily `points[]` |
+
+The official web source supplies these relative paths through its same-origin
+JSON fetch wrapper. The observed Cursor host accepts the existing cookie; the
+Grok-hosted dashboard uses its own `/dashboard` mount. Do not transfer Grok
+cookies to Cursor or introduce a separate account binding for these queries.
+The old `GetFilteredUsageEvents` RPC returned historical events but no events
+for the recent seven-day window; HTTP success alone does not make that old
+ledger a current shared-activity source.
+
+Billing item `eventTime` is ISO8601 with an offset, not epoch milliseconds.
+`pricing.contracted` is a decimal USD string (the official schema uses ten
+fractional digits); convert with Decimal before formatting or converting to
+cents. `totalTokens` is a string. Optional `product`, `hasTokenMeters` and model
+metadata must remain optional. Do not retain principal IDs or email fields just
+to render a recent row. `chargeCategory` distinguishes `usage`, `credit` and
+`adjustment`; `usageType` distinguishes `included`, `on_demand`, `credits` and
+`free`. The official label for `credits` is **Credit grants**, not purchased
+prepaid credit. Negative prices can represent non-usage adjustments.
+
+Daily points contain `dayStartTime`, decimal USD `contractedCost`, numeric
+`tokens` and `includedTokens`. Current responses use **UTC-midnight buckets**,
+including when the request start has a local timezone offset. A local date
+label must not silently reinterpret those totals. For ranked grouped results,
+the official cost chart selects `costRank <= topN` and adds `other.points`;
+the token chart uses `tokenRank <= topN` and adds `other.points`. A combined union
+of ranked series can double-count. Weighted legacy request units are not tokens.
+
+### Shared allowance estimates
+
+An exact weekly-range `query-daily-usage` request, starting at the accepted
+`billingCycleStart` rather than UTC midnight, supplies `totalIncludedTokens`.
+The response echoes the exact range; its buckets still begin at UTC midnight.
+The complete paginated included ledger was independently reconciled with this
+aggregate during live verification. A separate non-midnight start within the
+same UTC day also reconciled a proper subset of that ledger, confirming that
+the observed endpoint honored the interior timestamp rather than whole-day totals.
+This establishes the aggregate source's
+observed coverage, not equal consumption weights or synchronized reporting.
+
+Calibration uses only included tokens and a matching current-period percentage
+of at least 0.1% and below 100%.
+The aggregate's point, series, other-bucket and root token totals must agree.
+Visible groups outside the token-ranked set must fit within the token `other`
+bucket, including its daily included and non-included counts. The bucket can
+also contain undisplayed groups, so subset consistency is not exact equality.
+The current-period cycle and percentage must remain unchanged on confirmation.
+Paid tokens stay outside the included denominator. Unlike the latest-30 list,
+the aggregate covers the complete requested weekly interval.
+
+For included token total `T` and reported percentage `p`, effective token capacity
+is estimated as `100 * T / p`. An included entry with `t` tokens is allocated
+`p * t / T` **percentage points**, explicitly labeled estimated. These values
+describe the observed usage mix; they are neither a contractual token limit nor
+measured request deductions. Product, model, input/output and cache weights may
+differ, and server reporting can be delayed. Missing, inconsistent, stale or
+saturated inputs withhold estimates. Same-account, same-cycle changes between
+reported percentages are separate interval observations, not request attribution.
+
+`monthlyUsage.periodStart` and `resetsAt` are server-provided ISO dates for the
+paid period. They are separate from weekly included resets and subscription
+billing dates. `creditsUsedCents` is not evidence of a wallet decrement and must
+not be subtracted from the prepaid balance. `identity_unlinked` and malformed
+responses are unavailable data, not zero usage or primary authentication failure.
+
+The installed official Cursor commerce bridge also clarifies Auto Top-up:
+for an eligible prepaid response, an omitted `autoTopUp` maps to `null`, which
+the UI renders as Off / Set Auto Top-Up. Apply that meaning only to a verified
+eligible prepaid response; a failed or malformed read remains unavailable.
+
+Source evidence: official dashboard
+[`2lep6thelp200.js`](https://grok.com/dashboard/_next/static/immutable/chunks/2lep6thelp200.js)
+and [`2x5blx2ii_ux0.js`](https://grok.com/dashboard/_next/static/immutable/chunks/2x5blx2ii_ux0.js),
+inspected from the already authenticated browser's loaded public source; installed
+Cursor `workbench.xai-commerce-prepaid.js` (`cursorSettingsFromReads` and
+`CreditsCardView`). Only contract details are retained here, not live account data.
+
+### Shared included-zero display (#148 follow-up)
+
+Fresh current-account activity verified that `usageType: included` can carry
+exactly zero `pricing.contracted`, even with nonzero tokens. This is reported
+billing amount, not the retail value of included tokens. Keep zero distinct
+from missing cost and do not infer a retail charge. The UI exposes precise
+reported USD in hover/accessibility help while retaining compact visible values.
+
+`displayExtras.displayLabel` is not a model identifier: current usage responses
+can place the account display name there with no `model` field. Retain only the
+explicit product/model context, not that label as a model fallback.

@@ -256,11 +256,11 @@ final class NotificationManagerTests: XCTestCase {
     func testClickActionUpdateAvailableParsesReleaseURL() {
         let action = NotificationManager.clickAction(
             forNotificationIdentifier: NotificationManager.updateAvailableIdentifier,
-            userInfo: [NotificationManager.releaseURLUserInfoKey: "https://github.com/WoojinAhn/CursorMeter/releases/tag/v0.8.0"]
+            userInfo: [NotificationManager.releaseURLUserInfoKey: "https://github.com/WoojinAhn/GrokMeter/releases/tag/v0.8.0"]
         )
         XCTAssertEqual(
             action,
-            .openReleaseURL(URL(string: "https://github.com/WoojinAhn/CursorMeter/releases/tag/v0.8.0")!)
+            .openReleaseURL(URL(string: "https://github.com/WoojinAhn/GrokMeter/releases/tag/v0.8.0")!)
         )
     }
 

@@ -4,6 +4,8 @@ import AppKit
 final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
     private let viewModel: UsageViewModel
     private let refreshButton = RefreshFeedbackButton(style: .labeled, consumer: .recent)
+    private let caption = SettingsCardFactory.makeCaption("Included amounts show usage value covered by your plan.")
+    private let openButton = NSButton(title: "Open Cursor ↗", target: nil, action: nil)
     private let cachedLabel = NSTextField(labelWithString: "")
     private let failureColor = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
@@ -20,6 +22,7 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
     private let scrollView = RecentUsageScrollView()
     private var rows: [RecentUsageEntry] = []
     private var renderedCandidate: RecentUsageCandidate?
+    private var renderedAllowance: SharedAllowanceCalibration?
     private var renderedTimeZone: RecentUsageTimeZone?
     private var renderedTimeZoneRevision: UInt64?
 
@@ -117,9 +120,9 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
         countRow.spacing = 7
         countRow.edgeInsets = NSEdgeInsets(top: 9, left: 14, bottom: 9, right: 14)
 
-        let caption = SettingsCardFactory.makeCaption("Included amounts show usage value covered by your plan.")
         let captionHost = SettingsCardFactory.makeFullWidthCardRow(caption)
-        let openButton = NSButton(title: "Open Cursor ↗", target: self, action: #selector(openCursor))
+        openButton.target = self
+        openButton.action = #selector(openCursor)
         openButton.isBordered = false
         openButton.font = .systemFont(ofSize: 11)
         openButton.contentTintColor = .linkColor
@@ -152,22 +155,46 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
     }
 
     func updateUI() {
-        let snapshot = viewModel.recentUsage.snapshot
-        let candidate = snapshot?.candidate
+        let shared = viewModel.sharedUsage.suppressesLegacyMeter
+        let sharedWeekly = viewModel.sharedUsage.mode == .sharedWeekly
+        refreshButton.setAccessibilityLabel(shared && !sharedWeekly ? "Refresh usage" : "Refresh recent usage")
+        refreshButton.toolTip = sharedWeekly ? "Refresh current activity and the shared meter." : nil
+        zoneControl.isEnabled = !shared || sharedWeekly
+        openButton.title = sharedWeekly ? "Open Dashboard ↗" : "Open Cursor ↗"
+        openButton.setAccessibilityLabel(sharedWeekly ? "Open Dashboard" : "Open Cursor")
+        caption.stringValue = sharedWeekly
+            ? "Latest 30 activity entries from the past 30 days. Reported amounts include grants and adjustments."
+            : (shared ? "Refresh checks the usage plan. View history in the dashboard."
+                : "Included amounts show usage value covered by your plan.")
+        let allowance = sharedWeekly ? viewModel.sharedActivity.currentAllowance(matching: viewModel.sharedUsage.currentWeeklyUsage) : nil
+        if sharedWeekly, let weekly = viewModel.sharedUsage.currentWeeklyUsage,
+           let reported = SharedAllowanceFormatter.caption(weekly: weekly, calibration: allowance,
+                observation: viewModel.sharedActivity.observation, mode: viewModel.recentUsageTimeZone) {
+            caption.toolTip = caption.stringValue + " " + SharedAllowanceFormatter.explanation
+                + " Observed changes are account-wide percentage points between the displayed times, not per-request charges."
+            caption.stringValue = reported
+        } else { caption.toolTip = nil }
+        caption.setAccessibilityHelp(caption.toolTip)
+        let candidate = shared ? (sharedWeekly ? viewModel.sharedActivity.recent.value : nil) : viewModel.recentUsage.snapshot?.candidate
+        let failed = shared ? viewModel.sharedActivity.recent.error != nil : viewModel.recentUsage.status == .failed
         let mode = viewModel.recentUsageTimeZone
         let revision = viewModel.recentUsageTimeZoneRevision
-        if candidate != renderedCandidate || mode != renderedTimeZone || revision != renderedTimeZoneRevision {
+        if candidate != renderedCandidate || mode != renderedTimeZone || revision != renderedTimeZoneRevision || allowance != renderedAllowance {
             rows = candidate?.entries ?? []
             renderedCandidate = candidate
+            renderedAllowance = allowance
             renderedTimeZone = mode
             renderedTimeZoneRevision = revision
             tableView.reloadData()
         }
         let authenticated = viewModel.authState == .loggedIn
         let feedback = viewModel.refreshFeedback
-        refreshButton.render(phase: feedback.phase, isReady: feedback.isReady,
+        let phase = feedback.phase
+        refreshButton.render(phase: phase, isReady: feedback.isReady,
                              attempt: feedback.currentAttempt, isAuthenticated: authenticated,
                              reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        zoneControl.isHidden = shared && !sharedWeekly
+        zoneLabel.isHidden = shared && !sharedWeekly
         zoneControl.selectedSegment = mode == .local ? 0 : 1
         zoneLabel.stringValue = RecentUsageFormatter.zoneLabel(mode: mode)
         let zoneIdentifier = RecentUsageFormatter.zoneIdentifier(mode: mode)
@@ -181,14 +208,15 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
         let cacheStatus = NSMutableAttributedString(string: cachedText, attributes: [
             .font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.tertiaryLabelColor,
         ])
-        if candidate != nil, viewModel.recentUsage.status == .failed, feedback.phase != .updating {
+        if candidate != nil, failed, feedback.phase != .updating {
             cacheStatus.append(NSAttributedString(string: " · Update failed", attributes: [
                 .font: NSFont.systemFont(ofSize: 10), .foregroundColor: failureColor,
             ]))
         }
         cachedLabel.attributedStringValue = cacheStatus
         countLabel.stringValue = candidate.map {
-            $0.entries.count == 1 ? "Latest 1 request" : "\($0.entries.isEmpty ? "0 requests" : "Latest \($0.entries.count) requests")"
+            if sharedWeekly { return "Latest \($0.entries.count) activity entries" }
+            return $0.entries.count == 1 ? "Latest 1 request" : "\($0.entries.isEmpty ? "0 requests" : "Latest \($0.entries.count) requests")"
         } ?? ""
         scrollView.isHidden = rows.isEmpty
         placeholderLabel.isHidden = !rows.isEmpty
@@ -196,7 +224,10 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
         if !authenticated {
             placeholderLabel.stringValue = "Connect Cursor to view recent usage."
             placeholderDetail.stringValue = ""
-        } else if candidate == nil, viewModel.recentUsage.status == .failed, feedback.phase != .updating {
+        } else if shared && !sharedWeekly {
+            placeholderLabel.stringValue = "Usage history unavailable."
+            placeholderDetail.stringValue = "Open the dashboard for your full history."
+        } else if candidate == nil, failed, feedback.phase != .updating {
             placeholderLabel.stringValue = "Unable to load recent usage."
             placeholderDetail.stringValue = "Try again later."
         } else if candidate == nil {
@@ -204,7 +235,7 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
             placeholderDetail.stringValue = ""
         } else {
             placeholderLabel.stringValue = "No recent usage"
-            placeholderDetail.stringValue = "New requests will appear here after Cursor reports them."
+            placeholderDetail.stringValue = sharedWeekly ? "No activity entries in the past 30 days." : "New requests will appear here after Cursor reports them."
         }
     }
 
@@ -230,11 +261,21 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
             primary = text(RecentUsageFormatter.tokens(entry.tokens), size: 11, color: .secondaryLabelColor)
             primary.alignment = .right
             primary.setAccessibilityHelp(entry.tokens.map { "\($0) tokens" } ?? "Tokens unavailable")
-            detail = nil
+            if viewModel.sharedUsage.mode == .sharedWeekly,
+               let allowance = viewModel.sharedActivity.currentAllowance(matching: viewModel.sharedUsage.currentWeeklyUsage),
+               let estimate = allowance.detail(for: entry) {
+                let label = text(estimate, size: 10, color: .secondaryLabelColor)
+                label.alignment = .right
+                label.toolTip = SharedAllowanceFormatter.explanation
+                label.setAccessibilityHelp(SharedAllowanceFormatter.explanation)
+                detail = label
+            } else { detail = nil }
         default:
-            primary = text(RecentUsageFormatter.amount(cents: entry.chargedCents), size: 12, color: .labelColor)
+            primary = text(RecentUsageFormatter.amount(entry: entry), size: 12, color: .labelColor)
             primary.font = .systemFont(ofSize: 12, weight: .medium)
             primary.alignment = .right
+            primary.toolTip = RecentUsageFormatter.reportedAmount(entry: entry)
+            primary.setAccessibilityHelp(primary.toolTip)
             detail = nil
         }
         host.addSubview(primary)
@@ -276,7 +317,7 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
     }
 
     @objc private func openCursor() {
-        NSWorkspace.shared.open(URL(string: "https://www.cursor.com/dashboard?tab=usage")!)
+        NSWorkspace.shared.open(SharedUsagePresentation.dashboardURL(mode: viewModel.sharedUsage.mode))
     }
 }
 

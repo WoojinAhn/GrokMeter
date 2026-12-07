@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-APP_NAME="CursorMeter"
+APP_NAME="GrokMeter"
 APP_VERSION="${APP_VERSION:-0.1.0}"
 # Artifact verification in test.yml sets BUILD_CHANNEL=release for PR/main CI
 # (0.0.0-ci) and for tag releases called by release.yml (the tag version).
@@ -73,13 +73,13 @@ cat > "${CONTENTS}/Info.plist" << PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>CursorMeter</string>
+    <string>GrokMeter</string>
     <key>CFBundleIdentifier</key>
     <string>com.woojin.CursorMeter</string>
     <key>CFBundleName</key>
-    <string>CursorMeter</string>
+    <string>GrokMeter</string>
     <key>CFBundleDisplayName</key>
-    <string>CursorMeter</string>
+    <string>GrokMeter</string>
     <key>CFBundleVersion</key>
     <string>${APP_VERSION}</string>
     <key>CFBundleShortVersionString</key>

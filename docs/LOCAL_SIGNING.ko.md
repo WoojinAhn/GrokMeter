@@ -1,10 +1,14 @@
 # 로컬 개발 빌드 서명
 
-CursorMeter는 기본적으로 앱을 임시(ad-hoc) 서명합니다. 재사용할 Apple Development
+GrokMeter는 기본적으로 앱을 임시(ad-hoc) 서명합니다. 재사용할 Apple Development
 인증서를 선택하면 로컬 빌드를 교체해도 서명 식별 조건을 유지할 수 있습니다.
 직접 빌드한 앱을 교체하는 개발자를 위한 옵션입니다. 다운로드하는 릴리즈나 해당
 릴리즈의 업데이트 후 키체인 승인 문제는 바뀌지 않습니다. 공개 배포용 Developer ID
-서명·공증은 [#31](https://github.com/WoojinAhn/CursorMeter/issues/31)에서 별도로 다룹니다.
+서명·공증은 [#31](https://github.com/WoojinAhn/GrokMeter/issues/31)에서 별도로 다룹니다.
+
+GrokMeter로 이름을 바꿔도 `com.woojin.CursorMeter` 번들 식별자와 지정 요구사항은
+유지합니다. 기존 로컬 CursorMeter 빌드를 교체할 때도 선택해 둔 서명 인증서를
+그대로 사용하세요. 앱 이름 변경 때문에 새 인증서를 만들 필요는 없습니다.
 
 ## 최초 설정
 
@@ -38,8 +42,8 @@ Apple 인증서는 시스템의 기본 신뢰 설정을 사용합니다. Always 
 
 ```bash
 CM_DEV_SIGNING_IDENTITY='YOUR_40_HEX_SHA1' bash Scripts/package_app.sh
-codesign --verify --deep --strict CursorMeter.app
-codesign -d -r- CursorMeter.app
+codesign --verify --deep --strict GrokMeter.app
+codesign -d -r- GrokMeter.app
 ```
 
 자리표시자를 인증서 지문으로 바꿉니다. 지정 요구사항(designated requirement)에

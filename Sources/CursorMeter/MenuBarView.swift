@@ -47,6 +47,7 @@ final class MenuBarPopoverViewController: NSViewController {
     private let splitRows = NSStackView()
     private let splitPoolRows = [SplitPoolRow(), SplitPoolRow()]
     private let splitMeter = NSImageView()
+    private var manageCreditsRow = NSView()
     private let splitDetailLabel = NSTextField(wrappingLabelWithString: "")
 
     // Secondary metric row (hidden when no secondary data). In normal mode shows
@@ -132,7 +133,9 @@ final class MenuBarPopoverViewController: NSViewController {
 
     /// Called by the owner whenever viewModel state changes.
     func updateUI() {
-        widthConstraint?.constant = viewModel.splitUsage.suppressesLegacyMeter ? 300 : 260
+        let shared = viewModel.sharedUsage.suppressesLegacyMeter && viewModel.authState == .loggedIn
+        widthConstraint?.constant = shared || viewModel.splitUsage.suppressesLegacyMeter ? 300 : 260
+        manageCreditsRow.isHidden = !shared || viewModel.sharedUsage.mode != .sharedWeekly
         refreshButton.render(
             phase: viewModel.refreshFeedback.phase,
             isReady: viewModel.refreshFeedback.isReady,
@@ -140,7 +143,12 @@ final class MenuBarPopoverViewController: NSViewController {
             isAuthenticated: viewModel.authState == .loggedIn,
             reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         )
-        if let data = viewModel.usageData {
+        if shared {
+            applySharedData()
+            statusStack.isHidden = true
+            dataStack.isHidden = false
+            dataScroll.isHidden = false
+        } else if let data = viewModel.usageData {
             applyData(data)
             statusStack.isHidden = true
             dataStack.isHidden   = false
@@ -153,7 +161,7 @@ final class MenuBarPopoverViewController: NSViewController {
         }
 
         // Stale-data indicator (#77)
-        if viewModel.isDataStale {
+        if viewModel.isDataStale && !shared {
             let timeString = viewModel.lastSuccessAt.map(Self.staleTimeFormatter.string(from:)) ?? "—"
             staleLabel.stringValue = "⚠️ Last updated \(timeString) — retrying every \(viewModel.refreshInterval.label)"
             staleLabel.isHidden = false
@@ -241,11 +249,15 @@ final class MenuBarPopoverViewController: NSViewController {
         rootStack.addArrangedSubview(makeDivider())
 
         // --- Action rows ---
-        rootStack.addArrangedSubview(makeMenuRow("Open Dashboard", symbolName: "arrow.up.right") {
-            if let url = URL(string: "https://www.cursor.com/dashboard?tab=usage") {
-                NSWorkspace.shared.open(url)
-            }
+        rootStack.addArrangedSubview(makeMenuRow("Open Dashboard", symbolName: "arrow.up.right") { [weak self] in
+            guard let self else { return }
+            NSWorkspace.shared.open(SharedUsagePresentation.dashboardURL(mode: self.viewModel.sharedUsage.mode))
         })
+        manageCreditsRow = makeMenuRow("Manage Credits...", symbolName: "creditcard") {
+            NSWorkspace.shared.open(SharedUsagePresentation.creditsURL)
+        }
+        manageCreditsRow.isHidden = true
+        rootStack.addArrangedSubview(manageCreditsRow)
 
         rootStack.addArrangedSubview(makeMenuRow("Recent usage", symbolName: "clock") { [weak self] in
             guard let self else { return }
@@ -590,6 +602,44 @@ final class MenuBarPopoverViewController: NSViewController {
 
     // MARK: - Apply state
 
+    private func applySharedData() {
+        let presentation = SharedUsagePresentation(mode: viewModel.sharedUsage.mode, snapshot: viewModel.sharedUsage.snapshot, paidReset: viewModel.sharedActivity.paidReset)
+        nameLabel.stringValue = viewModel.authenticatedUserInfo?.name ?? "Cursor account"
+        emailLabel.stringValue = viewModel.authenticatedUserInfo?.email ?? ""
+        let sharedWeekly = viewModel.sharedUsage.mode == .sharedWeekly
+        switch viewModel.sharedUsage.mode {
+        case .sharedWeekly: badgeLabel.stringValue = "Shared"
+        case .checking: badgeLabel.stringValue = "Checking"
+        case .unsupported: badgeLabel.stringValue = "Unsupported"
+        default: badgeLabel.stringValue = "Unavailable"
+        }
+        badgeLabel.isHidden = false
+        usageTitleLabel.stringValue = sharedWeekly
+            ? (presentation.showsPrepaidCredit ? "Included usage & credits" : "Included usage") : "Usage plan"
+        usageValueLabel.stringValue = ""
+        refreshButton.isHidden = false
+        progressRow.isHidden = true
+        secondaryRow.isHidden = true
+        splitRows.isHidden = false
+        splitPoolRows[0].update(presentation.weekly, outer: true)
+        splitPoolRows[1].update(presentation.credit, outer: false)
+        splitPoolRows[1].isHidden = !presentation.showsPrepaidCredit
+        splitMeter.image = CircularProgressIcon.makeDualPercentImage(
+            outerPercent: presentation.weekly.percent, centerPercent: presentation.credit.percent,
+            centerIsEmpty: presentation.creditHasNoPurchases, showsCenter: presentation.showsPrepaidCredit,
+            size: NSSize(width: 112, height: 112))
+        splitMeter.setAccessibilityLabel(sharedWeekly ? "Shared usage meter" : "Usage plan meter")
+        splitMeter.setAccessibilityValue(presentation.accessibilityValue)
+        splitMeter.toolTip = presentation.tooltip
+        splitDetailLabel.stringValue = (presentation.detailLines + [presentation.status].compactMap { $0 }).joined(separator: "\n")
+        splitDetailLabel.isHidden = splitDetailLabel.stringValue.isEmpty
+        updateWeeklyChart()
+        updateWeeklyStatus()
+        resetLabel.stringValue = ""
+        resetLabel.toolTip = nil
+        syncIntervalPopUp()
+    }
+
     private func applyData(_ data: UsageDisplayData) {
         // User info
         nameLabel.stringValue = data.name
@@ -632,8 +682,10 @@ final class MenuBarPopoverViewController: NSViewController {
             secondaryRow.isHidden = true
         }
         if let presentation = viewModel.splitPresentation, split {
+            splitMeter.setAccessibilityLabel("Split usage meter")
             let today = viewModel.splitUsage.todayPercentagePoints
             for (row, pool) in zip(splitPoolRows, presentation.pools) {
+                row.isHidden = false
                 row.update(pool, todayPoints: today?[pool.id])
             }
             splitMeter.image = CircularProgressIcon.makeSplitImage(
@@ -647,20 +699,7 @@ final class MenuBarPopoverViewController: NSViewController {
             splitDetailLabel.isHidden = presentation.detailLines.isEmpty
         }
 
-        // Weekly chart (availability + master toggle gate).
-        if viewModel.weeklyChartEnabled,
-           viewModel.weeklyChartAvailable,
-           let weekly = viewModel.weeklyData, weekly.count == 7
-        {
-            weeklyChartView.update(
-                days: weekly,
-                style: viewModel.weeklyChartStyle,
-                metric: viewModel.weeklyChartMetric
-            )
-            setWeeklyChartVisible(true)
-        } else {
-            setWeeklyChartVisible(false)
-        }
+        updateWeeklyChart()
 
         updateWeeklyStatus()
 
@@ -672,18 +711,52 @@ final class MenuBarPopoverViewController: NSViewController {
         syncIntervalPopUp()
     }
 
+    private func updateWeeklyChart() {
+        if viewModel.weeklyChartEnabled,
+           viewModel.displayedWeeklyChartAvailable,
+           let weekly = viewModel.displayedWeeklyData, weekly.count == 7
+        {
+            weeklyChartView.update(
+                days: weekly,
+                style: viewModel.weeklyChartStyle,
+                metric: viewModel.effectiveWeeklyChartMetric
+            )
+            setWeeklyChartVisible(true)
+        } else {
+            setWeeklyChartVisible(false)
+        }
+
+    }
+
     private func updateWeeklyStatus() {
         weeklyStatusLabel.isHidden = true
+        weeklyStatusLabel.textColor = CircularProgressIcon.warnColor
         guard viewModel.authState == .loggedIn else { return }
-        switch viewModel.weeklyChartStatus {
+        switch viewModel.displayedWeeklyChartStatus {
         case .stale:
-            guard let updated = viewModel.weeklyLastUpdated else { return }
-            weeklyStatusLabel.stringValue = "Weekly data: \(Self.weeklyTimeFormatter.string(from: updated))"
-            weeklyStatusLabel.toolTip = "Weekly refresh failed. Showing the last successful data; retrying on the next refresh."
+            guard let updated = viewModel.displayedWeeklyLastUpdated else { return }
+            if viewModel.sharedUsage.mode == .sharedWeekly {
+                weeklyStatusLabel.stringValue = "UTC data: \(RecentUsageFormatter.cachedTime(updated, mode: .utc)) · Stale"
+                weeklyStatusLabel.toolTip = "Daily activity uses UTC calendar days. Showing the last successful data; retrying on the next refresh."
+            } else {
+                weeklyStatusLabel.stringValue = "Weekly data: \(Self.weeklyTimeFormatter.string(from: updated))"
+                weeklyStatusLabel.toolTip = "Weekly refresh failed. Showing the last successful data; retrying on the next refresh."
+            }
         case .unavailable:
-            weeklyStatusLabel.stringValue = "Weekly activity unavailable — retrying"
-            weeklyStatusLabel.toolTip = "Weekly activity could not be loaded; retrying on the next refresh."
-        case .hidden, .ready:
+            if viewModel.sharedUsage.mode == .sharedWeekly {
+                weeklyStatusLabel.stringValue = "Daily activity unavailable · UTC"
+                weeklyStatusLabel.toolTip = "Daily activity uses UTC calendar days. Data could not be loaded; retrying on the next refresh."
+            } else {
+                weeklyStatusLabel.stringValue = "Weekly activity unavailable — retrying"
+                weeklyStatusLabel.toolTip = "Weekly activity could not be loaded; retrying on the next refresh."
+            }
+        case .ready:
+            guard viewModel.sharedUsage.mode == .sharedWeekly else { return }
+            let hasUnknown = viewModel.displayedWeeklyData?.contains { viewModel.effectiveWeeklyChartMetric.value(for: $0) == nil } == true
+            if !hasUnknown { weeklyStatusLabel.textColor = .secondaryLabelColor }
+            weeklyStatusLabel.stringValue = "Daily activity · UTC" + (hasUnknown ? " · Values unavailable" : "")
+            weeklyStatusLabel.toolTip = "Seven UTC calendar days, including today. A question mark means the reported value is unavailable."
+        case .hidden:
             return
         }
         weeklyStatusLabel.isHidden = false
@@ -769,6 +842,10 @@ final class MenuBarPopoverViewController: NSViewController {
         let bodyText: String
         if !ideInstalled {
             bodyText = "Log in with your browser to connect."
+        } else if viewModel.ideAuthorizationRequired {
+            bodyText = "Cursor IDE credentials are encrypted. Connect to allow access to Cursor Safe Storage."
+        } else if viewModel.ideEncryptedCredentialUnavailable {
+            bodyText = "Cursor IDE's encrypted sign-in could not be read. Open Cursor IDE, then try connecting again."
         } else if ideUnavailable {
             bodyText = "Cursor IDE is not signed in. Open it and sign in — this app connects automatically."
         } else {
@@ -799,6 +876,7 @@ final class MenuBarPopoverViewController: NSViewController {
                     target: self,
                     action: #selector(connectIDETapped))
                 connectButton.bezelStyle    = .rounded
+                connectButton.isEnabled = !viewModel.isAuthorizingIDE
                 connectButton.keyEquivalent = "\r"
                 statusStack.addArrangedSubview(connectButton)
             }
@@ -1009,6 +1087,15 @@ private final class SplitPoolRow: NSStackView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("use init()") }
+
+    func update(_ reading: SharedUsagePresentation.Reading, outer: Bool) {
+        titleLabel.stringValue = reading.title
+        marker.image = NSImage(systemSymbolName: outer ? "circle" : "circle.fill", accessibilityDescription: nil)
+        valueLabel.stringValue = reading.percentText
+        amountLabel.stringValue = reading.detail
+        amountLabel.isHidden = false
+        setAccessibilityLabel("\(outer ? "Outer" : "Center"): \(reading.title) \(reading.percentText) · \(reading.accessibilityDetail)")
+    }
 
     func update(_ pool: SplitPoolPresentation, todayPoints: Double? = nil) {
         titleLabel.stringValue = pool.id.displayName

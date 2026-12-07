@@ -1,4 +1,7 @@
-# CLAUDE.md — CursorMeter
+# CLAUDE.md — GrokMeter
+
+This file is migration reference material. Follow `AGENTS.md` for current
+workspace and project instructions.
 
 ## Overview
 
@@ -12,24 +15,26 @@ swift test               # Run all tests (requires Xcode)
 swift build -c release   # Release build
 ```
 
-### App Reinstall (for testing changes)
+### Local App Builds
 
-macOS does not allow overwriting a running app binary. Always follow this sequence:
+Fetch and compare with `origin/main` before packaging; preserve local changes.
+Build and verify the candidate before stopping or replacing an installed app:
 
 ```bash
-git pull --ff-only              # 0. Sync with origin — a stale local main silently
-                                #    packages old code (#86; local builds all stamp
-                                #    v0.1.0, so the gap is invisible in the app)
-pkill -9 -x CursorMeter        # 1. Force kill
-rm -rf /Applications/CursorMeter.app  # 2. Delete old bundle
-bash Scripts/package_app.sh     # 3. Build release + create .app
-cp -r CursorMeter.app /Applications/  # 4. Copy new bundle
-open /Applications/CursorMeter.app    # 5. Launch
+git fetch origin main
+bash Scripts/package_app.sh
+codesign --verify --deep --strict GrokMeter.app
 ```
 
-`Scripts/capture-settings.sh` wraps this sequence (with a behind-origin guard)
-and then captures per-tab Settings screenshots via AX frames — use it for the
-screenshot-refresh step of the Issue Workflow.
+Preserve a selected local development signing identity as described in
+[`docs/LOCAL_SIGNING.md`](docs/LOCAL_SIGNING.md). Back up the installed bundle,
+quit its verified process, and retain the backup until the replacement works.
+`Scripts/install.sh` installs the latest published release and migrates the old
+`CursorMeter.app` name; it does not install a local development candidate.
+
+`Scripts/capture-settings.sh` reinstalls an already migrated GrokMeter app and
+captures Settings tabs via AX frames. It refuses a legacy CursorMeter installation;
+complete that migration first. Review its app-replacement and settings effects.
 
 - Local builds stamp version 0.1.0 and a `CMDevBuildCommit` Info.plist marker (#109): the app shows "Dev build <hash>" in Settings and skips all update checks. Only `release.yml` (`BUILD_CHANNEL=release`) injects the tag version and omits the marker
 
@@ -37,7 +42,7 @@ screenshot-refresh step of the Issue Workflow.
 
 - `log` is a zsh builtin — use `/usr/bin/log` to invoke macOS unified logging
 - `Log.info` entries require `--info --debug` flags: `/usr/bin/log show --predicate 'subsystem == "com.cursormeter"' --info --debug --last 5m`
-- **Always add `AND process == "CursorMeter"` to the predicate** — `swift test` runs log under the same subsystem from the xctest host, and mixed output has caused misdiagnosis (phantom session-expiry events)
+- **Always add `AND process == "GrokMeter"` to the predicate** — `swift test` runs log under the same subsystem from the xctest host, and mixed output has caused misdiagnosis (phantom session-expiry events)
 - `APIError error N` in log lines maps to NSError codes by payload, NOT declaration order: httpError=0, networkError=1, unauthorized=2, forbidden=3 (#112 diagnosis)
 - Simulate session expiry: `security add-generic-password -U -s com.cursormeter.session -a cursor-cookie-header -w "WorkosCursorSessionToken=INVALID"` → relaunch
 

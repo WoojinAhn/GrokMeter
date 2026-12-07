@@ -43,6 +43,22 @@ else:
 '''
 
 
+class PackageManifestTests(unittest.TestCase):
+    def test_public_product_keeps_internal_module_and_test_target(self):
+        result = subprocess.run(["swift", "package", "dump-package"], cwd=SCRIPTS.parent,
+                                capture_output=True, text=True, check=True)
+        package = json.loads(result.stdout)
+        self.assertEqual(package["name"], "GrokMeter")
+        self.assertEqual([(product["name"], product["targets"], product["type"])
+                          for product in package["products"]],
+                         [("GrokMeter", ["CursorMeter"], {"executable": None})])
+        targets = {target["name"]: target for target in package["targets"]}
+        self.assertEqual(targets["CursorMeter"]["path"], "Sources/CursorMeter")
+        self.assertEqual(targets["CursorMeterTests"]["path"], "Tests/CursorMeterTests")
+        self.assertEqual(targets["CursorMeterTests"]["dependencies"],
+                         [{"byName": ["CursorMeter", None]}])
+
+
 class PackageAppTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="cursormeter-package-test-")
@@ -56,9 +72,9 @@ class PackageAppTests(unittest.TestCase):
         (self.root / "Resources").mkdir()
         (self.root / "Resources/AppIcon.icns").write_bytes(b"test icon")
         (self.root / "compiled binary").mkdir()
-        (self.root / "compiled binary/CursorMeter").write_bytes(b"test executable")
+        (self.root / "compiled binary/GrokMeter").write_bytes(b"test executable")
         self.output = self.root / "output with spaces"
-        self.app = self.output / "CursorMeter.app"
+        self.app = self.output / "GrokMeter.app"
         self.app.mkdir(parents=True)
         self.sentinel = self.app / "existing-build"
         self.sentinel.write_text("preserved")
@@ -104,6 +120,11 @@ class PackageAppTests(unittest.TestCase):
         self.assertNotIn("CMDevBuildCommit", info)
         self.assertNotIn("CMDevBuildDate", info)
         self.assertEqual(info["CFBundleShortVersionString"], "1.2.3")
+        self.assertEqual(info["CFBundleIdentifier"], "com.woojin.CursorMeter")
+        for key in ("CFBundleName", "CFBundleDisplayName", "CFBundleExecutable"):
+            self.assertEqual(info[key], "GrokMeter")
+        self.assertEqual((self.app / "Contents/MacOS/GrokMeter").read_bytes(), b"test executable")
+        self.assertFalse((self.output / "CursorMeter.app").exists())
 
     def test_selected_identity_uses_narrow_requirement_and_preserves_dev_mode(self):
         result = self.invoke(CM_DEV_SIGNING_IDENTITY=IDENTITY)

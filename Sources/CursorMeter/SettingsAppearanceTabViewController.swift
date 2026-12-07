@@ -122,7 +122,10 @@ final class SettingsAppearanceTabViewController: NSViewController {
         // tag-addressed (tag = mode value) so removal can't shift the mapping.
         // The popup reflects the EFFECTIVE mode (None stays None, #105) via
         // the same resolver the status item uses.
-        let split = viewModel.splitUsage.suppressesLegacyMeter
+        let shared = viewModel.sharedUsage.suppressesLegacyMeter
+        let sharedWeekly = viewModel.sharedUsage.mode == .sharedWeekly
+        let sharedPresentation = SharedUsagePresentation(mode: viewModel.sharedUsage.mode, snapshot: viewModel.sharedUsage.snapshot, paidReset: viewModel.sharedActivity.paidReset)
+        let split = shared || viewModel.splitUsage.suppressesLegacyMeter
         let percentOnly = !split && viewModel.usageData?.isPercentOnly == true
         let ratioIndex = menuBarDisplayPopUp.indexOfItem(withTag: 1)
         if percentOnly {
@@ -136,13 +139,22 @@ final class SettingsAppearanceTabViewController: NSViewController {
         menuBarDisplayPopUp.isEnabled = !split
         legacyTextRow.isHidden = split
         splitPlacementRows.isHidden = !split
-        let verifiedSplit = viewModel.splitUsage.eligibility == .eligible
+        let verifiedSplit = !shared && viewModel.splitUsage.eligibility == .eligible
         let monetaryLegacy = !split && viewModel.usageData?.supportsPopoverValueMode == true
-        popoverSection.isHidden = !verifiedSplit && !monetaryLegacy
-        estimatedLimitsRow.isHidden = !verifiedSplit
+        popoverSection.isHidden = !shared && !verifiedSplit && !monetaryLegacy
+        estimatedLimitsRow.isHidden = !shared && !verifiedSplit
+        popoverValuesSegmented.isEnabled = !shared
+        estimatedLimitsToggle.isEnabled = !shared
+        estimateInfoButton.isEnabled = !shared
         popoverValuesSegmented.selectedSegment = viewModel.popoverValueMode.rawValue
         estimatedLimitsToggle.state = viewModel.estimatedLimitsEnabled ? .on : .off
-        if verifiedSplit, let presentation = viewModel.splitPresentation {
+        if shared {
+            valuePreview.stringValue = sharedWeekly
+                ? (sharedPresentation.showsPrepaidCredit
+                    ? "Shared usage shows weekly and prepaid percentages. Dollar modes and estimated monthly limits apply to legacy plans."
+                    : "Shared usage shows the weekly included percentage. Dollar modes and estimated monthly limits apply to legacy plans.")
+                : "Display settings are unavailable until a supported usage plan is confirmed. Saved preferences are preserved."
+        } else if verifiedSplit, let presentation = viewModel.splitPresentation {
             valuePreview.stringValue = presentation.pools.map { pool in
                 let detail = pool.detailText.map { " · " + $0 } ?? ""
                 return "\(pool.id.displayName): \(pool.readoutText)\(detail)"
@@ -156,16 +168,36 @@ final class SettingsAppearanceTabViewController: NSViewController {
         } else {
             valuePreview.stringValue = ""
         }
-        outerPoolPopUp.selectItem(at: viewModel.splitOuterPool == .other ? 0 : 1)
-        outerPoolPopUp.isEnabled = viewModel.splitUsage.eligibility != .legacy
+        if shared {
+            if outerPoolPopUp.numberOfItems == 2 { outerPoolPopUp.addItem(withTitle: "") }
+            outerPoolPopUp.item(at: 2)?.title = sharedWeekly ? "Weekly included" : "Unavailable"
+            outerPoolPopUp.selectItem(at: 2)
+        } else {
+            if outerPoolPopUp.numberOfItems > 2 { outerPoolPopUp.removeItem(at: 2) }
+            outerPoolPopUp.selectItem(at: viewModel.splitOuterPool == .other ? 0 : 1)
+        }
+        outerPoolPopUp.isEnabled = !shared && viewModel.splitUsage.eligibility != .legacy
         splitMenuBarPercentagesToggle.state = viewModel.splitMenuBarPercentagesEnabled ? .on : .off
         let center: UsagePoolID = viewModel.splitOuterPool == .other ? .cursor : .other
         poolLegend.stringValue = "Outer: \(viewModel.splitOuterPool.displayName)\nCenter: \(center.displayName)"
-        let circle = CircularProgressIcon.makeSplitImage(
-            cursorPercent: viewModel.splitUsage.snapshot?.cursorPercent,
-            otherPercent: viewModel.splitUsage.snapshot?.otherPercent,
-            outerPool: viewModel.splitOuterPool)
-        if let readout = viewModel.splitMenuBarReadout {
+        if shared {
+            poolLegend.stringValue = sharedWeekly
+                ? (sharedPresentation.showsPrepaidCredit
+                    ? "Outer: Weekly included\nCenter: Prepaid credit\nFixed for shared usage."
+                    : "Outer: Weekly included\nFixed for shared usage.")
+                : "Usage meter unavailable.\nSaved placement is preserved."
+        }
+        let circle = shared
+            ? CircularProgressIcon.makeDualPercentImage(outerPercent: sharedPresentation.weekly.percent,
+                                                        centerPercent: sharedPresentation.credit.percent,
+                                                        centerIsEmpty: sharedPresentation.creditHasNoPurchases,
+                                                        showsCenter: sharedPresentation.showsPrepaidCredit)
+            : CircularProgressIcon.makeSplitImage(cursorPercent: viewModel.splitUsage.snapshot?.cursorPercent,
+                otherPercent: viewModel.splitUsage.snapshot?.otherPercent, outerPool: viewModel.splitOuterPool)
+        let readout = shared
+            ? (viewModel.splitMenuBarPercentagesEnabled ? sharedPresentation.readout : nil)
+            : viewModel.splitMenuBarReadout
+        if let readout {
             let image = SplitMenuBarRenderer.image(icon: circle, readout: readout)
             poolPreview.image = image
             poolPreviewWidth?.constant = image.size.width * 28 / 18
@@ -174,7 +206,15 @@ final class SettingsAppearanceTabViewController: NSViewController {
             poolPreviewWidth?.constant = 28
         }
         poolPreview.setAccessibilityLabel(poolLegend.stringValue)
+        outerPoolPopUp.toolTip = shared
+            ? (sharedWeekly ? "Shared usage has fixed ring meanings; this saved choice applies to legacy plans."
+                : "Ring settings are unavailable until a supported usage plan is confirmed.") : nil
 
+        jumpEffectToggle.isEnabled = !shared || sharedWeekly
+        jumpIntensitySegmented.isEnabled = !shared || sharedWeekly
+        jumpGlyphStyleSegmented.isEnabled = !shared || sharedWeekly
+        jumpEffectToggle.toolTip = sharedWeekly ? "Highlights increases in weekly included usage."
+            : (shared ? "Usage jump effects are unavailable until a supported usage plan is confirmed." : nil)
         jumpEffectToggle.state = viewModel.jumpEffectEnabled ? .on : .off
         jumpIntensitySegmented.selectedSegment = viewModel.jumpIntensity.rawValue
         jumpGlyphStyleSegmented.selectedSegment = viewModel.jumpGlyphStyle.rawValue
@@ -183,10 +223,15 @@ final class SettingsAppearanceTabViewController: NSViewController {
 
         // Keep chart preferences reachable when the weekly endpoint is unavailable.
         weeklyChartSection.isHidden = viewModel.authState != .loggedIn
+        weeklyChartToggle.isEnabled = !shared || sharedWeekly
         weeklyChartToggle.state = viewModel.weeklyChartEnabled ? .on : .off
         weeklyChartStyleSegmented.selectedSegment = viewModel.weeklyChartStyle.rawValue
-        weeklyChartStyleSegmented.isEnabled = viewModel.weeklyChartEnabled
+        weeklyChartStyleSegmented.isEnabled = (!shared || sharedWeekly) && viewModel.weeklyChartEnabled
         updateWeeklyChartMetric()
+        if shared && !sharedWeekly {
+            weeklyChartMetricPopUp.isEnabled = false
+            weeklyChartMetricCaption.stringValue = "Activity history is unavailable. Chart and Today preferences are preserved."
+        }
         updateViewport()
     }
 
@@ -204,16 +249,18 @@ final class SettingsAppearanceTabViewController: NSViewController {
     }
 
     private func updateWeeklyChartMetric() {
-        let amountAvailable = viewModel.weeklyData?.isAmountAvailable == true
+        let shared = viewModel.sharedUsage.mode == .sharedWeekly
+        let amountAvailable = viewModel.displayedWeeklyData?.isAmountAvailable == true
+        weeklyChartMetricPopUp.item(at: 1)?.title = shared ? "Tokens" : "Usage units"
         weeklyChartMetricPopUp.item(at: 0)?.isEnabled = amountAvailable
         weeklyChartMetricPopUp.selectItem(at: viewModel.effectiveWeeklyChartMetric == .amount ? 0 : 1)
         weeklyChartMetricPopUp.isEnabled = viewModel.weeklyChartEnabled
         if !amountAvailable {
-            weeklyChartMetricCaption.stringValue = "Showing usage units; costs unavailable."
+            weeklyChartMetricCaption.stringValue = shared ? "Tokens per UTC day; costs unavailable." : "Showing usage units; costs unavailable."
         } else if viewModel.effectiveWeeklyChartMetric == .amount {
-            weeklyChartMetricCaption.stringValue = "Includes plan-covered and paid usage."
+            weeklyChartMetricCaption.stringValue = shared ? "Reported amounts per UTC day." : "Includes plan-covered and paid usage."
         } else {
-            weeklyChartMetricCaption.stringValue = "Requests weighted by model."
+            weeklyChartMetricCaption.stringValue = shared ? "Reported tokens per UTC day." : "Requests weighted by model."
         }
     }
 

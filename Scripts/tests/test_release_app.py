@@ -191,23 +191,23 @@ class ArchiveTests(unittest.TestCase):
                 archive.writestr(entry, data)
 
     def test_extract_preserves_executable_bytes_and_mode(self):
-        name = "CursorMeter.app/Contents/MacOS/CursorMeter"
+        name = "GrokMeter.app/Contents/MacOS/GrokMeter"
         self.write_archive([(name, b"exact signed bytes", stat.S_IFREG | 0o755)])
         before = self.archive.read_bytes()
         bundle = gate.extract_archive(self.archive, self.destination)
-        binary = bundle / "Contents/MacOS/CursorMeter"
+        binary = bundle / "Contents/MacOS/GrokMeter"
         self.assertEqual(binary.read_bytes(), b"exact signed bytes")
         self.assertTrue(os.access(binary, os.X_OK))
         self.assertEqual(self.archive.read_bytes(), before)
 
     @unittest.skipUnless(sys.platform == "darwin", "Requires macOS signing and archive metadata")
     def test_signed_bundle_with_appledouble_metadata_survives_extraction(self):
-        bundle = self.root / "CursorMeter.app"
-        binary = bundle / "Contents/MacOS/CursorMeter"
+        bundle = self.root / "GrokMeter.app"
+        binary = bundle / "Contents/MacOS/GrokMeter"
         binary.parent.mkdir(parents=True)
         binary.write_bytes(Path("/usr/bin/true").read_bytes())
         binary.chmod(0o755)
-        info = dict(CFBundleExecutable="CursorMeter", CFBundlePackageType="APPL",
+        info = dict(CFBundleExecutable="GrokMeter", CFBundlePackageType="APPL",
                     CFBundleIdentifier="com.example.CursorMeterExtractionTest",
                     CFBundleVersion="1.0", CFBundleShortVersionString="1.0")
         (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
@@ -232,9 +232,9 @@ class ArchiveTests(unittest.TestCase):
 
     def test_unsafe_and_unexpected_paths_fail_before_extraction(self):
         for name in (
-            "../escaped", "/tmp/escaped", "CursorMeter.app/../../escaped",
-            "Other.app/Contents/file", "readme.txt", "CursorMeter.app//file",
-            "CursorMeter.app/./file", "CursorMeter.app\\escaped",
+            "../escaped", "/tmp/escaped", "GrokMeter.app/../../escaped",
+            "Other.app/Contents/file", "readme.txt", "GrokMeter.app//file",
+            "GrokMeter.app/./file", "GrokMeter.app\\escaped",
         ):
             with self.subTest(name=name):
                 self.write_archive([(name, b"bad", stat.S_IFREG | 0o644)])
@@ -242,9 +242,17 @@ class ArchiveTests(unittest.TestCase):
                     gate.extract_archive(self.archive, self.destination)
                 self.assertFalse(self.destination.exists())
 
+    def test_legacy_bundle_name_is_rejected_before_extraction(self):
+        self.write_archive([
+            ("CursorMeter.app/Contents/MacOS/CursorMeter", b"legacy executable", stat.S_IFREG | 0o755)
+        ])
+        with self.assertRaises(gate.GateError):
+            gate.extract_archive(self.archive, self.destination)
+        self.assertFalse(self.destination.exists())
+
     def test_symlink_member_is_rejected(self):
         self.write_archive([
-            ("CursorMeter.app/Contents/MacOS/CursorMeter", b"/tmp/target",
+            ("GrokMeter.app/Contents/MacOS/GrokMeter", b"/tmp/target",
              stat.S_IFLNK | 0o777)
         ])
         with self.assertRaises(gate.GateError):
@@ -252,8 +260,8 @@ class ArchiveTests(unittest.TestCase):
 
     def test_case_colliding_members_are_rejected(self):
         self.write_archive([
-            ("CursorMeter.app/Contents/Info.plist", b"first", stat.S_IFREG | 0o644),
-            ("CursorMeter.app/Contents/info.plist", b"second", stat.S_IFREG | 0o644),
+            ("GrokMeter.app/Contents/Info.plist", b"first", stat.S_IFREG | 0o644),
+            ("GrokMeter.app/Contents/info.plist", b"second", stat.S_IFREG | 0o644),
         ])
         with self.assertRaises(gate.GateError):
             gate.extract_archive(self.archive, self.destination)
@@ -265,12 +273,12 @@ class ArchiveTests(unittest.TestCase):
 
     def verify_with_fake_app(self, mutation=None, negative_success=False):
         self.write_archive([
-            ("CursorMeter.app/Contents/MacOS/CursorMeter", b"signed executable",
+            ("GrokMeter.app/Contents/MacOS/GrokMeter", b"signed executable",
              stat.S_IFREG | 0o755)
         ])
 
         def inspect(bundle, architecture, version):
-            binary = bundle / "Contents/MacOS/CursorMeter"
+            binary = bundle / "Contents/MacOS/GrokMeter"
             return binary, dict(version=version, architecture=architecture,
                                 hostArchitecture=architecture, signatureVerified=True,
                                 sha256=gate.sha256(binary))
@@ -378,12 +386,13 @@ class BundleInspectionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="cursormeter-inspection-test-")
         self.addCleanup(self.temp.cleanup)
-        self.bundle = Path(self.temp.name) / "CursorMeter.app"
-        self.binary = self.bundle / "Contents/MacOS/CursorMeter"
+        self.bundle = Path(self.temp.name) / "GrokMeter.app"
+        self.binary = self.bundle / "Contents/MacOS/GrokMeter"
         self.binary.parent.mkdir(parents=True)
         self.binary.write_bytes(b"signed bytes")
         self.binary.chmod(0o755)
-        self.info = dict(CFBundleExecutable="CursorMeter",
+        self.info = dict(CFBundleExecutable="GrokMeter", CFBundleName="GrokMeter",
+                         CFBundleDisplayName="GrokMeter",
                          CFBundleIdentifier="com.woojin.CursorMeter",
                          CFBundleVersion="1.2.3", CFBundleShortVersionString="1.2.3")
 
@@ -426,6 +435,12 @@ class BundleInspectionTests(unittest.TestCase):
                            ("CMDevBuildCommit", "abc123")):
             with self.subTest(key=key), mock.patch.dict(self.info, {key: value}):
                 with self.assertRaises(gate.GateError):
+                    self.inspect()
+
+    def test_legacy_branding_is_rejected(self):
+        for key in ("CFBundleExecutable", "CFBundleName", "CFBundleDisplayName"):
+            with self.subTest(key=key), mock.patch.dict(self.info, {key: "CursorMeter"}):
+                with self.assertRaisesRegex(gate.GateError, "identity"):
                     self.inspect()
 
     def test_unexpected_executable_path_is_rejected(self):

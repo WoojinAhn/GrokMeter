@@ -15,7 +15,7 @@ def digest(path):
 
 def binary_digest(archive):
     with zipfile.ZipFile(archive) as bundle:
-        return hashlib.sha256(bundle.read("CursorMeter.app/Contents/MacOS/CursorMeter")).hexdigest()
+        return hashlib.sha256(bundle.read("GrokMeter.app/Contents/MacOS/GrokMeter")).hexdigest()
 
 
 def require(condition, message):
@@ -39,7 +39,7 @@ def verify_publication(root, version, commit, ref=None):
     ref = ref or f"refs/tags/v{version}"
     verified = []
     for arch, suffix in (("arm64", ""), ("x86_64", "-x86_64")):
-        name = f"CursorMeter-{version}{suffix}.zip"
+        name = f"GrokMeter-{version}{suffix}.zip"
         archive = root / name
         archive_hash = digest(archive)
         require((root / f"{name}.sha256").read_text().split() == [archive_hash, name],

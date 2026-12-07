@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var eventMonitor: Any?
     private var popoverDismissMonitor: Any?
     private var popoverDayTimer: Timer?
+    private var sharedExpiryTimer: Timer?
     private var jumpCoordinator: JumpEffectCoordinator?
     private var activityWatcher: CursorActivityWatcher?
     private var timeZoneObserver: NSObjectProtocol?
@@ -61,6 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 validityPersistence: .preferences(domain: Bundle.main.bundleIdentifier ?? "com.woojin.CursorMeter")
             ), notificationManager: manager,
                 splitUsage: SplitUsageController(apiClient: apiClient, store: CycleUsageStore(fileURL: amountURL)),
+                sharedUsage: SharedUsageController(provider: CursorSharedAPIClient()),
+                sharedActivity: SharedActivityController(provider: CursorSharedActivityAPIClient()),
                 splitAlertStore: SplitUsageAlertStore(directory: SplitUsageAlertStore.applicationDirectory))
         }
         let delegate = AppDelegate(viewModel: viewModel, releaseSmokeTest: smoke)
@@ -105,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             // #54: IDE credential source. Wired here (nil default in the view
             // model) so the SPM test host can never read the real state.vscdb.
             let authReader = CursorAppAuthReader()
-            viewModel.ideCredentialProvider = { authReader.read() }
+            viewModel.ideCredentialResultProvider = { authReader.readResult(allowInteraction: $0) }
 
             // #88: IDE app presence + launcher for the sign-in inducement.
             viewModel.ideAppPresenceCheck = { Self.cursorIDEAppURL() != nil }
@@ -160,6 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         removePopoverDismissMonitor()
         cancelPopoverDayTimer()
+        sharedExpiryTimer?.invalidate()
+        sharedExpiryTimer = nil
         jumpCoordinator?.stop()
         jumpCoordinator = nil
         if let observer = timeZoneObserver {
@@ -248,13 +253,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func renderStatusItem(activeJump: ActiveJump?) {
         guard let button = statusItem?.button else { return }
         button.image = currentStatusImage(activeJump: activeJump)
-        let text = viewModel.splitPresentation?.tooltip ?? viewModel.usageData?.usageText ?? "CursorMeter"
+        let shared = sharedPresentation
+        let text = shared?.tooltip ?? viewModel.splitPresentation?.tooltip ?? viewModel.usageData?.usageText ?? "GrokMeter"
         button.toolTip = text
-        button.setAccessibilityLabel("CursorMeter usage")
-        button.setAccessibilityValue(viewModel.splitPresentation?.accessibilityValue ?? text)
+        button.setAccessibilityLabel(shared?.statusItemAccessibilityLabel ?? "GrokMeter usage")
+        button.setAccessibilityValue(shared?.accessibilityValue ?? viewModel.splitPresentation?.accessibilityValue ?? text)
+        scheduleSharedExpiry()
+    }
+
+    private var sharedPresentation: SharedUsagePresentation? {
+        guard viewModel.authState == .loggedIn, viewModel.sharedUsage.suppressesLegacyMeter else { return nil }
+        return SharedUsagePresentation(mode: viewModel.sharedUsage.mode, snapshot: viewModel.sharedUsage.snapshot, paidReset: viewModel.sharedActivity.paidReset)
     }
 
     func currentStatusImage(activeJump: ActiveJump?) -> NSImage {
+        if let shared = sharedPresentation {
+            let icon = activeJump.map {
+                CircularProgressIcon.makeEmojiImage(
+                    emoji: $0.emoji, size: NSSize(width: 18, height: 18), glow: $0.glow)
+            } ?? CircularProgressIcon.makeDualPercentImage(outerPercent: shared.weekly.percent,
+                                                           centerPercent: shared.credit.percent,
+                                                           centerIsEmpty: shared.creditHasNoPurchases,
+                                                           showsCenter: shared.showsPrepaidCredit)
+            return viewModel.splitMenuBarPercentagesEnabled
+                ? SplitMenuBarRenderer.image(icon: icon, readout: shared.readout) : icon
+        }
         if let readout = viewModel.splitMenuBarReadout {
             let icon = activeJump.map {
                 CircularProgressIcon.makeEmojiImage(
@@ -270,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     func currentJumpFallbackSize() -> NSSize {
+        if sharedPresentation != nil { return NSSize(width: 18, height: 18) }
         if viewModel.usageData != nil, viewModel.splitUsage.suppressesLegacyMeter {
             return NSSize(width: 18, height: 18)
         }
@@ -302,6 +326,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         default:
             return CircularProgressIcon.menuBarImage(percent: data.percentUsed)
         }
+    }
+
+    private func scheduleSharedExpiry() {
+        sharedExpiryTimer?.invalidate()
+        sharedExpiryTimer = nil
+        guard viewModel.authState == .loggedIn, viewModel.sharedUsage.mode == .sharedWeekly,
+              let end = viewModel.sharedUsage.snapshot?.weekly.value?.period?.end, end > Date() else { return }
+        let timer = Timer(fire: end, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.updateStatusItem()
+                (self.settingsWindow?.contentViewController as? SettingsTabViewController)?.updateUI()
+                if self.popover?.isShown == true {
+                    (self.popover.contentViewController as? MenuBarPopoverViewController)?.updateUI()
+                }
+            }
+        }
+        sharedExpiryTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     @objc private func statusItemClicked() {
@@ -370,9 +413,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private func schedulePopoverDayTimer() {
         cancelPopoverDayTimer()
-        guard popover?.isShown == true, let day = TodayUsageDay(containing: Date()) else { return }
+        guard popover?.isShown == true,
+              let boundary = PopoverDayBoundary.next(after: Date(), sharedWeekly: viewModel.sharedUsage.mode == .sharedWeekly) else { return }
         // This boundary only retires yesterday's highlight; normal refresh owns networking.
-        let timer = Timer(fire: day.end, interval: 0, repeats: false) { [weak self] _ in
+        let timer = Timer(fire: boundary, interval: 0, repeats: false) { [weak self] _ in
             Task { @MainActor [weak self] in self?.refreshPopoverDay() }
         }
         popoverDayTimer = timer
@@ -498,6 +542,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     // after onChange because `withObservationTracking` is one-shot.
     private func observeStatusItem() {
         withObservationTracking {
+            _ = viewModel.sharedUsage.mode
+            _ = viewModel.sharedUsage.snapshot
+            _ = viewModel.sharedUsage.detectionError
+            _ = viewModel.sharedUsage.lastCompleteSuccessAt
+            _ = viewModel.sharedUsage.isStale
+            _ = viewModel.sharedActivity.recent
+            _ = viewModel.sharedActivity.daily
+            _ = viewModel.sharedActivity.paidReset
+            _ = viewModel.sharedActivity.allowance
+            _ = viewModel.sharedActivity.observation
+            _ = viewModel.authenticatedUserInfo
             _ = viewModel.usageData
             _ = viewModel.splitPresentation
             _ = viewModel.splitUsage.eligibility
@@ -519,6 +574,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     // #54: the settings window is pull-based; this is its only push signal.
     private func observeSettings() {
         withObservationTracking {
+            _ = viewModel.sharedUsage.mode
+            _ = viewModel.sharedUsage.snapshot
+            _ = viewModel.sharedUsage.detectionError
+            _ = viewModel.sharedUsage.lastCompleteSuccessAt
+            _ = viewModel.sharedUsage.isStale
+            _ = viewModel.sharedActivity.recent
+            _ = viewModel.sharedActivity.daily
+            _ = viewModel.sharedActivity.paidReset
+            _ = viewModel.sharedActivity.allowance
+            _ = viewModel.sharedActivity.observation
+            _ = viewModel.authenticatedUserInfo
             _ = viewModel.activeAuthSource
             _ = viewModel.splitAlertTargets
             _ = viewModel.splitAlertThresholds
@@ -650,6 +716,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private func observePopover() {
         withObservationTracking {
+            _ = viewModel.sharedUsage.mode
+            _ = viewModel.sharedUsage.snapshot
+            _ = viewModel.sharedUsage.detectionError
+            _ = viewModel.sharedUsage.lastCompleteSuccessAt
+            _ = viewModel.sharedUsage.isStale
+            _ = viewModel.sharedActivity.recent
+            _ = viewModel.sharedActivity.daily
+            _ = viewModel.sharedActivity.paidReset
+            _ = viewModel.sharedActivity.allowance
+            _ = viewModel.sharedActivity.observation
+            _ = viewModel.authenticatedUserInfo
             _ = viewModel.usageData
             _ = viewModel.popoverValueMode
             _ = viewModel.estimatedLimitsEnabled
@@ -674,6 +751,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             _ = viewModel.weeklyConsecutiveFailureCount
             _ = viewModel.lastSuccessAt
             _ = viewModel.ideCredentialAvailable
+            _ = viewModel.ideEncryptedCredentialUnavailable
+            _ = viewModel.ideAuthorizationRequired
+            _ = viewModel.isAuthorizingIDE
             _ = viewModel.browserLoginEnabled
             _ = viewModel.recentUsage.snapshot
             _ = viewModel.recentUsage.status
@@ -692,6 +772,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 // stop forever after the first skipped change.
                 if self.popover.isShown {
                     (self.popover.contentViewController as? MenuBarPopoverViewController)?.updateUI()
+                    self.schedulePopoverDayTimer()
                 }
                 self.observePopover()
             }

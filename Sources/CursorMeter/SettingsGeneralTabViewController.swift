@@ -215,7 +215,7 @@ final class SettingsGeneralTabViewController: NSViewController {
     }
 
     @objc private func openGitHub() {
-        ExternalURL.openGitHub(URL(string: "https://github.com/WoojinAhn/CursorMeter")!)
+        ExternalURL.openGitHub(URL(string: "https://github.com/WoojinAhn/GrokMeter")!)
     }
 
     @objc private func checkNowTapped() {

@@ -10,7 +10,7 @@ import unittest
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from release_artifacts import verify_publication
+from release_artifacts import binary_digest, verify_publication
 
 
 class ReleaseArtifactTests(unittest.TestCase):
@@ -21,10 +21,10 @@ class ReleaseArtifactTests(unittest.TestCase):
         self.commit = "a" * 40
         self.version = "1.2.3"
         for arch, suffix in (("arm64", ""), ("x86_64", "-x86_64")):
-            name = f"CursorMeter-{self.version}{suffix}.zip"
+            name = f"GrokMeter-{self.version}{suffix}.zip"
             archive = self.root / name
             with zipfile.ZipFile(archive, "w") as bundle:
-                bundle.writestr("CursorMeter.app/Contents/MacOS/CursorMeter", arch.encode())
+                bundle.writestr("GrokMeter.app/Contents/MacOS/GrokMeter", arch.encode())
             executable_hash = hashlib.sha256(arch.encode()).hexdigest()
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             (self.root / (name + ".sha256")).write_text(f"{digest}  {name}\n")
@@ -77,8 +77,23 @@ class ReleaseArtifactTests(unittest.TestCase):
     def test_accepts_exact_archives_with_all_four_native_results(self):
         self.assertEqual(len(self.check()), 2)
 
+    def test_legacy_bundle_or_executable_name_is_rejected(self):
+        for path in ("CursorMeter.app/Contents/MacOS/CursorMeter",
+                     "GrokMeter.app/Contents/MacOS/CursorMeter"):
+            with self.subTest(path=path):
+                archive = self.root / "wrong-bundle.zip"
+                with zipfile.ZipFile(archive, "w") as bundle:
+                    bundle.writestr(path, b"legacy executable")
+                with self.assertRaises(KeyError):
+                    binary_digest(archive)
+
+    def test_legacy_archive_name_is_rejected(self):
+        (self.root / "GrokMeter-1.2.3.zip").rename(self.root / "CursorMeter-1.2.3.zip")
+        with self.assertRaises(FileNotFoundError):
+            self.check()
+
     def test_rejects_changed_archive(self):
-        (self.root / "CursorMeter-1.2.3.zip").write_bytes(b"rebuilt after smoke")
+        (self.root / "GrokMeter-1.2.3.zip").write_bytes(b"rebuilt after smoke")
         with self.assertRaises(ValueError):
             self.check()
 

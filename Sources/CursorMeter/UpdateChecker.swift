@@ -22,7 +22,7 @@ final class UpdateChecker: Sendable {
     static let shared = UpdateChecker()
     private init() {}
 
-    private static let releasesURL = URL(string: "https://api.github.com/repos/WoojinAhn/CursorMeter/releases/latest")!
+    private static let releasesURL = URL(string: "https://api.github.com/repos/WoojinAhn/GrokMeter/releases/latest")!
 
     /// Dedicated ephemeral session — no shared cookie/cache storage with
     /// the rest of the app, consistent with `CursorAPIClient`'s policy.

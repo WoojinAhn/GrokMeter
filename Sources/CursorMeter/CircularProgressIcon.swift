@@ -65,6 +65,15 @@ enum CircularProgressIcon {
         }
         let outerToday = canShowToday ? todayPercentagePoints[outerPool] : nil
         let centerToday = canShowToday ? todayPercentagePoints[outerPool == .other ? .cursor : .other] : nil
+        return makeDualPercentImage(outerPercent: outer, centerPercent: center, size: size,
+                                    outerToday: outerToday, centerToday: centerToday)
+    }
+
+    static func makeDualPercentImage(
+        outerPercent: Double?, centerPercent: Double?, centerIsEmpty: Bool = false, showsCenter: Bool = true,
+        size: NSSize = NSSize(width: 18, height: 18),
+        outerToday: Double? = nil, centerToday: Double? = nil
+    ) -> NSImage {
         let image = NSImage(size: size, flipped: false) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let diameter = min(rect.width, rect.height)
@@ -73,11 +82,13 @@ enum CircularProgressIcon {
             let ringRadius = diameter / 2 - ringWidth / 2 - diameter / 36
             let centerRadius = diameter * 0.27
             drawSplitRegion(in: context, center: origin, radius: ringRadius,
-                            lineWidth: ringWidth, percent: outer, filled: false,
+                            lineWidth: ringWidth, percent: outerPercent, filled: false,
                             todayPercentagePoints: outerToday)
-            drawSplitRegion(in: context, center: origin, radius: centerRadius,
-                            lineWidth: diameter / 24, percent: center, filled: true,
-                            todayPercentagePoints: centerToday)
+            if showsCenter {
+                drawSplitRegion(in: context, center: origin, radius: centerRadius,
+                                lineWidth: diameter / 24, percent: centerPercent, filled: true, isEmpty: centerIsEmpty,
+                                todayPercentagePoints: centerToday)
+            }
             return true
         }
         image.isTemplate = false
@@ -185,13 +196,13 @@ enum CircularProgressIcon {
         return image
     }
 
-    /// "Cursor Meter" text icon for idle/not-logged-in state
+    /// "Grok Meter" text icon for idle/not-logged-in state
     static func idleImage() -> NSImage {
         let topFont = NSFont.systemFont(ofSize: 8, weight: .semibold)
         let bottomFont = NSFont.systemFont(ofSize: 6, weight: .regular)
         let color = NSColor.labelColor
 
-        let topStr = NSAttributedString(string: "Cursor", attributes: [
+        let topStr = NSAttributedString(string: "Grok", attributes: [
             .font: topFont, .foregroundColor: color,
         ])
         let bottomStr = NSAttributedString(string: "Meter", attributes: [
@@ -321,7 +332,7 @@ enum CircularProgressIcon {
 
     private static func drawSplitRegion(
         in context: CGContext, center: CGPoint, radius: CGFloat,
-        lineWidth: CGFloat, percent: Double?, filled: Bool,
+        lineWidth: CGFloat, percent: Double?, filled: Bool, isEmpty: Bool = false,
         todayPercentagePoints: Double? = nil
     ) {
         context.saveGState()
@@ -330,6 +341,11 @@ enum CircularProgressIcon {
                             width: radius * 2, height: radius * 2)
         context.setLineWidth(lineWidth)
         context.setLineCap(.butt)
+        if isEmpty {
+            context.setStrokeColor(NSColor.labelColor.withAlphaComponent(0.35).cgColor)
+            context.strokeEllipse(in: bounds)
+            return
+        }
         guard let percent, percent.isFinite, percent >= 0 else {
             context.setStrokeColor(NSColor.labelColor.withAlphaComponent(0.65).cgColor)
             context.setLineDash(phase: 0, lengths: [lineWidth, lineWidth])

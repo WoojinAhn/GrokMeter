@@ -138,6 +138,9 @@ final class UsageViewModel {
     let recentUsage: RecentUsageController
     let refreshFeedback: RefreshFeedback
     let splitUsage: SplitUsageController
+    let sharedUsage: SharedUsageController
+    let sharedActivity: SharedActivityController
+    private(set) var authenticatedUserInfo: UserInfoResponse?
     let notificationManager: NotificationManager
     @ObservationIgnored private let splitAlerts: SplitUsageAlertDispatcher
     var splitOuterPool: UsagePoolID = .other
@@ -205,7 +208,8 @@ final class UsageViewModel {
     nonisolated static let staleThreshold = 5
 
     var isDataStale: Bool {
-        usageData != nil && consecutiveFailureCount >= Self.staleThreshold
+        sharedUsage.suppressesLegacyMeter ? sharedUsage.isStale
+            : usageData != nil && consecutiveFailureCount >= Self.staleThreshold
     }
 
     /// Release notification eligibility (#83). Pure so dedup logic is unit-testable.
@@ -298,8 +302,33 @@ final class UsageViewModel {
     var weeklyChartStyle: WeeklyChartStyle = .outline
     var weeklyChartMetric: WeeklyChartMetric = .amount
 
+    var displayedWeeklyData: [DayUsage]? {
+        sharedUsage.suppressesLegacyMeter
+            ? (sharedUsage.mode == .sharedWeekly ? sharedActivity.daily.value : nil) : weeklyData
+    }
+
+    var displayedWeeklyChartAvailable: Bool {
+        sharedUsage.suppressesLegacyMeter ? displayedWeeklyData != nil : weeklyChartAvailable
+    }
+
     var effectiveWeeklyChartMetric: WeeklyChartMetric {
-        (weeklyData ?? []).effectiveMetric(preferred: weeklyChartMetric)
+        let preferred: WeeklyChartMetric = sharedUsage.mode == .sharedWeekly && weeklyChartMetric == .usageUnits
+            ? .tokens : weeklyChartMetric
+        return (displayedWeeklyData ?? []).effectiveMetric(preferred: preferred)
+    }
+
+    var displayedWeeklyLastUpdated: Date? {
+        sharedUsage.suppressesLegacyMeter ? sharedActivity.daily.lastSuccessAt : weeklyLastUpdated
+    }
+
+    var displayedWeeklyChartStatus: WeeklyChartStatus {
+        guard sharedUsage.suppressesLegacyMeter else { return weeklyChartStatus }
+        guard weeklyChartEnabled else { return .hidden }
+        guard sharedUsage.mode == .sharedWeekly else { return .unavailable }
+        guard let data = sharedActivity.daily.value else {
+            return sharedActivity.daily.error == nil ? .hidden : .unavailable
+        }
+        return sharedActivity.daily.isStale || data.last?.date != SharedActivityValue.utc.startOfDay(for: Date()) ? .stale : .ready
     }
     private(set) var weeklyLastUpdated: Date?
     private(set) var weeklyConsecutiveFailureCount = 0
@@ -386,12 +415,22 @@ final class UsageViewModel {
     /// never read the developer's real state.vscdb; production wires the real
     /// CursorAppAuthReader in CursorMeterApp (same pattern as the #83 seams).
     @ObservationIgnored internal var ideCredentialProvider: (@Sendable () -> IDECredential?)?
+    @ObservationIgnored internal var ideCredentialResultProvider: (@Sendable (Bool) -> IDECredentialReadResult)?
+    var ideEncryptedCredentialUnavailable = false
+    var ideAuthorizationRequired = false
+    var isAuthorizingIDE = false
+
+    private var ideReader: (@Sendable (Bool) -> IDECredentialReadResult)? {
+        if let provider = ideCredentialResultProvider { return provider }
+        guard let provider = ideCredentialProvider else { return nil }
+        return { _ in provider().map(IDECredentialReadResult.available) ?? .unavailable }
+    }
 
     // MARK: - IDE availability & sign-in watch (#88)
 
-    /// Whether the Cursor IDE currently has a session. nil until the first
-    /// check completes; drives the login-required layout branch. Presence
-    /// only — intentionally ignores `ideAuthSuppressed` (display concern).
+    /// Whether the IDE connection can be attempted, including a stored token
+    /// awaiting Keychain access. nil until the first check completes.
+    /// Intentionally ignores logout suppression for the recovery layout.
     var ideCredentialAvailable: Bool?
 
     /// Is the Cursor IDE app installed? Production wires NSWorkspace lookup.
@@ -429,23 +468,26 @@ final class UsageViewModel {
     /// read is in flight; writes the flag only on change so observation does
     /// not re-render (and re-probe) in a loop.
     func refreshIDEAvailability() {
-        guard let provider = ideCredentialProvider, !availabilityCheckInFlight else { return }
+        guard let provider = ideReader, !availabilityCheckInFlight else { return }
         availabilityCheckInFlight = true
         ideProbeGeneration += 1
         let generation = ideProbeGeneration
         Task { [weak self] in
-            let available = await Task.detached { provider() != nil }.value
+            let result = await Task.detached { provider(false) }.value
             guard let self else { return }
             self.availabilityCheckInFlight = false
             guard generation == self.ideProbeGeneration else { return }
-            self.setIDEAvailability(available)
+            self.setIDEAvailability(result)
         }
     }
 
-    private func setIDEAvailability(_ available: Bool) {
-        if ideCredentialAvailable != available {
-            ideCredentialAvailable = available
-        }
+    private func setIDEAvailability(_ result: IDECredentialReadResult) {
+        let authorizationRequired = result == .authorizationRequired
+        let available = result.credential != nil || authorizationRequired
+        if ideCredentialAvailable != available { ideCredentialAvailable = available }
+        if ideAuthorizationRequired != authorizationRequired { ideAuthorizationRequired = authorizationRequired }
+        let encryptedUnavailable = result == .encryptedUnavailable
+        if ideEncryptedCredentialUnavailable != encryptedUnavailable { ideEncryptedCredentialUnavailable = encryptedUnavailable }
     }
 
     /// [Open Cursor IDE]: launch the IDE; only a successful launch starts the
@@ -467,7 +509,7 @@ final class UsageViewModel {
     /// read via the generation token.
     func beginIDESignInWatch() {
         ideSignInWatchTask?.cancel()
-        guard let provider = ideCredentialProvider else { return }
+        guard let provider = ideReader else { return }
         ideWatchGeneration += 1
         let generation = ideWatchGeneration
         let interval = watchTickInterval
@@ -477,10 +519,13 @@ final class UsageViewModel {
             let deadline = clock.now.advanced(by: timeout)
             while !Task.isCancelled, clock.now < deadline {
                 guard let self, self.authState != .loggedIn else { return }
-                let found = await Task.detached { provider() != nil }.value
+                let result = await Task.detached { provider(false) }.value
                 guard !Task.isCancelled, generation == self.ideWatchGeneration else { return }
-                if found, self.authState != .loggedIn, !self.isRefreshing {
-                    self.connectViaIDE()
+                self.setIDEAvailability(result)
+                if result.credential != nil, self.authState != .loggedIn, !self.isRefreshing, !self.isAuthorizingIDE {
+                    self.ideAuthSuppressed = false
+                    self.defaults.set(false, for: .ideAuthSuppressed)
+                    self.startSession()
                 }
                 try? await Task.sleep(for: interval)
             }
@@ -494,6 +539,12 @@ final class UsageViewModel {
     private var previousServerPercent: Double?
     private var previousOnDemandUsedCents: Int?
     private var previousMode: JumpEvent.Mode?
+    private struct SharedEffectScope: Equatable {
+        let owner: SharedUsageOwner
+        let period: UsageCycle
+    }
+    @ObservationIgnored private var sharedEffectScope: SharedEffectScope?
+    @ObservationIgnored private var previousSharedPercent: Double?
 
     /// Discovered team id, cached after the first successful teams fetch.
     /// Stays set across refreshes so we don't re-call `/api/dashboard/teams`
@@ -554,6 +605,8 @@ final class UsageViewModel {
         refreshFeedback: RefreshFeedback? = nil,
         notificationManager: NotificationManager? = nil,
         splitUsage: SplitUsageController? = nil,
+        sharedUsage: SharedUsageController? = nil,
+        sharedActivity: SharedActivityController? = nil,
         splitAlertStore: SplitUsageAlertStore? = nil,
         defaults: UserDefaults = .standard
     ) {
@@ -564,6 +617,8 @@ final class UsageViewModel {
         let manager = notificationManager ?? NotificationManager()
         self.notificationManager = manager
         self.splitUsage = splitUsage ?? SplitUsageController(apiClient: apiClient)
+        self.sharedUsage = sharedUsage ?? SharedUsageController()
+        self.sharedActivity = sharedActivity ?? SharedActivityController()
         self.splitAlerts = SplitUsageAlertDispatcher(manager: manager, store: splitAlertStore ?? SplitUsageAlertStore())
         loadSettings()
         lastUpdateCheckAt = Date()
@@ -587,7 +642,7 @@ final class UsageViewModel {
             Log.error("Failed to load keychain: \(error)")
         }
         // No captured cookie — the IDE source may still authenticate (#54).
-        if !ideAuthSuppressed, ideCredentialProvider != nil {
+        if !ideAuthSuppressed, ideReader != nil {
             return startSession()
         }
         return nil
@@ -596,9 +651,26 @@ final class UsageViewModel {
     /// Re-enables the IDE credential source after a logout and starts a
     /// session; the chain resolves the actual credential on refresh (#54).
     func connectViaIDE() {
+        guard !isAuthorizingIDE else { return }
         ideAuthSuppressed = false
         defaults.set(false, for: .ideAuthSuppressed)
-        startSession()
+        guard let provider = ideCredentialResultProvider else {
+            startSession()
+            return
+        }
+        isAuthorizingIDE = true
+        let generation = sessionGeneration
+        Task { [weak self] in
+            let result = await Task.detached { provider(true) }.value
+            guard let self else { return }
+            self.isAuthorizingIDE = false
+            guard self.sessionGeneration == generation, !self.ideAuthSuppressed else { return }
+            self.ideProbeGeneration += 1
+            self.setIDEAvailability(result)
+            // Re-read the current database through the normal noninteractive chain.
+            // The token observed before a system prompt must not become session authority.
+            if result.credential != nil { self.startSession() }
+        }
     }
 
     func onLoginSuccess(cookieHeader: String) {
@@ -658,6 +730,13 @@ final class UsageViewModel {
     }
 
     private func resetPerAccountState(clearDiscovery: Bool = true) {
+        sharedUsage.reset()
+        sharedActivity.reset()
+        authenticatedUserInfo = nil
+        resetLegacyUsageState(clearDiscovery: clearDiscovery)
+    }
+
+    private func resetLegacyUsageState(clearDiscovery: Bool = true, preservingSharedEffects: Bool = false) {
         splitUsage.reset()
         splitAlerts.invalidateOwnership()
         if clearDiscovery { clearWeeklyDiscoveryCaches() }
@@ -669,6 +748,12 @@ final class UsageViewModel {
         previousServerPercent = nil
         previousOnDemandUsedCents = nil
         previousMode = nil
+        if !preservingSharedEffects { resetSharedUsageEffects() }
+    }
+
+    private func resetSharedUsageEffects() {
+        sharedEffectScope = nil
+        previousSharedPercent = nil
         lastJump = nil
         notificationManager.resetNotifications()
     }
@@ -714,6 +799,10 @@ final class UsageViewModel {
 
     private func invalidateRefreshSession(revokePersisted: Bool, cancelCurrent: Bool = true) {
         sessionGeneration += 1
+        if sharedEffectScope != nil { resetSharedUsageEffects() }
+        sharedUsage.reset()
+        sharedActivity.reset()
+        authenticatedUserInfo = nil
         splitUsage.suspend(removePersisted: revokePersisted,
             subjectDigest: UsageRevisionIdentity.accountDigest(subject: lastAccountSubject, email: nil))
         splitAlerts.resetContinuity()
@@ -758,6 +847,9 @@ final class UsageViewModel {
         let wasPolling = refreshTask != nil
         cancelOptimisticTasks()
         sessionGeneration += 1
+        sharedUsage.reset()
+        sharedActivity.reset()
+        authenticatedUserInfo = nil
         cancelDeferredRefreshes()
         recentUsage.invalidate(generation: sessionGeneration, revokePersisted: revokePersisted)
         refreshFeedback.invalidate()
@@ -836,11 +928,11 @@ final class UsageViewModel {
 
     private func runCredentialChain(networkID: UInt64) async {
         guard var context = currentContext(networkID: networkID) else { return }
-        if let provider = ideCredentialProvider, !ideAuthSuppressed {
-            let ideCredential = await Task.detached(operation: { provider() }).value
+        if let provider = ideReader, !ideAuthSuppressed {
+            let result = await Task.detached(operation: { provider(false) }).value
             guard isCurrent(context) else { return }
-            setIDEAvailability(ideCredential != nil)
-            if let ide = ideCredential {
+            setIDEAvailability(result)
+            if let ide = result.credential {
                 do {
                     context = try selectCredential(ide.cookieHeader, context: context)
                     try await runRefreshAttempt(cookieHeader: ide.cookieHeader, source: .cursorIDE, context: context)
@@ -869,6 +961,9 @@ final class UsageViewModel {
                 authState = activeAuthSource == nil ? .loggedOut : .loginRequired
             }
             activeAuthSource = nil
+            sharedUsage.reset()
+            sharedActivity.reset()
+            authenticatedUserInfo = nil
             clearWeeklyDiscoveryCaches()
             resetWeeklyChartState()
             recentUsage.invalidate(generation: sessionGeneration, revokePersisted: true)
@@ -904,7 +999,13 @@ final class UsageViewModel {
         let credentialDigest = RecentUsageBinding.credentialDigest(cookieHeader: cookieHeader)
         let selectedOwner = credentialDigest.map(CredentialOwner.exact)
         let ownsOptimisticScope = selectedOwner != nil && credentialOwner == selectedOwner
+        let previouslyShared = ownsOptimisticScope && sharedUsage.mode == .sharedWeekly
         let apiClient = self.apiClient
+        if credentialOwner != nil && credentialOwner != selectedOwner {
+            sharedUsage.reset()
+            sharedActivity.reset()
+            authenticatedUserInfo = nil
+        }
 
         // Optimistic weekly fetch — runs in parallel with the primary batch
         // once a prior refresh established the account's weekly fetch shape
@@ -912,13 +1013,15 @@ final class UsageViewModel {
         // First refresh after login/account-switch falls back to the sequential
         // path inside `refreshWeeklyChart`.
         let optimisticMode = cachedWeeklyMode
-        let optimisticWeekly: Task<UsageEventCollection, Never>? =
-            ownsOptimisticScope ? makeOptimisticWeeklyTask(cookieHeader: cookieHeader) : nil
+        var optimisticWeekly: Task<UsageEventCollection, Never>? =
+            ownsOptimisticScope && sharedUsage.provider == nil
+                ? makeOptimisticWeeklyTask(cookieHeader: cookieHeader) : nil
 
         // Optimistic hard-limit fetch — same prior-refresh teamId gating as
         // the weekly task. Runs in parallel once a teamId is cached.
-        let optimisticHardLimit: Task<HardLimitResponse?, Never>? =
-            ownsOptimisticScope ? makeOptimisticHardLimitTask(cookieHeader: cookieHeader) : nil
+        var optimisticHardLimit: Task<HardLimitResponse?, Never>? =
+            ownsOptimisticScope && sharedUsage.provider == nil
+                ? makeOptimisticHardLimitTask(cookieHeader: cookieHeader) : nil
         activeRefresh?.optimisticWeekly = optimisticWeekly
         activeRefresh?.optimisticHardLimit = optimisticHardLimit
 
@@ -931,8 +1034,8 @@ final class UsageViewModel {
             }
         }
 
-        let (summaryRes, usageRes, userInfoRes) = await Self.fetchPrimaryResponses(
-            apiClient: apiClient, cookieHeader: cookieHeader)
+        let (summaryRes, usageRes, userInfoRes, planRes) = await Self.fetchPrimaryResponses(
+            apiClient: apiClient, sharedProvider: sharedUsage.provider, cookieHeader: cookieHeader)
         try requireCurrent(context)
 
         // Expiry check runs over ALL results before any decode failure can
@@ -999,6 +1102,107 @@ final class UsageViewModel {
         }
         if let recent = context.recent {
             recentUsage.validateIdentity(subject: userInfo.sub, scope: nil, context: recent)
+        }
+
+        authenticatedUserInfo = freshProfile
+            ?? (retainedProfile?.credentialDigest == credentialDigest ? retainedProfile?.profile : nil)
+        if let planRes {
+            let membership = summary?.membershipType?.lowercased()
+            let personalScope = membership.map {
+                ["free", "hobby", "pro", "pro_plus", "proplus", "ultra", "student",
+                 "plus", "premium", "super", "unified_ultra"].contains($0)
+            }
+            let allowsRetainedOwner = sharedUsage.mode == .sharedWeekly || sharedUsage.mode == .legacy
+            let ownerProfile = freshProfile ?? (allowsRetainedOwner ? authenticatedUserInfo : nil)
+            let owner = credentialDigest.flatMap { credential in
+                UsageRevisionIdentity.accountDigest(subject: ownerProfile?.sub, email: nil).map {
+                    SharedUsageOwner(generation: context.generation, credentialDigest: credential, subjectDigest: $0)
+                }
+            }
+            let retainsSharedScope = personalScope == nil && sharedUsage.mode == .sharedWeekly
+                && owner.map { sharedUsage.isBound(to: $0) } == true
+            let retainsSharedProfile = freshProfile == nil && personalScope != false && sharedUsage.mode == .sharedWeekly
+                && owner.map { sharedUsage.isBound(to: $0) } == true
+            let classification = try? planRes.get().classification
+            let explicitNonSharedPlan = classification == .legacy || classification == .unsupported
+            if (retainsSharedScope || retainsSharedProfile) && !explicitNonSharedPlan {
+                sharedUsage.acceptPlan(.failure(CursorSharedAPIError.invalidResponse), owner: owner, personalScope: true)
+            } else {
+                sharedUsage.acceptPlan(planRes, owner: owner,
+                    personalScope: personalScope,
+                    previouslyShared: previouslyShared && !accountSwitched)
+            }
+            if sharedUsage.suppressesLegacyMeter {
+                sharedActivity.bind(sharedUsage.mode == .sharedWeekly ? owner : nil)
+                cancelOptimisticTasks()
+                resetLegacyUsageState(preservingSharedEffects: sharedUsage.mode == .sharedWeekly
+                    && sharedEffectScope.map { $0.owner == owner } == true)
+                usageData = nil
+                lastSuccessAt = sharedUsage.lastCompleteSuccessAt
+                recentUsage.invalidate(generation: context.generation, revokePersisted: false)
+                lastRequestScope = personalScope == true || retainsSharedScope ? .personal : nil
+                credentialOwner = selectedOwner ?? .unbound
+                if let freshProfile {
+                    retainedProfile = credentialDigest.map { (credentialDigest: $0, profile: freshProfile) }
+                }
+                sharedActivity.suspendAllowance()
+                let success: Bool
+                if let owner, freshProfile != nil, personalScope == true, sharedUsage.mode == .sharedWeekly {
+                    let acceptedContext = context
+                    success = await sharedUsage.refresh(cookieHeader: cookieHeader, owner: owner,
+                        isCurrent: { self.isCurrent(acceptedContext) })
+                    try requireCurrent(context)
+                } else {
+                    success = false
+                }
+                let activityContext = context
+                let activityTask: Task<Bool, Never>?
+                if let owner, freshProfile != nil, personalScope == true, sharedUsage.mode == .sharedWeekly,
+                   sharedUsage.detectionError == nil {
+                    activityTask = Task { @MainActor in
+                        await self.sharedActivity.refresh(cookieHeader: cookieHeader, owner: owner,
+                            weekly: self.sharedUsage.currentWeeklyUsage,
+                            weeklyObservedAt: self.sharedUsage.snapshot?.weekly.lastSuccessAt,
+                            confirmationProvider: self.sharedUsage.provider,
+                            currentWeekly: { self.sharedUsage.currentWeeklyUsage }, isCurrent: { self.isCurrent(activityContext) })
+                    }
+                } else {
+                    sharedActivity.recordFailure()
+                    activityTask = nil
+                }
+                defer { activityTask?.cancel() }
+                if success {
+                    lastSuccessAt = sharedUsage.lastCompleteSuccessAt
+                    consecutiveFailureCount = 0
+                    notificationFailureCount = 0
+                    errorMessage = nil
+                    refreshFailingWithdrawer?()
+                    networkRetryTask?.cancel()
+                    networkRetryTask = nil
+                    activeRefresh?.meter = .success
+                    recheckUpdateAfterSuccess()
+                } else {
+                    errorMessage = sharedUsage.mode == .unsupported
+                        ? "This shared usage scope is not supported"
+                        : "Some shared usage data is unavailable"
+                    await registerRefreshFailure()
+                    try requireCurrent(context)
+                }
+                await updateSharedUsageEffects(owner: owner)
+                try requireCurrent(context)
+                let recentSuccess = await activityTask?.value ?? false
+                try requireCurrent(context)
+                activeRefresh?.recent = recentSuccess ? .success : .failure
+                return
+            }
+            sharedActivity.reset()
+            if sharedEffectScope != nil { resetSharedUsageEffects() }
+            if ownsOptimisticScope, !accountSwitched, !modeContradicted {
+                optimisticWeekly = makeOptimisticWeeklyTask(cookieHeader: cookieHeader)
+                optimisticHardLimit = makeOptimisticHardLimitTask(cookieHeader: cookieHeader)
+                activeRefresh?.optimisticWeekly = optimisticWeekly
+                activeRefresh?.optimisticHardLimit = optimisticHardLimit
+            }
         }
 
         // Resolve per-seat limits for token-based enterprise plans (no `plan`
@@ -1129,17 +1333,7 @@ final class UsageViewModel {
             networkRetryTask?.cancel()
             networkRetryTask = nil
 
-            // Periodic update re-check rides the refresh cycle (success path
-            // only, so an offline stretch can't hammer GitHub) instead of
-            // owning a timer — at most one API call per updateRecheckInterval.
-            if devBuildCommit == nil,
-               Self.shouldRecheckUpdate(lastCheck: lastUpdateCheckAt, now: Date()) {
-                lastUpdateCheckAt = Date()
-                Task {
-                    let result = await updateCheckRunner()
-                    await recordUpdateCheckResult(result, source: .automatic)
-                }
-            }
+            recheckUpdateAfterSuccess()
 
             activeRefresh?.meter = .success
             if splitUsage.eligibility == .eligible, let snapshot = splitUsage.primarySnapshot, let data = usageData {
@@ -1189,6 +1383,58 @@ final class UsageViewModel {
             )
             try requireCurrent(context)
         }
+    }
+
+    private func suspendSharedUsageEffects() {
+        previousSharedPercent = nil
+        lastJump = nil
+        notificationManager.invalidatePendingUsageNotifications()
+    }
+
+    private func updateSharedUsageEffects(owner: SharedUsageOwner?) async {
+        guard let owner, sharedUsage.isBound(to: owner),
+              let weekly = sharedUsage.currentWeeklyUsage,
+              let percent = weekly.percentUsed, let period = weekly.period else {
+            suspendSharedUsageEffects()
+            return
+        }
+        let scope = SharedEffectScope(owner: owner, period: period)
+        if sharedEffectScope != scope {
+            resetSharedUsageEffects()
+            sharedEffectScope = scope
+        }
+        if let previous = previousSharedPercent, percent > previous {
+            lastJump = Self.makeJumpEvent(mode: .percent, delta: percent - previous, limit: 100,
+                reference: previous, current: percent)
+        } else {
+            lastJump = nil
+        }
+        previousSharedPercent = percent
+        await notificationManager.checkAndNotify(
+            percentUsed: percent, warningThreshold: warningThreshold, criticalThreshold: criticalThreshold,
+            enabled: notificationEnabled, mode: .sharedWeekly,
+            jump: jumpEffectEnabled && jumpIntensity == .bold && lastJump?.tier == .two
+                ? lastJump?.legacySnapshot : nil,
+            isCurrent: { [weak self] in
+                guard let self else { return false }
+                return self.sessionGeneration == owner.generation && self.sharedEffectScope == scope
+                    && self.sharedUsage.isBound(to: owner)
+                    && self.sharedUsage.currentWeeklyUsage?.period == period
+            })
+    }
+
+    private func recheckUpdateAfterSuccess() {
+        // Periodic update re-check rides the refresh cycle (success path
+        // only, so an offline stretch can't hammer GitHub) instead of
+        // owning a timer — at most one API call per updateRecheckInterval.
+        if devBuildCommit == nil,
+           Self.shouldRecheckUpdate(lastCheck: lastUpdateCheckAt, now: Date()) {
+            lastUpdateCheckAt = Date()
+            Task {
+                let result = await updateCheckRunner()
+                await recordUpdateCheckResult(result, source: .automatic)
+            }
+    }
     }
 
     private func splitAlertOwnership(_ identity: UsageRevisionIdentity) -> SplitAlertOwnership {
@@ -1261,6 +1507,8 @@ final class UsageViewModel {
     /// Non-auth refresh failures: forbidden and network/decoding errors.
     private func handleRefreshError(_ error: Error, context: RefreshContext) async {
         guard isCurrent(context), !UsageEventCollection.isCancellation(error) else { return }
+        sharedUsage.recordFailure(error)
+        sharedActivity.recordFailure()
         if case APIError.forbidden = error {
             errorMessage = "Access denied (subscription may be inactive)"
             await registerRefreshFailure()
@@ -1889,8 +2137,13 @@ final class UsageViewModel {
     /// notification counter — a nil checker (test host without an explicit
     /// override) counts as awake.
     private func registerRefreshFailure() async {
-        splitUsage.recordFailure()
-        splitAlerts.resetContinuity()
+        if sharedUsage.suppressesLegacyMeter, sharedUsage.currentWeeklyUsage == nil {
+            suspendSharedUsageEffects()
+        }
+        if !sharedUsage.suppressesLegacyMeter {
+            splitUsage.recordFailure()
+            splitAlerts.resetContinuity()
+        }
         consecutiveFailureCount += 1
         if displayAsleepChecker?() != true {
             notificationFailureCount += 1
@@ -2027,13 +2280,15 @@ final class UsageViewModel {
         case summary(Result<UsageSummaryResponse, Error>)
         case usage(Result<UsageResponse, Error>)
         case userInfo(Result<UserInfoResponse, Error>)
+        case plan(Result<CursorPlanInfoResponse, Error>)
     }
 
     /// A task group preserves structured cancellation while avoiding the
     /// async-let teardown allocator crash in affected Swift toolchains (#140).
     nonisolated private static func fetchPrimaryResponses(
-        apiClient: CursorAPIClient, cookieHeader: String
-    ) async -> (Result<UsageSummaryResponse, Error>, Result<UsageResponse, Error>, Result<UserInfoResponse, Error>) {
+        apiClient: CursorAPIClient, sharedProvider: (any CursorSharedUsageFetching)?, cookieHeader: String
+    ) async -> (Result<UsageSummaryResponse, Error>, Result<UsageResponse, Error>,
+                Result<UserInfoResponse, Error>, Result<CursorPlanInfoResponse, Error>?) {
         await withTaskGroup(of: PrimaryResponse.self) { group in
             group.addTask {
                 .summary(await capture { try await apiClient.fetchUsageSummary(cookieHeader: cookieHeader) })
@@ -2045,6 +2300,13 @@ final class UsageViewModel {
                 .userInfo(await capture { try await apiClient.fetchUserInfo(cookieHeader: cookieHeader) })
             }
 
+            if let sharedProvider {
+                group.addTask {
+                    .plan(await capture { try await sharedProvider.fetchPlanInfo(cookieHeader: cookieHeader) })
+                }
+            }
+
+            var plan: Result<CursorPlanInfoResponse, Error>?
             var summary: Result<UsageSummaryResponse, Error>?
             var usage: Result<UsageResponse, Error>?
             var userInfo: Result<UserInfoResponse, Error>?
@@ -2053,10 +2315,11 @@ final class UsageViewModel {
                 case .summary(let result): summary = result
                 case .usage(let result): usage = result
                 case .userInfo(let result): userInfo = result
+                case .plan(let result): plan = result
                 }
             }
             // Each nonthrowing child returns exactly one endpoint's result, even on cancellation.
-            return (summary!, usage!, userInfo!)
+            return (summary!, usage!, userInfo!, plan)
         }
     }
 

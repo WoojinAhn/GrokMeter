@@ -84,7 +84,7 @@ final class AppStatusNotificationTests: XCTestCase {
 
     private static let release = UpdateChecker.Release(
         tagName: "v9.9.9",
-        htmlURL: "https://github.com/WoojinAhn/CursorMeter/releases/tag/v9.9.9",
+        htmlURL: "https://github.com/WoojinAhn/GrokMeter/releases/tag/v9.9.9",
         version: "9.9.9"
     )
 

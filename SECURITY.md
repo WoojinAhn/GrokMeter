@@ -4,16 +4,16 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in CursorMeter, **please do not open a public issue.** Use GitHub's Private Vulnerability Reporting:
+If you discover a security vulnerability in GrokMeter, **please do not open a public issue.** Use GitHub's Private Vulnerability Reporting:
 
-**Report**: [github.com/WoojinAhn/CursorMeter/security/advisories/new](https://github.com/WoojinAhn/CursorMeter/security/advisories/new)
+**Report**: [github.com/WoojinAhn/GrokMeter/security/advisories/new](https://github.com/WoojinAhn/GrokMeter/security/advisories/new)
 
 ### What to include
 
 - Description of the vulnerability
 - Steps to reproduce
 - Expected impact
-- Affected version (CursorMeter release tag and macOS version)
+- Affected version (GrokMeter release tag and macOS version)
 
 ### Process
 
@@ -27,23 +27,36 @@ If you discover a security vulnerability in CursorMeter, **please do not open a 
 
 ## Threat Model
 
-CursorMeter is a menu bar app that calls undocumented Cursor API endpoints using cookie-based session credentials. The protected assets are:
+GrokMeter is a menu bar app that calls undocumented Cursor API endpoints using cookie-based session credentials. The protected assets are:
 
 - **Cursor session cookies** (Keychain-stored), reusable for the lifetime of the session token
+- **Cursor Safe Storage derived key** (memory only), used to decrypt the IDE access token with macOS-granted access
 - **Account email / name**, derived from `/api/auth/me`
 - **Recent usage snapshot**, containing up to 30 bounded display entries and their original retrieval time
 
-The login WebView is the only place CursorMeter loads third-party origins. Cursor usage API requests, including `/api/usage-summary`, `/api/usage`, `/api/auth/me`, and the dashboard event endpoint, go directly to `cursor.com` over HTTPS using `URLSessionConfiguration.ephemeral`. HTTP responses are not cached to disk; the bounded snapshot below is separate.
+The login WebView is the only place GrokMeter loads third-party origins. Cursor usage API requests, including `/api/usage-summary`, `/api/usage`, `/api/auth/me`, and the dashboard event endpoint, go directly to `cursor.com` over HTTPS using `URLSessionConfiguration.ephemeral`. HTTP responses are not cached to disk; the bounded snapshot below is separate.
+
+Shared weekly plans also use read-only DashboardService RPCs at the fixed
+`https://api2.cursor.sh` origin. The client extracts the access JWT from the same
+selected Cursor session credential and sends it as Bearer authorization; it does
+not send the Cookie header to this host. It rejects redirects, disables disk and
+cookie caches, limits response bytes and request duration, and does not log tokens
+or raw billing responses. This does not add a Grok login, read refresh tokens, or
+change the existing IDE/browser authentication or Keychain storage. Shared billing
+reads cannot delete the primary Cursor credential merely because an RPC fails.
+
 
 ## Cursor IDE Credential Reuse (#54)
 
-When a Cursor IDE installation is signed in on the same Mac, CursorMeter derives its session from the IDE instead of asking the user to log in again:
+When a Cursor IDE installation is signed in on the same Mac, GrokMeter derives its session from the IDE instead of asking the user to log in again:
 
 - **What is read:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`, a single key — `cursorAuth/accessToken`.
 - **How:** a read-only SQLite connection (`SQLITE_OPEN_READONLY`, 250 ms busy timeout), opened and closed within each read. The IDE's store is never written or locked.
-- **What is never read:** `cursorAuth/refreshToken` or any other key. CursorMeter never performs token refresh itself — it only reuses the access token the IDE already maintains.
+- **Encrypted tokens (#149):** recognize the bounded `cursor-safe-storage:v1:` envelope and Chromium `v10` ciphertext. The exact `Cursor Safe Storage` Keychain service and current `Cursor Key` account (or legacy `Cursor`) supply the decryption secret. Derived keys stay in process memory; secrets and decrypted tokens are never logged or written to a new credential file. Identity/expiry validation still applies after decryption.
+- **Authorization:** automatic reads and availability probes are noninteractive. Only explicit IDE reconnect can request a bounded macOS authorization; denial does not create an automatic prompt loop. GrokMeter never changes the item access controls, trust settings, or Cursor encryption setting. A changed local signing identity can require a fresh macOS grant; see [local development signing](docs/LOCAL_SIGNING.md).
+- **What is never read from the IDE database:** `cursorAuth/refreshToken` or any other key. GrokMeter never performs token refresh itself — it only reuses the access token the IDE already maintains.
 - **Logging:** the synthesized session header is treated like every other credential — never logged (see LogRedactor policy).
-- **Threat model:** this is the user's own credential on the user's own machine, inside the same trust boundary as the Keychain-stored cookie CursorMeter already holds. No new secret class is introduced; the browser-login (WebView) path remains available and is used as fallback.
+- **Threat model:** this is the user's own credential on the user's own machine, inside the same trust boundary as the Keychain-stored cookie GrokMeter already holds. Access to Cursor Safe Storage is a separate macOS permission from GrokMeter’s saved session cookie. The browser-login (WebView) path remains available and is used as fallback.
 - **Profile 404 resilience (#128):** only an IDE attempt with exact profile HTTP 404 and usable usage-summary from the same credential/batch can display usage without a fresh profile. Unauthorized responses still take precedence. Usage access does not verify identity: JWT claims and cached IDE text are not promoted to authenticated subjects. A previously authenticated profile may label the same credential's in-memory display, but grants no fresh persistent authority or new roster lookup. This exception does not fall through to a different saved browser account or fix the upstream 404.
 
 ## Local Recent Usage Snapshot
@@ -122,7 +135,7 @@ The login WebView is a `WKWebView` in an ad-hoc-signed app, not a full system br
 - **Passkey / WebAuthn** (Bluetooth or platform authenticator)
 - **Cross-device sign-in** that depends on iCloud Keychain passkey sync
 
-Affected users should fall back to password + 2FA, an emailed verification code, or an alternative provider (GitHub, email link). This is a constraint of the build signature, not a CursorMeter design choice; the same applies to other ad-hoc-signed macOS apps that embed Google OAuth in a WebView. See also the related Keychain Data Protection limitation tracked in the project issue tracker.
+Affected users should fall back to password + 2FA, an emailed verification code, or an alternative provider (GitHub, email link). This is a constraint of the build signature, not a GrokMeter design choice; the same applies to other ad-hoc-signed macOS apps that embed Google OAuth in a WebView. See also the related Keychain Data Protection limitation tracked in the project issue tracker.
 
 ## Out of Scope
 
