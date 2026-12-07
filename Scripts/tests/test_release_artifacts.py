@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -76,6 +77,23 @@ class ReleaseArtifactTests(unittest.TestCase):
 
     def test_accepts_exact_archives_with_all_four_native_results(self):
         self.assertEqual(len(self.check()), 2)
+
+    def test_release_uploads_only_archives_and_checksums(self):
+        workflow = (Path(__file__).resolve().parents[2]
+                    / ".github/workflows/release.yml").read_text()
+        blocks = re.findall(r"          files: \|\n((?:            .+\n)+)", workflow)
+        self.assertEqual(len(blocks), 1)
+        uploads = []
+        for line in blocks[0].splitlines():
+            pattern = line.strip().replace("${{ steps.version.outputs.version }}", self.version)
+            self.assertTrue(pattern.startswith("verified/"))
+            matches = list(self.root.glob(pattern.removeprefix("verified/")))
+            self.assertTrue(matches, f"Unmatched release asset: {pattern}")
+            uploads.extend(path.name for path in matches)
+        self.assertCountEqual(uploads, [
+            "GrokMeter-1.2.3.zip", "GrokMeter-1.2.3.zip.sha256",
+            "GrokMeter-1.2.3-x86_64.zip", "GrokMeter-1.2.3-x86_64.zip.sha256",
+        ])
 
     def test_legacy_bundle_or_executable_name_is_rejected(self):
         for path in ("CursorMeter.app/Contents/MacOS/CursorMeter",
