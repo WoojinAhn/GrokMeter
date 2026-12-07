@@ -24,8 +24,8 @@ struct SharedUsagePresentation {
         showsPrepaidCredit = !(sharedWeekly && snapshot.credit.availability == .current
             && snapshot.credit.value?.remainingCents == 0)
         statusItemAccessibilityLabel = sharedWeekly
-            ? (showsPrepaidCredit ? "CursorMeter weekly included and prepaid credit usage"
-                : "CursorMeter weekly included usage") : "CursorMeter usage plan"
+            ? (showsPrepaidCredit ? "GrokMeter weekly included and prepaid credit usage"
+                : "GrokMeter weekly included usage") : "GrokMeter usage plan"
         let weeklyAvailability = snapshot.weeklyAvailability(at: date)
         let weeklyReset = snapshot.weekly.value?.period.map { "Resets " + Self.resetDate($0.end) } ?? "Reset unknown"
         let weeklyDetail = (weeklyAvailability == .stale ? "Stale · " : "") + weeklyReset

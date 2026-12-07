@@ -254,9 +254,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         guard let button = statusItem?.button else { return }
         button.image = currentStatusImage(activeJump: activeJump)
         let shared = sharedPresentation
-        let text = shared?.tooltip ?? viewModel.splitPresentation?.tooltip ?? viewModel.usageData?.usageText ?? "CursorMeter"
+        let text = shared?.tooltip ?? viewModel.splitPresentation?.tooltip ?? viewModel.usageData?.usageText ?? "GrokMeter"
         button.toolTip = text
-        button.setAccessibilityLabel(shared?.statusItemAccessibilityLabel ?? "CursorMeter usage")
+        button.setAccessibilityLabel(shared?.statusItemAccessibilityLabel ?? "GrokMeter usage")
         button.setAccessibilityValue(shared?.accessibilityValue ?? viewModel.splitPresentation?.accessibilityValue ?? text)
         scheduleSharedExpiry()
     }

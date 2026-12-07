@@ -19,7 +19,7 @@ import uuid
 import zipfile
 
 
-APP_NAME = "CursorMeter.app"
+APP_NAME = "GrokMeter.app"
 MAX_DIAGNOSTIC_BYTES = 16_384
 MAX_RESULT_BYTES = 65_536
 
@@ -99,7 +99,8 @@ def inspect_bundle(bundle, expected_arch, expected_version):
         raise GateError(f"Expected native {expected_arch} runner, got {host_arch}")
     with (bundle / "Contents/Info.plist").open("rb") as source:
         info = plistlib.load(source)
-    if (not isinstance(info, dict) or info.get("CFBundleExecutable") != "CursorMeter"
+    if (not isinstance(info, dict) or info.get("CFBundleExecutable") != "GrokMeter"
+            or info.get("CFBundleName") != "GrokMeter" or info.get("CFBundleDisplayName") != "GrokMeter"
             or info.get("CFBundleIdentifier") != "com.woojin.CursorMeter"):
         raise GateError("Unexpected app identity or executable in Info.plist")
     if (info.get("CFBundleShortVersionString") != expected_version
@@ -107,7 +108,7 @@ def inspect_bundle(bundle, expected_arch, expected_version):
         raise GateError(f"Expected bundle version {expected_version}")
     if "CMDevBuildCommit" in info:
         raise GateError("Release gate received a development bundle")
-    executable = bundle / "Contents/MacOS/CursorMeter"
+    executable = bundle / "Contents/MacOS/GrokMeter"
     if not executable.is_file() or not os.access(executable, os.X_OK):
         raise GateError("Bundle executable is missing or is not executable")
     checked_command(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(bundle)])

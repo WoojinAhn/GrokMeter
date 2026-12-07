@@ -57,7 +57,7 @@ final class SharedUsageUITests: XCTestCase {
             }
             XCTAssertEqual(vm.sharedUsage.mode, mode)
             let presentation = SharedUsagePresentation(mode: mode, snapshot: vm.sharedUsage.snapshot)
-            XCTAssertEqual(presentation.statusItemAccessibilityLabel, "CursorMeter usage plan")
+            XCTAssertEqual(presentation.statusItemAccessibilityLabel, "GrokMeter usage plan")
             XCTAssertNil(presentation.weekly.percent)
             XCTAssertNil(presentation.credit.percent)
             vc.updateUI()
@@ -112,7 +112,7 @@ final class SharedUsageUITests: XCTestCase {
             let vc = popover(vm)
             let presentation = SharedUsagePresentation(mode: .sharedWeekly, snapshot: vm.sharedUsage.snapshot)
             XCTAssertNil(presentation.readout.lower)
-            XCTAssertEqual(presentation.statusItemAccessibilityLabel, "CursorMeter weekly included usage")
+            XCTAssertEqual(presentation.statusItemAccessibilityLabel, "GrokMeter weekly included usage")
             XCTAssertEqual(presentation.detailLines, [])
             XCTAssertFalse(presentation.tooltip.contains("credit"))
             XCTAssertFalse(presentation.accessibilityValue.contains("Center:"))
@@ -412,7 +412,7 @@ final class SharedUsageUITests: XCTestCase {
         XCTAssertNil(vm.usageData)
         let app = AppDelegate(viewModel: vm)
         XCTAssertEqual(SharedUsagePresentation(mode: .sharedWeekly, snapshot: vm.sharedUsage.snapshot).statusItemAccessibilityLabel,
-                       "CursorMeter weekly included and prepaid credit usage")
+                       "GrokMeter weekly included and prepaid credit usage")
         vm.setSplitMenuBarPercentagesEnabled(false)
         let plain = app.currentStatusImage(activeJump: nil)
         XCTAssertEqual(plain.size, NSSize(width: 18, height: 18))

@@ -3,8 +3,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "CursorMeter",
+    name: "GrokMeter",
     platforms: [.macOS(.v14)],
+    products: [
+        .executable(name: "GrokMeter", targets: ["CursorMeter"]),
+    ],
     targets: [
         .executableTarget(
             name: "CursorMeter",
