@@ -124,6 +124,20 @@ else:
 
 @unittest.skipUnless(sys.platform == "darwin", "stock macOS installer tools required")
 class InstallerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.process_temp = tempfile.TemporaryDirectory(prefix="grokmeter-process-fixture-")
+        cls.addClassCleanup(cls.process_temp.cleanup)
+        cls.process_binary = Path(cls.process_temp.name) / "sleeper"
+        # Apple's /bin/sleep has arm64e slices restricted to platform code on
+        # macOS 15. Compile ordinary native test code instead of re-signing it.
+        subprocess.run(
+            ["/usr/bin/clang", f"--target={os.uname().machine}-apple-macos14.0",
+             "-x", "c", "-", "-o", str(cls.process_binary)],
+            input="#include <unistd.h>\nint main(void) { sleep(60); return 0; }\n",
+            text=True, check=True, capture_output=True, timeout=30,
+        )
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="grokmeter install test ")
         self.addCleanup(self.temp.cleanup)
@@ -215,9 +229,10 @@ class InstallerTests(unittest.TestCase):
         return self.launch_binary(self.bundle(app), ignore_term)
 
     def launch_binary(self, binary, ignore_term=False):
-        shutil.copyfile("/bin/sleep", binary)
+        shutil.copyfile(self.process_binary, binary)
         binary.chmod(0o755)
         subprocess.run(["/usr/bin/codesign", "-s", "-", "-f", str(binary)], check=True, capture_output=True)
+        subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(binary)], check=True, capture_output=True)
         def ignore():
             signal.signal(signal.SIGTERM, signal.SIG_IGN)
         process = subprocess.Popen([str(binary), "60"], preexec_fn=ignore if ignore_term else None)
@@ -229,6 +244,15 @@ class InstallerTests(unittest.TestCase):
         time.sleep(0.05)
         self.assertIsNone(process.poll(), "test process failed to start")
         return process
+
+    def test_process_fixture_uses_supported_native_architecture(self):
+        self.process(self.legacy)
+        binary = self.legacy / "Contents/MacOS/CursorMeter"
+        architecture = subprocess.check_output(["/usr/bin/lipo", "-archs", str(binary)], text=True).strip()
+        self.assertEqual(architecture, os.uname().machine)
+        signature = subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(binary)],
+                                   capture_output=True, text=True)
+        self.assertEqual(signature.returncode, 0, signature.stderr)
 
     def test_fresh_native_apple_silicon(self):
         self.run_installer()
