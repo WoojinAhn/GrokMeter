@@ -80,11 +80,13 @@ class ReleaseArtifactTests(unittest.TestCase):
 
     def test_release_uploads_only_archives_and_checksums(self):
         workflow = (Path(__file__).resolve().parents[2]
-                    / ".github/workflows/release.yml").read_text()
-        blocks = re.findall(r"          files: \|\n((?:            .+\n)+)", workflow)
+                    / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        blocks = re.findall(r"          files: \|\n((?:[ \t]*\n|            [^\n]+(?:\n|$))+)", workflow)
         self.assertEqual(len(blocks), 1)
         uploads = []
         for line in blocks[0].splitlines():
+            if not line.strip():
+                continue
             pattern = line.strip().replace("${{ steps.version.outputs.version }}", self.version)
             self.assertTrue(pattern.startswith("verified/"))
             matches = list(self.root.glob(pattern.removeprefix("verified/")))
