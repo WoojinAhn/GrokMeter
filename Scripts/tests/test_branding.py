@@ -119,9 +119,9 @@ def audit_files(files, policy):
                 end = match.end() + following.start() if following else len(text)
                 outside = text[:match.start()] + text[end:]
             # Actual external app names are not former GrokMeter branding.
-            for entry in rules.get(path, []):
+            for entry in sorted(rules.get(path, []), key=lambda item: (-len(item["token"]), item["token"])):
                 if entry["reason"] == "external-ide-name":
-                    outside = outside.replace(entry["token"], "")
+                    outside = outside.replace(entry["token"], " " * len(entry["token"]))
             if LEGACY_PATTERN.search(outside):
                 errors.append(f"Legacy README name outside rename history: {path}")
         # Consume longer contracts before contained tokens, making overlapping counts unambiguous.
@@ -219,6 +219,18 @@ class BrandingPolicyTests(unittest.TestCase):
                     errors = audit_files({path: f'let label = "{label}"'.encode()},
                                          {"version": 1, "exceptions": {}})
                     self.assertTrue(any("Ambiguous IDE UI label" in error for error in errors))
+
+    def test_readme_external_name_masking_preserves_overlaps_and_separators(self):
+        path = "README.md"
+        short = f"Connect {LEGACY_NAME}"
+        long = f"{LEGACY_NAME} app: {short}"
+        policy = {"version": 1, "exceptions": {path: [
+            {"token": short, "count": 1, "reason": "external-ide-name"},
+            {"token": long, "count": 1, "reason": "external-ide-name"},
+        ]}}
+        # Removing the short token first loses the long match; empty replacements can join fragments.
+        text = f"{long}\n{LEGACY_NAME[:3]}{short}{LEGACY_NAME[3:]}"
+        self.assertEqual(audit_files({path: text.encode()}, policy), [])
 
     def test_rejects_known_fabricated_names_in_source_docs_and_tests(self):
         for path, content in (
