@@ -86,8 +86,9 @@ binary identity. The original installed app was restored as the running process.
 
 The live PR build was `2408794-dirty`, containing the app-path/name follow-up in this
 PR; its remaining final changes are tests, naming-policy records, and documentation.
-PID-scoped logs used `com.grokmeter` for the PR app and `com.cursormeter` for main.
-The collected records contain no persisted application-subsystem success event.
+PID-scoped log queries targeted `com.grokmeter` for the PR app and `com.cursormeter`
+for main. The collected records contained only OS framework events and no persisted
+event for either application subsystem.
 The shared-usage route does not emit an HTTP-success status log; authentication
 evidence comes from the observed auth source and completed refresh, not those logs.
 No exact HTTP status is claimed from the UI observation. No credential values or raw authenticated
