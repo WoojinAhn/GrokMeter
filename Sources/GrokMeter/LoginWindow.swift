@@ -99,7 +99,7 @@ final class LoginWindow: NSObject {
         return requiredCookieNames.subtracting(presentNames)
     }
 
-    func open(onComplete: @escaping (String?) -> Void) {
+    func open(ideDisplayName: String, onComplete: @escaping (String?) -> Void) {
         self.onComplete = onComplete
         self.state = .idle
 
@@ -123,7 +123,7 @@ final class LoginWindow: NSObject {
 
         // #90: deprecation banner pinned above the web view.
         let banner = NSTextField(wrappingLabelWithString:
-            "⚠️ Browser login is deprecated and may stop working in a future release. Prefer IDE connection.")
+            "⚠️ Browser login is deprecated and may stop working in a future release. Prefer connecting to \(ideDisplayName).")
         banner.font = NSFont.systemFont(ofSize: 11)
         banner.textColor = .secondaryLabelColor
         banner.translatesAutoresizingMaskIntoConstraints = false

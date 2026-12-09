@@ -17,9 +17,16 @@ FABRICATED_NAME_PATTERNS = (
     re.compile(r"GrokAppAuthStore|GrokDotCom|GrokSh(?!ared)"),
     re.compile(r"\bgrok\.sh\b", re.IGNORECASE),
 )
+IDE_UI_PATHS = {
+    "Sources/GrokMeter/MenuBarView.swift",
+    "Sources/GrokMeter/SettingsGeneralTabViewController.swift",
+    "Sources/GrokMeter/SettingsUsageTabViewController.swift",
+    "Sources/GrokMeter/LoginWindow.swift",
+}
+AMBIGUOUS_IDE_LABEL = re.compile(r'"[^"\n]*\bIDE\b[^"\n]*"')
 REASONS = {
     "bundle-preferences-signing", "css-platform", "external-service-domain",
-    "external-reference-url",
+    "external-reference-url", "external-ide-name",
     "ide-authentication", "ide-keychain", "installed-ide-path",
     "legacy-installation", "pagination-wire-key", "product-wire-value",
     "provider-model-classifier", "provider-model-id", "saved-keychain",
@@ -65,6 +72,8 @@ def validate_policy(policy):
                 raise ValueError(f"Invalid exception count: {path}")
             if entry["reason"] not in REASONS:
                 raise ValueError(f"Unrecognized exception reason: {path}")
+            if entry["reason"] == "external-ide-name" and token.strip('`\" ').casefold() == LEGACY_NAME.casefold():
+                raise ValueError(f"IDE name exceptions must include their specific context: {path}")
             tokens.add(token)
     return rules
 
@@ -97,6 +106,10 @@ def audit_files(files, policy):
             for number, line in enumerate(text.splitlines(), 1):
                 if any(pattern.search(line) for pattern in FABRICATED_NAME_PATTERNS):
                     errors.append(f"Fabricated external name: {path}:{number}: {line.strip()[:180]}")
+        if path in IDE_UI_PATHS:
+            for number, line in enumerate(text.splitlines(), 1):
+                if AMBIGUOUS_IDE_LABEL.search(line):
+                    errors.append(f"Ambiguous IDE UI label: {path}:{number}: {line.strip()[:180]}")
         if PurePosixPath(path).name.startswith("README"):
             heading = f"## from {LEGACY_NAME} to Grok"
             match = re.search(rf"(?m)^{re.escape(heading)}\s*$", text)
@@ -105,6 +118,10 @@ def audit_files(files, policy):
                 following = re.search(r"(?m)^## ", text[match.end():])
                 end = match.end() + following.start() if following else len(text)
                 outside = text[:match.start()] + text[end:]
+            # Actual external app names are not former GrokMeter branding.
+            for entry in rules.get(path, []):
+                if entry["reason"] == "external-ide-name":
+                    outside = outside.replace(entry["token"], "")
             if LEGACY_PATTERN.search(outside):
                 errors.append(f"Legacy README name outside rename history: {path}")
         # Consume longer contracts before contained tokens, making overlapping counts unambiguous.
@@ -178,6 +195,30 @@ class BrandingPolicyTests(unittest.TestCase):
         errors = audit_files({"Resources/Icon.icns": b"\0" + LEGACY_NAME.encode()},
                              {"version": 1, "exceptions": {}})
         self.assertTrue(any("binary metadata" in error for error in errors))
+
+    def test_external_ide_ui_names_are_exact_scoped_exceptions(self):
+        path = "README.md"
+        token = f"Connect {LEGACY_NAME}"
+        policy = self.policy(path=path, token=token)
+        policy["exceptions"][path][0]["reason"] = "external-ide-name"
+        self.assertEqual(audit_files({path: token.encode()}, policy), [])
+        for extra in (f"\n{LEGACY_NAME} Models", f"\n{token}"):
+            self.assertNotEqual(audit_files({path: (token + extra).encode()}, policy), [])
+        self.assertNotEqual(audit_files({path: token.encode(), "Sources/UI.swift": token.encode()}, policy), [])
+        policy["exceptions"][path][0]["token"] = LEGACY_NAME
+        with self.assertRaises(ValueError):
+            validate_policy(policy)
+
+    def test_rejects_ambiguous_ide_labels_in_connection_surfaces(self):
+        labels = ["Open IDE", "Connect IDE", "IDE is not signed in", "Auth: IDE",
+                  "Connect your IDE to view recent usage.", "Refresh on IDE activity",
+                  "IDE credentials are encrypted.", "Prefer IDE connection."]
+        for path in IDE_UI_PATHS:
+            for label in labels:
+                with self.subTest(path=path, label=label):
+                    errors = audit_files({path: f'let label = "{label}"'.encode()},
+                                         {"version": 1, "exceptions": {}})
+                    self.assertTrue(any("Ambiguous IDE UI label" in error for error in errors))
 
     def test_rejects_known_fabricated_names_in_source_docs_and_tests(self):
         for path, content in (

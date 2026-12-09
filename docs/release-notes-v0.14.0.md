@@ -22,7 +22,7 @@ Recent usage shows included activity without presenting a zero-dollar charge as 
 
 ## 🐛 Fixes
 
-- **Connect using encrypted IDE sessions.** The existing IDE connection can read encrypted tokens. If macOS authorization is needed, use **Connect IDE**; background checks remain noninteractive.
+- **Connect using encrypted IDE sessions.** The existing IDE connection can read encrypted tokens. If macOS authorization is needed, use **Connect Cursor**; background checks remain noninteractive.
 - **Keep shared-plan controls working together.** Recent activity, settings, weekly alerts, and usage-jump effects follow the supported shared usage state, including account and plan changes.
 - **Keep each refresh status accurate.** An activity-history failure retains its last successful snapshot and warning independently of the weekly meter.
 
@@ -35,7 +35,7 @@ Recent usage shows included activity without presenting a zero-dollar charge as 
 - **Estimated limits are conditional and unofficial.** They require enough matching observations, may change or remain unavailable, and need revalidation after relevant plan or pool changes. They do not determine circle fill or alert thresholds.
 - **Percent-only single-pool plans** still do not automatically switch to the on-demand usage display when their included usage is exhausted.
 - **Legacy single-pool percentages can differ from the provider’s dashboard.** Where the existing meter derives usage from a monetary amount and limit, it still uses that ratio. Eligible split meters instead use the provider’s reported pool percentages.
-- **Passkey / WebAuthn** remains unsupported in the deprecated browser login. Sign in to the IDE normally, then connect GrokMeter to that session.
+- **Passkey / WebAuthn** remains unsupported in the deprecated browser login. Sign in to Cursor normally, then connect GrokMeter to that session.
 
 **Full Changelog**: [v0.13.2 → v0.14.0](https://github.com/WoojinAhn/GrokMeter/compare/v0.13.2...v0.14.0)
 
@@ -57,7 +57,7 @@ Recent usage shows included activity without presenting a zero-dollar charge as 
 
 ## 🐛 수정
 
-- **암호화된 IDE 세션으로 연결합니다.** 기존 IDE 연결 방식에서 암호화된 토큰도 읽습니다. macOS 권한이 필요하면 **Connect IDE**를 선택하면 되며, 백그라운드 확인은 승인 창을 띄우지 않습니다.
+- **암호화된 IDE 세션으로 연결합니다.** 기존 IDE 연결 방식에서 암호화된 토큰도 읽습니다. macOS 권한이 필요하면 **Connect Cursor**를 선택하면 되며, 백그라운드 확인은 승인 창을 띄우지 않습니다.
 - **공유 플랜의 기존 기능을 함께 유지합니다.** 최근 활동·설정·주간 알림·사용량 점프 효과가 지원되는 공유 사용량 상태와 계정·플랜 변경에 맞춰 동작합니다.
 - **갱신 상태를 구분해서 표시합니다.** 활동 이력 조회 실패는 마지막 정상 스냅샷과 경고를 유지하며, 주간 미터 갱신과 별도로 표시됩니다.
 

@@ -184,8 +184,9 @@ final class UsageViewModel {
     /// Which credential source authenticated the most recent successful
     /// refresh (#54). nil while logged out. Read by the settings window.
     var activeAuthSource: AuthSource?
+    let ideDisplayName: String
     /// True after an explicit Log Out — the IDE source stays disabled until
-    /// the user reconnects (Connect IDE / browser login), otherwise
+    /// the user reconnects (the named connection button / browser login), otherwise
     /// logout would silently resurrect on the next refresh (#54).
     private(set) var ideAuthSuppressed: Bool = false
     var usageData: UsageDisplayData?
@@ -490,7 +491,7 @@ final class UsageViewModel {
         if ideEncryptedCredentialUnavailable != encryptedUnavailable { ideEncryptedCredentialUnavailable = encryptedUnavailable }
     }
 
-    /// [Open IDE]: launch the IDE; only a successful launch starts the
+    /// [Open <app name>]: launch the IDE; only a successful launch starts the
     /// sign-in watch (a failed launch must not leave a background poll).
     func openIDEAndWatch() {
         guard let launcher = ideAppLauncher else { return }
@@ -608,10 +609,12 @@ final class UsageViewModel {
         sharedUsage: SharedUsageController? = nil,
         sharedActivity: SharedActivityController? = nil,
         splitAlertStore: SplitUsageAlertStore? = nil,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        ideDisplayName: String = IDEIdentity.fallbackName
     ) {
         self.apiClient = apiClient
         self.defaults = defaults
+        self.ideDisplayName = ideDisplayName
         self.recentUsage = recentUsage ?? RecentUsageController()
         self.refreshFeedback = refreshFeedback ?? RefreshFeedback()
         let manager = notificationManager ?? NotificationManager()

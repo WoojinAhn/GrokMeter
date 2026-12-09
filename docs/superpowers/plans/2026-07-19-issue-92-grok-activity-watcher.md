@@ -579,7 +579,7 @@ git commit -m "[#92] feat: debounced activity refresh with shared defer guard in
 
 **Interfaces:**
 - Consumes: Task 3's `activityRefreshEnabled` / `setActivityRefreshEnabled` / `noteActivity`; Task 1/2's `GrokActivityWatcher`.
-- Produces: user-visible toggle "Refresh on IDE activity"; watcher lifecycle bound to the setting.
+- Produces: user-visible toggle "Refresh on Cursor activity"; watcher lifecycle bound to the setting.
 
 - [ ] **Step 1: SettingsViewController — add the toggle**
 
@@ -597,7 +597,7 @@ In `makeRefreshSection()` (~line 209), after the interval row, following the `we
         activityRefreshToggle.action = #selector(activityRefreshToggleChanged)
         activityRefreshToggle.state = viewModel.activityRefreshEnabled ? .on : .off
 
-        let activityLabel = makeLabel("Refresh on IDE activity")
+        let activityLabel = makeLabel("Refresh on Cursor activity")
         let activityRow = NSStackView(views: [activityLabel, makeSpacer(), activityRefreshToggle])
         activityRow.orientation = .horizontal
         activityRow.spacing = 8

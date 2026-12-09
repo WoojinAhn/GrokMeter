@@ -52,8 +52,8 @@ final class IDEEncryptedLoginFlowTests: XCTestCase {
         _ = vc.view
         vc.updateUI()
         func children(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(children) }
-        XCTAssertTrue(children(vc.view).compactMap { $0 as? NSButton }.contains { $0.title == "Connect IDE" })
-        XCTAssertTrue(children(vc.view).compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("IDE's secure storage") })
+        XCTAssertTrue(children(vc.view).compactMap { $0 as? NSButton }.contains { $0.title == "Connect Cursor" })
+        XCTAssertTrue(children(vc.view).compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("Cursor's secure storage") })
         XCTAssertFalse(children(vc.view).compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("is not signed in") })
     }
 
@@ -67,7 +67,7 @@ final class IDEEncryptedLoginFlowTests: XCTestCase {
         _ = vc.view
         vc.updateUI()
         func children(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(children) }
-        XCTAssertTrue(children(vc.view).compactMap { $0 as? NSButton }.contains { $0.title == "Open IDE" })
+        XCTAssertTrue(children(vc.view).compactMap { $0 as? NSButton }.contains { $0.title == "Open Cursor" })
         XCTAssertTrue(children(vc.view).compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("encrypted sign-in could not be read") })
         XCTAssertFalse(children(vc.view).compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("is not signed in") })
     }
@@ -98,7 +98,7 @@ final class IDEEncryptedLoginFlowTests: XCTestCase {
         _ = vc.view
         vc.updateUI()
         func children(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(children) }
-        let pending = children(vc.view).compactMap { $0 as? NSButton }.first { $0.title == "Connect IDE" }
+        let pending = children(vc.view).compactMap { $0 as? NSButton }.first { $0.title == "Connect Cursor" }
         XCTAssertEqual(pending?.isEnabled, false)
         provider.release()
         await waitUntil { !vm.isAuthorizingIDE }
@@ -106,7 +106,7 @@ final class IDEEncryptedLoginFlowTests: XCTestCase {
         XCTAssertEqual(vm.authState, .loggedOut)
         XCTAssertTrue(vm.ideAuthorizationRequired)
         vc.updateUI()
-        let retry = children(vc.view).compactMap { $0 as? NSButton }.first { $0.title == "Connect IDE" }
+        let retry = children(vc.view).compactMap { $0 as? NSButton }.first { $0.title == "Connect Cursor" }
         XCTAssertEqual(retry?.isEnabled, true)
         try? await Task.sleep(for: .milliseconds(80))
         XCTAssertEqual(provider.snapshot.filter { $0 }.count, 1)
@@ -172,7 +172,7 @@ final class IDEEncryptedLoginFlowTests: XCTestCase {
 
     func testEncryptedRecoveryRendersSyntheticArtifacts() throws {
         for (name, pending, unavailable) in [("encrypted-access", false, false), ("encrypted-pending", true, false), ("encrypted-unavailable", false, true)] {
-            let vm = makeTestUsageViewModel(defaults: UserDefaults(suiteName: "IDERecoveryCapture.\(UUID().uuidString)")!)
+            let vm = makeTestUsageViewModel(defaults: UserDefaults(suiteName: "IDERecoveryCapture.\(UUID().uuidString)")!, ideDisplayName: "Grok Build")
             vm.ideCredentialAvailable = !unavailable
             vm.ideAuthorizationRequired = !unavailable
             vm.ideEncryptedCredentialUnavailable = unavailable

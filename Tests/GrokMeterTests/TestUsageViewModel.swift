@@ -12,6 +12,7 @@ func makeTestUsageViewModel(
     sharedActivity: SharedActivityController? = nil,
     splitAlertStore: SplitUsageAlertStore? = nil,
     defaults: UserDefaults = .standard,
+    ideDisplayName: String = IDEIdentity.fallbackName,
     updateCheckRunner: @escaping @MainActor () async -> UpdateCheckResult = { .upToDate }
 ) -> UsageViewModel {
     let configuration = URLSessionConfiguration.ephemeral
@@ -27,7 +28,8 @@ func makeTestUsageViewModel(
         sharedUsage: sharedUsage,
         sharedActivity: sharedActivity,
         splitAlertStore: splitAlertStore,
-        defaults: defaults
+        defaults: defaults,
+        ideDisplayName: ideDisplayName
     )
     // The initializer's Task inherits MainActor and cannot run until this
     // synchronous factory returns, after all external-service seams are set.

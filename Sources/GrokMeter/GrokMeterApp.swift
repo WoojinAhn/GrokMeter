@@ -64,7 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 splitUsage: SplitUsageController(apiClient: apiClient, store: CycleUsageStore(fileURL: amountURL)),
                 sharedUsage: SharedUsageController(provider: GrokSharedAPIClient()),
                 sharedActivity: SharedActivityController(provider: GrokSharedActivityAPIClient()),
-                splitAlertStore: SplitUsageAlertStore(directory: SplitUsageAlertStore.applicationDirectory))
+                splitAlertStore: SplitUsageAlertStore(directory: SplitUsageAlertStore.applicationDirectory),
+                ideDisplayName: IDEIdentity.displayName(at: ideAppURL()))
         }
         let delegate = AppDelegate(viewModel: viewModel, releaseSmokeTest: smoke)
         app.delegate = delegate
@@ -493,7 +494,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     func showLogin() {
         let window = LoginWindow()
         loginWindow = window
-        window.open { [weak self] cookieHeader in
+        window.open(ideDisplayName: viewModel.ideDisplayName) { [weak self] cookieHeader in
             guard let self else { return }
             if let cookieHeader {
                 viewModel.onLoginSuccess(cookieHeader: cookieHeader)

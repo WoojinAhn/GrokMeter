@@ -222,7 +222,7 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
         placeholderLabel.isHidden = !rows.isEmpty
         placeholderDetail.isHidden = !rows.isEmpty
         if !authenticated {
-            placeholderLabel.stringValue = "Connect your IDE to view recent usage."
+            placeholderLabel.stringValue = "Connect \(viewModel.ideDisplayName) to view recent usage."
             placeholderDetail.stringValue = ""
         } else if shared && !sharedWeekly {
             placeholderLabel.stringValue = "Usage history unavailable."

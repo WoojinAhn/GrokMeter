@@ -363,7 +363,7 @@ final class SettingsGeneralTabViewController: NSViewController {
         // #54: which credential source authenticated the current session.
         authSourceLabel.stringValue = {
             switch viewModel.activeAuthSource {
-            case .ide:    return "Auth: IDE"
+            case .ide:    return "Auth: Cursor"
             case .browserLogin: return "Auth: Browser login"
             case nil:           return "Auth: —"
             }
@@ -389,8 +389,8 @@ final class SettingsGeneralTabViewController: NSViewController {
         return SettingsCardFactory.makeCard(units: [
             SettingsCardFactory.makeCardRow(title: "Interval", control: intervalPopUp),
             SettingsCardFactory.makeDividedUnit(SettingsCardFactory.makeCardRow(
-                title: "Refresh on IDE activity",
-                caption: "Refreshes ~1 min after IDE activity; Interval is the fallback.",
+                title: "Refresh on Cursor activity",
+                caption: "Refreshes ~1 min after Cursor activity; Interval is the fallback.",
                 control: activityRefreshToggle
             )),
         ])
@@ -410,7 +410,7 @@ final class SettingsGeneralTabViewController: NSViewController {
             SettingsCardFactory.makeCardRow(title: "Launch at login", control: launchAtLoginToggle),
             SettingsCardFactory.makeDividedUnit(SettingsCardFactory.makeCardRow(
                 title: "Enable browser login",
-                caption: "Deprecated — IDE connection is the supported sign-in path.",
+                caption: "Deprecated — Cursor connection is the supported sign-in path.",
                 control: browserLoginToggle
             )),
         ])

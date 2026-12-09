@@ -4,6 +4,34 @@ import XCTest
 
 @MainActor
 final class NamingScreenshotTests: XCTestCase {
+    func testSignedOutGuidanceNamesTheExternalEditor() throws {
+        _ = NSApplication.shared
+        let suite = "GrokMeter.NamingGuidanceTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        for name in ["Cursor", "Grok Build"] {
+            let viewModel = makeTestUsageViewModel(defaults: defaults, ideDisplayName: name)
+            viewModel.ideAppPresenceCheck = { true }
+            let popover = MenuBarPopoverViewController(viewModel: viewModel, onLogin: {}, onSettings: {})
+            _ = popover.view
+            for (available, expectedLabel, expectedButton) in [
+                (false, "\(name) is not signed in. Open it and sign in — this app connects automatically.", "Open \(name)"),
+                (true, "Sign in to \(name) to connect automatically.", "Connect \(name)"),
+            ] {
+                viewModel.ideCredentialAvailable = available
+                popover.updateUI()
+                let children = views(popover.view)
+                XCTAssertTrue(children.compactMap { ($0 as? NSTextField)?.stringValue }.contains(expectedLabel))
+                XCTAssertTrue(children.compactMap { ($0 as? NSButton)?.title }.contains(expectedButton))
+            }
+            let usage = SettingsUsageTabViewController(viewModel: viewModel)
+            _ = usage.view
+            usage.updateUI()
+            XCTAssertTrue(views(usage.view).compactMap { ($0 as? NSTextField)?.stringValue }
+                .contains("Connect \(name) to view recent usage."))
+        }
+    }
+
     func testSettingsNamingSurfacesRenderSyntheticArtifacts() throws {
         _ = NSApplication.shared
         let suite = "GrokMeter.NamingScreenshotTests.\(UUID().uuidString)"
@@ -12,7 +40,7 @@ final class NamingScreenshotTests: XCTestCase {
         defaults.set(true, forKey: "splitMenuBarPercentagesEnabled")
         defaults.set(true, forKey: "jumpEffectEnabled")
         defaults.set(true, forKey: "weeklyChartEnabled")
-        let viewModel = makeTestUsageViewModel(defaults: defaults)
+        let viewModel = makeTestUsageViewModel(defaults: defaults, ideDisplayName: "Grok Build")
         viewModel.devBuildCommit = "fixture-157"
         viewModel.devBuildDate = nil
         viewModel.activeAuthSource = .ide
@@ -28,7 +56,7 @@ final class NamingScreenshotTests: XCTestCase {
                                     generation: 1, enterpriseScope: false)
         let surfaces: [(String, NSViewController, [String])] = [
             ("general", SettingsGeneralTabViewController(viewModel: viewModel),
-             ["Refresh on IDE activity", "Auth: IDE"]),
+             ["Refresh on Grok Build activity", "Auth: Grok Build"]),
             ("alerts-with-paid", SettingsNotificationsTabViewController(viewModel: viewModel),
              ["Grok Models", "Paid budget"]),
             ("display-percentages", SettingsAppearanceTabViewController(viewModel: viewModel),

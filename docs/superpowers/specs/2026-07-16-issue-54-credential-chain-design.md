@@ -126,7 +126,7 @@ refresh. Redefined:
 - **Log Out** = existing behavior (clear captured cookie + keychain + state)
   **plus** persist `ideAuthSuppressed = true` (new UserDefaults key). While
   suppressed, chain step 1 is skipped → the app is genuinely logged out.
-- Logged-out popover buttons: primary `"Connect IDE"` (sets
+- Logged-out popover buttons: primary `"Connect Cursor"` (sets
   `ideAuthSuppressed = false`, triggers a refresh; if the IDE has no token the
   status line explains the fallback), secondary `"Log in with Browser"`
   (existing WebView flow; a successful browser login also clears the
@@ -148,10 +148,10 @@ the new data, so no cross-account deltas or stale team caches leak.
 
 - **Popover logged-out status text** (statusStack), copy locked (English,
   matching existing UI language):
-  - Status line: `"Sign in to the IDE to connect automatically."`
+  - Status line: `"Sign in to Cursor to connect automatically."`
   - Existing login button relabeled: `"Log in with Browser"` (secondary path).
 - **Settings window**: one informational line in the existing About/Updates
-  area: `Auth: IDE` / `Auth: Browser login` / `Auth: —` (logged out).
+  area: `Auth: Cursor` / `Auth: Browser login` / `Auth: —` (logged out).
   Driven by a new observable `var activeAuthSource: AuthSource?`
   (`enum AuthSource { case ide, browserLogin }`) set during refresh.
   Rev 2: no settings observation path exists today (settings `updateUI()` is
@@ -188,7 +188,7 @@ now: no real `state.vscdb`):
    boundary cases.
 3. **Chain integration** (MockURLProtocol + injected `ideCredentialProvider`):
    - Logout while IDE source active → stays logged out across a subsequent
-     refresh (suppression flag honored); "Connect IDE" path re-enables.
+     refresh (suppression flag honored); "Connect Cursor" path re-enables.
    - Account switch (auth/me email changes between refreshes) → per-account
      state reset (weekly cache cleared, jump baseline nil, notification dedup
      reset) before the new account's data lands.

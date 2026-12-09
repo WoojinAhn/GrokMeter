@@ -68,7 +68,7 @@ query in IDE, without increasing steady-state API traffic.
 
 ### Settings
 
-- One toggle in the Settings window: "Refresh on IDE activity",
+- One toggle in the Settings window: "Refresh on Cursor activity",
   default **ON**, persisted via `UserDefaults` (existing
   `SettingsKey` enum pattern). Toggling stops/starts the watcher live.
 - Toggle OFF cancels the watcher source **and** any pending debounce /

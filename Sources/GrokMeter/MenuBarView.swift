@@ -815,7 +815,7 @@ final class MenuBarPopoverViewController: NSViewController {
     /// Logged-out / expired state: IDE-first guidance (#54) with the browser
     /// login as the secondary path (#76 kept the prominent recovery layout).
     /// Branches on IDE credential availability (#88): when the IDE has no
-    /// session, [Connect IDE] is replaced by an [Open IDE]
+    /// session, [Connect <app name>] is replaced by an [Open <app name>]
     /// inducement (or hidden entirely when the IDE app is absent) and the
     /// browser login becomes the default action.
     private func applyLoginRequiredStatus() {
@@ -843,14 +843,14 @@ final class MenuBarPopoverViewController: NSViewController {
         if !ideInstalled {
             bodyText = "Log in with your browser to connect."
         } else if viewModel.ideAuthorizationRequired {
-            bodyText = "IDE credentials are encrypted. Connect to allow access to the IDE's secure storage."
+            bodyText = "\(viewModel.ideDisplayName) credentials are encrypted. Connect to allow access to \(viewModel.ideDisplayName)'s secure storage."
         } else if viewModel.ideEncryptedCredentialUnavailable {
-            bodyText = "IDE's encrypted sign-in could not be read. Open IDE, then try connecting again."
+            bodyText = "\(viewModel.ideDisplayName)'s encrypted sign-in could not be read. Open \(viewModel.ideDisplayName), then try connecting again."
         } else if ideUnavailable {
-            bodyText = "IDE is not signed in. Open it and sign in — this app connects automatically."
+            bodyText = "\(viewModel.ideDisplayName) is not signed in. Open it and sign in — this app connects automatically."
         } else {
             // Available or still unknown (nil): never degrade the primary path.
-            bodyText = "Sign in to the IDE to connect automatically."
+            bodyText = "Sign in to \(viewModel.ideDisplayName) to connect automatically."
         }
         let body = NSTextField(wrappingLabelWithString: bodyText)
         body.font      = NSFont.systemFont(ofSize: 11)
@@ -864,7 +864,7 @@ final class MenuBarPopoverViewController: NSViewController {
         if ideInstalled {
             if ideUnavailable {
                 let openButton = NSButton(
-                    title: "Open IDE",
+                    title: "Open \(viewModel.ideDisplayName)",
                     target: self,
                     action: #selector(openIDETapped))
                 openButton.bezelStyle    = .rounded
@@ -872,7 +872,7 @@ final class MenuBarPopoverViewController: NSViewController {
                 statusStack.addArrangedSubview(openButton)
             } else {
                 let connectButton = NSButton(
-                    title: "Connect IDE",
+                    title: "Connect \(viewModel.ideDisplayName)",
                     target: self,
                     action: #selector(connectIDETapped))
                 connectButton.bezelStyle    = .rounded

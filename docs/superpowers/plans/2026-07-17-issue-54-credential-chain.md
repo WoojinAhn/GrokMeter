@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Copy (exact): status line `"Sign in to the IDE to connect automatically."`; buttons `"Connect IDE"` (primary) / `"Log in with Browser"` (secondary); settings line `Auth: IDE` / `Auth: Browser login` / `Auth: —`.
+- Copy (exact): status line `"Sign in to Cursor to connect automatically."`; buttons `"Connect Cursor"` (primary) / `"Log in with Browser"` (secondary); settings line `Auth: Cursor` / `Auth: Browser login` / `Auth: —`.
 - Reader: `SQLITE_OPEN_READONLY`, `busy_timeout` 250ms, no stored handle, key `cursorAuth/accessToken` only, never `refreshToken`; validity gate `exp > now + 60s`; invoked off MainActor via `Task.detached`.
 - Seam default nil: `ideCredentialProvider: (@Sendable () -> IDECredential?)? = nil`; production wiring in `applicationDidFinishLaunching` BEFORE `checkExistingSession()`.
 - Tests: no real Keychain / UNUserNotificationCenter / real `state.vscdb`. Fixture DBs in per-test temp dirs.
@@ -683,7 +683,7 @@ SettingsKey: add `case ideAuthSuppressed`. Replace Task 3's stub with:
 
 ```swift
     /// True after an explicit Log Out — the IDE source stays disabled until
-    /// the user reconnects (Connect IDE / browser login), otherwise
+    /// the user reconnects (Connect Cursor / browser login), otherwise
     /// logout would silently resurrect on the next refresh (#54).
     private(set) var ideAuthSuppressed: Bool = false
 ```
@@ -812,14 +812,14 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
             viewModel.authState == .loginRequired ? "⚠️ Session expired" : "Not connected")
         title.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
-        let body = NSTextField(wrappingLabelWithString: "Sign in to the IDE to connect automatically.")
+        let body = NSTextField(wrappingLabelWithString: "Sign in to Cursor to connect automatically.")
         body.font      = NSFont.systemFont(ofSize: 11)
         body.textColor = NSColor.secondaryLabelColor
         body.alignment = .center
         body.preferredMaxLayoutWidth = 220
 
         let connectButton = NSButton(
-            title: "Connect IDE",
+            title: "Connect Cursor",
             target: self,
             action: #selector(connectIDETapped))
         connectButton.bezelStyle    = .rounded
@@ -861,7 +861,7 @@ In `rebuildAuthButton()`, relabel the logged-out row: `title = "Log in with Brow
 ```swift
         authSourceLabel.stringValue = {
             switch viewModel.activeAuthSource {
-            case .ide:    return "Auth: IDE"
+            case .ide:    return "Auth: Cursor"
             case .browserLogin: return "Auth: Browser login"
             case nil:           return "Auth: —"
             }
@@ -936,5 +936,5 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - [ ] **Step 2: code-reviewer agent** on the branch diff (feature-dev:code-reviewer, prompt includes: chain fallthrough correctness vs isRefreshing, suppression persistence, account-switch reset completeness, observation re-arm, SQLite API misuse, Swift 6 Sendable). Apply valid findings, commit.
 - [ ] **Step 3: Merge + push** — `git checkout main && git merge --no-ff feature/54-ide-credential-chain -m "Merge feature/54-ide-credential-chain (#54)" && git push origin main`.
 - [ ] **Step 4: Monitoring build** — rebase `debug/87-instrumentation` onto main, run `swift test`, then CLAUDE.md reinstall sequence (pkill / rm / package / cp / open), return to main. (Do NOT install plain main — #87 monitoring must stay active, per project memory.)
-- [ ] **Step 5: Live verification** — with IDE signed in: app should reach data WITHOUT any login window. Check `defaults read com.woojin.CursorMeter ideAuthSuppressed` absent/false; unified log shows refreshes; Settings shows `Auth: IDE`. Then in the popover: Log Out → status shows the two-button guidance; Connect IDE → data returns without WebView. Report actual observed states.
+- [ ] **Step 5: Live verification** — with IDE signed in: app should reach data WITHOUT any login window. Check `defaults read com.woojin.CursorMeter ideAuthSuppressed` absent/false; unified log shows refreshes; Settings shows `Auth: Cursor`. Then in the popover: Log Out → status shows the two-button guidance; Connect Cursor → data returns without WebView. Report actual observed states.
 - [ ] **Step 6: Close** — `gh issue close 54 --comment "..."` summarizing shipped behavior + `gh issue list --state open`.

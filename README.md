@@ -39,10 +39,10 @@ The split meter has **one visual layout: a center pie and an outer ring**. For l
 - Settings UI (refresh interval, notification thresholds, menu bar display format, jump-effect intensity, weekly-chart style, recent usage)
 - Launch at login support
 - In-app update checker
-- **Zero-config login** — if the IDE is signed in on the same Mac, GrokMeter connects automatically (no separate login). If the IDE isn't signed in yet, the popover guides you: one click opens the IDE, and the app connects itself the moment you finish signing in. Logging out pauses the automatic IDE connection until you reconnect. Encrypted IDE tokens are supported. If access is needed, choose **Connect IDE** and authorize the IDE’s secure-storage request in the macOS prompt; automatic checks never show this prompt.
+- **Zero-config login** — if the IDE is signed in on the same Mac, GrokMeter connects automatically (no separate login). If the IDE isn't signed in yet, the popover guides you: one click opens the IDE, and the app connects itself the moment you finish signing in. Logging out pauses the automatic IDE connection until you reconnect. Encrypted IDE tokens are supported. If access is needed, choose **Connect Cursor** and authorize the IDE’s secure-storage request in the macOS prompt; automatic checks never show this prompt. Connection labels follow the installed app name (for example, **Connect Cursor** or **Connect Grok Build**).
 - **Browser (WebView) login is deprecated** — it still works (Google, GitHub, Enterprise SSO), but is hidden behind an opt-in: Settings → General → "Enable browser login". It reappears automatically only when the IDE app is not installed, so there is always at least one way to connect.
 - Auto-refresh at configurable intervals (1/2/5/15 min)
-- **Activity-driven refresh** — local IDE activity triggers a refresh within ~1 minute instead of waiting for the next poll. Interval polling remains the fallback, including for usage from another device. Visibility depends on the provider’s reporting delay. Toggle in Settings → Refresh → "Refresh on IDE activity".
+- **Activity-driven refresh** — local IDE activity triggers a refresh within ~1 minute instead of waiting for the next poll. Interval polling remains the fallback, including for usage from another device. Visibility depends on the provider’s reporting delay. Toggle in Settings → Refresh → "Refresh on Cursor activity" / "Refresh on Grok Build activity".
 - Keychain-based credential storage
 - Pure AppKit, with no external dependencies
 
