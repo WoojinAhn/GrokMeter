@@ -34,7 +34,7 @@ Recent usage shows included activity without presenting a zero-dollar charge as 
 - **Legacy split display depends on supported personal paid-plan data.** Free, request-quota, and enterprise/team accounts retain their existing meter. Missing cost data may prevent dollar values or estimated limits from appearing.
 - **Estimated limits are conditional and unofficial.** They require enough matching observations, may change or remain unavailable, and need revalidation after relevant plan or pool changes. They do not determine circle fill or alert thresholds.
 - **Percent-only single-pool plans** still do not automatically switch to the on-demand usage display when their included usage is exhausted.
-- **Legacy single-pool percentages can differ from Grok’s dashboard.** Where the existing meter derives usage from a monetary amount and limit, it still uses that ratio. Eligible split meters instead use the provider’s reported pool percentages.
+- **Legacy single-pool percentages can differ from the provider’s dashboard.** Where the existing meter derives usage from a monetary amount and limit, it still uses that ratio. Eligible split meters instead use the provider’s reported pool percentages.
 - **Passkey / WebAuthn** remains unsupported in the deprecated browser login. Sign in to the IDE normally, then connect GrokMeter to that session.
 
 **Full Changelog**: [v0.13.2 → v0.14.0](https://github.com/WoojinAhn/GrokMeter/compare/v0.13.2...v0.14.0)
@@ -69,7 +69,7 @@ Recent usage shows included activity without presenting a zero-dollar charge as 
 - **기존 플랜의 두 풀 표시는 지원되는 개인 유료 플랜 데이터가 필요합니다.** 무료·요청 할당량·기업/팀 계정은 기존 미터를 유지합니다. 비용 데이터가 없으면 달러 금액이나 추정 한도가 표시되지 않을 수 있습니다.
 - **추정 한도는 조건부 비공식 수치입니다.** 서로 대응하는 관측값이 충분히 필요하며, 값이 바뀌거나 제공되지 않을 수 있습니다. 관련 플랜이나 풀 조건이 바뀌면 재검증이 필요합니다. 원의 채움 비율이나 알림 기준에는 사용하지 않습니다.
 - **퍼센트 전용 단일 풀 플랜**에서는 기본 제공량을 소진해도 온디맨드 사용량 표시로 자동 전환되지 않습니다.
-- **기존 단일 풀 사용률은 Grok 대시보드와 다를 수 있습니다.** 금액과 한도로 사용률을 계산하는 기존 미터는 해당 비율을 유지합니다. 지원되는 분리 미터는 Grok가 제공하는 계열별 사용률을 사용합니다.
+- **기존 단일 풀 사용률은 제공자의 대시보드와 다를 수 있습니다.** 금액과 한도로 사용률을 계산하는 기존 미터는 해당 비율을 유지합니다. 지원되는 분리 미터는 제공자가 보고한 계열별 사용률을 사용합니다.
 - **Passkey / WebAuthn**은 사용 중단 예정인 브라우저 로그인에서 여전히 지원되지 않습니다. IDE에 정상적으로 로그인한 뒤 GrokMeter를 해당 세션에 연결해 주세요.
 
 **전체 변경 내역**: [v0.13.2 → v0.14.0](https://github.com/WoojinAhn/GrokMeter/compare/v0.13.2...v0.14.0)

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use superpowers:subagent-driven-development to implement and review each task before starting its dependent task.
 
-**Goal:** Ship GrokMeter with the authorized shared-usage changes while preserving existing GrokMeter users' authentication, preferences, and update path.
+**Goal:** Ship GrokMeter with the authorized shared-usage changes while preserving existing users' authentication, preferences, and update path.
 
 **Architecture:** Rename the public package/product, app bundle, executable, and distribution contracts. This public-name phase retained the prior internal module and persistent identities. Issue #157 subsequently renames owned modules and source paths while retaining only required compatibility contracts. The installer validates a new archive before touching either installed name, backs up displaced bundles, and restores them on failed replacement.
 

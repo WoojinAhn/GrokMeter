@@ -224,7 +224,7 @@ splitMenuBarPercentagesEnabled = defaults.object(for: .splitMenuBarPercentagesEn
   superseding opt-in exception without changing unrelated prior designs.
 - [x] Run the safe broad Swift suite, `swift build -c release`, and installer tests.
   Capture exact command results and failures; do not claim native checks from HTML.
-- [x] **Checkpoint B:** the same three fresh Grok models review the full integrated
+- [x] **Checkpoint B:** the same three fresh review models review the full integrated
   diff, test evidence, and any remaining native limitations. Astra independently
   adjudicates, implements valid findings, and seeks focused agreement as needed.
 - [x] Commit docs/screenshots and any review fixes as meaningful separate commits.
@@ -241,7 +241,7 @@ VoiceOver audio were not exercised. The Display capture uses synthetic data.
   spec link, test counts, native evidence, local Keychain-test exclusions versus CI,
   and scope limits. Keep local HTML/review logs out of the PR.
 - [x] Check the exact head CI on both `macos-15` and `macos-15-intel`.
-- [x] **Checkpoint C:** all three Grok models review the complete PR diff versus
+- [x] **Checkpoint C:** all three review models review the complete PR diff versus
   fresh `origin/main`, not merely the latest commit. Astra also performs an
   independent frontier review and posts the adjudicated summary to the PR.
 - [x] Resolve every actionable finding against facts; use targeted tests and review

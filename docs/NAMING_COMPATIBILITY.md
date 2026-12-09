@@ -26,6 +26,11 @@ examples link to current guidance instead of inventing renamed historical assets
 `Scripts/branding_exceptions.json` records exact allowed tokens, locations, counts,
 and reasons. The naming regression test checks every tracked/current file and
 path, rejects unclassified old names, and rejects stale or expanded exceptions.
+File-level counts do not prove that a contract remains in the correct semantic
+context; compatibility tests and source review remain required. A bounded phrase
+check also rejects known fabricated IDE/domain names introduced by mechanical
+renaming. It does not infer the meaning of every sentence.
+
 Its own legacy-name sentinel is necessary to detect regressions; it is not an
 application label. Binary resources additionally receive visual inspection because
 embedded text in pixels cannot be established by a text search.

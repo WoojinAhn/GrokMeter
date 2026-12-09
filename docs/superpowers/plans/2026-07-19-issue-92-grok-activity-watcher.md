@@ -1,8 +1,8 @@
-# Grok Activity Watcher (#92) Implementation Plan
+# IDE Activity Watcher (#92) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Refresh usage shortly after real IDE activity by watching Grok's conversation-search WAL file, debounced and rate-capped, with the existing 5-min poll as fallback.
+**Goal:** Refresh usage shortly after real IDE activity by watching the IDE's conversation-search WAL file, debounced and rate-capped, with the existing 5-min poll as fallback.
 
 **Architecture:** A new `@MainActor` `GrokActivityWatcher` (DispatchSource on the WAL file, parent-directory fallback when the WAL is absent) emits `onActivity` → `UsageViewModel.noteActivity()` debounces 20 s and defers past a shared 60 s min-interval guard → existing `refresh()`. One settings toggle, default ON. Spec: `docs/superpowers/specs/2026-07-19-issue-92-grok-activity-watcher-design.md`.
 
@@ -12,9 +12,9 @@
 
 - Swift 6 strict concurrency: `@MainActor` / `Sendable`; CI (Xcode 16.4) is stricter than local — constants referenced from `nonisolated` test contexts must be `nonisolated static let`; avoid `setUp`/`tearDown` state (create temp dirs inside each test).
 - Zero external dependencies — macOS SDK only.
-- Tests must never touch the real Keychain, `UNUserNotificationCenter.current()`, or the real Grok path — use `UsageViewModel` seams (`init(apiClient:)` + `MockURLProtocol`, `keychainDeleteHandler`, `sessionExpiredNotifier`, `testHook_setCookieHeader`) and temp dirs.
+- Tests must never touch the real Keychain, `UNUserNotificationCenter.current()`, or the real IDE path — use `UsageViewModel` seams (`init(apiClient:)` + `MockURLProtocol`, `keychainDeleteHandler`, `sessionExpiredNotifier`, `testHook_setCookieHeader`) and temp dirs.
 - Timing tests: inject shortened durations (tens of ms) via `@ObservationIgnored internal var` seams; assert on refresh **counts** after convergence (pattern: `IDESignInGuidanceTests.swift:71-72`). No wall-clock assertions.
-- **Never write to the real Grok WAL** (`~/Library/Application Support/Cursor/...`) — appending to a live SQLite WAL can corrupt Grok's DB. All FS tests use temp dirs.
+- **Never write to the real IDE WAL** (`~/Library/Application Support/Cursor/...`) — appending to a live SQLite WAL can corrupt the IDE's DB. All FS tests use temp dirs.
 - Commit format: `[#92] <type>: description`. After each push: `gh run list --limit 1`.
 - New observable state read by UI/app must be added to a `withObservationTracking` block in `GrokMeterApp` (one-shot; re-arm after onChange), or it silently never updates.
 
@@ -126,13 +126,13 @@ Expected: FAIL to build — `cannot find 'GrokActivityWatcher' in scope`
 // Sources/GrokMeter/GrokActivityWatcher.swift
 import Foundation
 
-/// Watches Grok's conversation-search WAL file for write activity and
+/// Watches the IDE's conversation-search WAL file for write activity and
 /// reports it via `onActivity`. Pure trigger: holds an O_EVTONLY fd and
 /// never reads file contents, so cost is independent of file size.
 ///
 /// The WAL is absent whenever SQLite last closed cleanly — a normal state,
 /// not an error. Task 2 adds the parent-directory fallback for that case;
-/// only a missing parent directory (Grok not installed) leaves the
+/// only a missing parent directory (IDE not installed) leaves the
 /// watcher permanently inert.
 @MainActor
 final class GrokActivityWatcher {
@@ -692,7 +692,7 @@ sleep 5
 /usr/bin/log show --predicate 'subsystem == "com.grokmeter" AND process == "GrokMeter"' --info --debug --last 1m | grep -i activity
 ```
 
-Expected: either no "inactive" line (attached to real WAL) or the single inactive line if Grok's WAL is momentarily absent (then it is dir-watching — also fine). **Do not write to the real WAL to force an event** (Global Constraints); end-to-end firing is verified by running one real Grok query and re-checking `log show` for a refresh within ~80 s (20 s debounce + API time), or deferred to the user.
+Expected: either no "inactive" line (attached to real WAL) or the single inactive line if the IDE's WAL is momentarily absent (then it is dir-watching — also fine). **Do not write to the real WAL to force an event** (Global Constraints); end-to-end firing is verified by running one real IDE query and re-checking `log show` for a refresh within ~80 s (20 s debounce + API time), or deferred to the user.
 
 - [ ] **Step 2: Recapture `docs/screenshots/settings.png`**
 
@@ -700,7 +700,7 @@ AX-path-driven capture per CLAUDE.md (element paths only, no coordinates; `scree
 
 - [ ] **Step 3: Docs**
 
-- `CLAUDE.md` Architecture table: add `| GrokActivityWatcher.swift | Watches Grok's conversation-search WAL (DispatchSource); debounced event-driven refresh trigger |`
+- `CLAUDE.md` Architecture table: add `| GrokActivityWatcher.swift | Watches the IDE's conversation-search WAL (DispatchSource); debounced event-driven refresh trigger |`
 - `README.md` / `README.ko.md`: one feature bullet — refresh follows Grok activity (within ~1 min), 5-min polling as fallback. No memory-footprint claims without A/B measurement.
 
 - [ ] **Step 4: Commit + push + CI + close-out**

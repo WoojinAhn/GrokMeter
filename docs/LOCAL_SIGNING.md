@@ -8,7 +8,7 @@ Developer ID signing and notarization are tracked separately in [#31](https://gi
 
 The GrokMeter rename retains the `com.woojin.CursorMeter` bundle identifier and
 designated requirement. Keep the same selected identity when replacing a local
-GrokMeter build; changing the app name does not require a new certificate.
+app build; changing the app name does not require a new certificate.
 
 ## One-time setup
 

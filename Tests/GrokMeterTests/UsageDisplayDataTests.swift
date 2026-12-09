@@ -546,7 +546,7 @@ final class UsageDisplayDataTests: XCTestCase {
 
     /// Primary path: with the hard-limit endpoint's `perUserMonthlyLimitDollars`
     /// available, the token plan renders as credit-based `$used / $limit`,
-    /// mirroring Grok's own dashboard ("$0.17 / $100").
+    /// mirroring the provider's own dashboard ("$0.17 / $100").
     func test_tokenEnterprise_withHardLimit_showsDollars() {
         let summary = makeSummaryResponse(
             billingCycleEnd: "2099-07-09T00:00:00.000Z",

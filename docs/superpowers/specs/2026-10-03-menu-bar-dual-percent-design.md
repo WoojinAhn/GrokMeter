@@ -352,7 +352,7 @@ already run for this documentation task.
 ## 11. Review and completion
 
 Review this whole contract against the current source, not just the visual mockup.
-Request independent Grok reviews from live-roster Grok, Gemini, and Opus 5.5
+Request independent external reviews from live-roster Grok, Gemini, and Opus 5.5
 variants; record exact requested/reported model IDs and job receipts locally.
 
 The coordinator adjudicates findings against the code and owner decisions,

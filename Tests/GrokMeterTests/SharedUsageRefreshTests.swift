@@ -395,7 +395,7 @@ final class SharedUsageRefreshTests: XCTestCase {
         XCTAssertEqual(vm.sharedUsage.snapshot?.monthlyUsed.value, 0)
         XCTAssertEqual(vm.sharedUsage.snapshot?.autoTopUp.value?.enabled, false)
         XCTAssertEqual(vm.authState, .loggedIn)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertTrue(network.requests.allSatisfy { $0.value(forHTTPHeaderField: "Cookie") == "WorkosCursorSessionToken=ide-fixture" })
         let calls = await provider.calls
         XCTAssertEqual(calls.sorted(), ["cap", "period", "plan", "prepaid"])
@@ -429,7 +429,7 @@ final class SharedUsageRefreshTests: XCTestCase {
         vm.sessionExpiredNotifier = { expiries += 1 }
         await vm.refresh()
         XCTAssertEqual(vm.authState, .loggedIn)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.sharedUsage.snapshot?.weekly.value?.percentUsed, 25)
         XCTAssertEqual(vm.consecutiveFailureCount, 1)
         XCTAssertNotNil(vm.errorMessage)
@@ -620,7 +620,7 @@ final class SharedUsageRefreshTests: XCTestCase {
         XCTAssertEqual(vm.usageData?.planUsedCents, 8)
         XCTAssertEqual(vm.authenticatedUserInfo?.sub, "shared-subject")
         XCTAssertEqual(vm.authState, .loggedIn)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.consecutiveFailureCount, 0)
         let calls = await provider.calls.count
         XCTAssertEqual(calls - previousCalls, 1)
@@ -642,7 +642,7 @@ final class SharedUsageRefreshTests: XCTestCase {
         XCTAssertNil(vm.usageData)
         XCTAssertEqual(vm.authenticatedUserInfo?.sub, "shared-subject")
         XCTAssertEqual(vm.authState, .loggedIn)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         let calls = await provider.calls.count
         XCTAssertEqual(calls - previousCalls, 1)
     }
@@ -665,7 +665,7 @@ final class SharedUsageRefreshTests: XCTestCase {
             XCTAssertEqual(vm.lastSuccessAt, lastSuccess)
             XCTAssertEqual(vm.authenticatedUserInfo?.sub, "shared-subject")
             XCTAssertEqual(vm.authState, .loggedIn)
-            XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+            XCTAssertEqual(vm.activeAuthSource, .ide)
             let calls = await provider.calls.count
             XCTAssertEqual(calls - previousCalls, 1)
             XCTAssertTrue(network.requests.allSatisfy { $0.value(forHTTPHeaderField: "Cookie") == "WorkosCursorSessionToken=ide-fixture" })

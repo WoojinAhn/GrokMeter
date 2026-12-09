@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - API Response: /api/dashboard/get-filtered-usage-events
 
-/// Per-event usage stream from Grok's dashboard backend. Used by the weekly
+/// Per-event usage stream from the provider's dashboard backend. Used by the weekly
 /// bar graph (enterprise team + personal accounts, #103). See
 /// `docs/API_REFERENCE.md` for the request shape and the Origin-header requirement.
 struct FilteredUsageEventsResponse: Codable, Sendable {
@@ -39,7 +39,7 @@ struct FilteredUsageEventsResponse: Codable, Sendable {
 struct UsageEvent: Codable, Sendable {
     /// UTC epoch milliseconds as a string (e.g. "1780402687672").
     let timestamp: String
-    /// Grok's weighted billing unit — light auto-completes weigh 1, Max-mode
+    /// the provider's weighted billing unit — light auto-completes weigh 1, Max-mode
     /// Opus calls can weigh 100+. Same unit as the plan limit (`Requests: 519 / 2000`).
     /// Nullable on errored / non-chargeable events.
     let requestsCosts: Double?
@@ -158,7 +158,7 @@ struct UsageTokenUsage: Codable, Sendable {
 // MARK: - API Response: /api/dashboard/teams (unchanged from previous version)
 
 /// Minimal shape — only the fields needed to pick a `teamId` for the
-/// dashboard endpoint. The real Grok dashboard response carries more fields;
+/// dashboard endpoint. The real provider dashboard response carries more fields;
 /// everything outside `id`/`name` is ignored.
 struct TeamsResponse: Codable, Sendable {
     let teams: [Team]

@@ -1,6 +1,6 @@
 # Shared weekly usage and prepaid credit
 
-Issue: [#147](https://github.com/WoojinAhn/GrokMeter/issues/147). Source baseline: `efe90d025408b35e2d32dcd15d25bf9db7e3ec3a`. Status: dual-meter direction accepted. Live read-only Grok DashboardService requests work with the existing IDE/dashboard authentication; the reviewed API client and models are implemented at `6f8b1a5`. Session integration is committed at `81bf6f4`; native UI integration and bounded corrections are implemented and tested. Installed-app acceptance remains pending. Cross-review coverage and limitations are recorded below and in the [native integration plan](superpowers/plans/2026-11-17-issue-147-native-integration.md).
+Issue: [#147](https://github.com/WoojinAhn/GrokMeter/issues/147). Source baseline: `efe90d025408b35e2d32dcd15d25bf9db7e3ec3a`. Status: dual-meter direction accepted. Live read-only DashboardService requests work with the existing IDE/dashboard authentication; the reviewed API client and models are implemented at `6f8b1a5`. Session integration is committed at `81bf6f4`; native UI integration and bounded corrections are implemented and tested. Installed-app acceptance remains pending. Cross-review coverage and limitations are recorded below and in the [native integration plan](superpowers/plans/2026-11-17-issue-147-native-integration.md).
 
 ## Current zero-balance behavior (#150)
 
@@ -62,7 +62,7 @@ Native Chrome DevTools subsequently observed a successful empty consumer-ledger 
 
 The raw ledger decoder subsequently passed 26 focused tests and full regression reached 1,165 tests with zero failures. Independent specification and Argon High/Grok XHigh quality reviews passed. The decoder preserves signed amounts, missing versus zero messages and unknown statuses, validates bounded gRPC/protobuf input, and merges repeated singular embedded messages. It is retained as an independently tested decoder, not the native adapter's authentication path.
 
-The Grok DashboardService adapter passed independent specification and quality review. Coordinator verification ran 44 focused tests with zero failures after the final corrections. Live source verification established the existing-auth route; those network observations and fixture-based tests do not establish completed native integration.
+The DashboardService adapter passed independent specification and quality review. Coordinator verification ran 44 focused tests with zero failures after the final corrections. Live source verification established the existing-auth route; those network observations and fixture-based tests do not establish completed native integration.
 
 ## References
 
@@ -109,7 +109,7 @@ Fresh authenticated API reads succeeded, but the actual membership was `premium`
 the personal-scope gate only recognized legacy plan names and prevented the
 weekly/wallet refresh. Synthetic success fixtures had used `pro`, so the previous
 tests did not cover the real new-plan trigger. The correction adds the four exact
-current membership tokens verified in the official Grok client, retains the
+current membership tokens verified in the official IDE client, retains the
 team/unknown/owner boundaries, and uses `premium` in shared UI fixtures. The new
 regressions failed before the fix, and the full suite now passes 1,250 tests.
 The installed development build `8997357` was verified separately from tests.

@@ -9,7 +9,7 @@ final class ExternalURLTests: XCTestCase {
     }
 
     func testAllowsGitHubRepoPath() {
-        for repository in ["GrokMeter", "GrokMeter"] {
+        for repository in ["GrokMeter", "ExampleRepo"] {
             XCTAssertTrue(
                 ExternalURL.isAllowedGitHub(
                     URL(string: "https://github.com/WoojinAhn/\(repository)/releases/latest")!

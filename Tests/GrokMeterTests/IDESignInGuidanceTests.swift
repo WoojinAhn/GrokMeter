@@ -178,7 +178,7 @@ final class IDESignInGuidanceTests: XCTestCase {
 
         await vm.refresh()
         XCTAssertEqual(vm.ideCredentialAvailable, true)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
     }
 
     // MARK: - openIDEAndWatch / watch
@@ -208,8 +208,8 @@ final class IDESignInGuidanceTests: XCTestCase {
 
         await waitUntil { vm.authState == .loggedIn }
         XCTAssertEqual(vm.authState, .loggedIn)
-        await waitUntil { vm.activeAuthSource == .grokIDE }
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        await waitUntil { vm.activeAuthSource == .ide }
+        XCTAssertEqual(vm.activeAuthSource, .ide)
     }
 
     func test_watch_timeout_stopsWithoutConnect() async {

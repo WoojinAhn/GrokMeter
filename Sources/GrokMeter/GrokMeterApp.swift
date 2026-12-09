@@ -111,9 +111,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             viewModel.ideCredentialResultProvider = { authReader.readResult(allowInteraction: $0) }
 
             // #88: IDE app presence + launcher for the sign-in inducement.
-            viewModel.ideAppPresenceCheck = { Self.grokIDEAppURL() != nil }
+            viewModel.ideAppPresenceCheck = { Self.ideAppURL() != nil }
             viewModel.ideAppLauncher = { completion in
-                guard let appURL = Self.grokIDEAppURL() else {
+                guard let appURL = Self.ideAppURL() else {
                     completion(false)
                     return
                 }
@@ -655,7 +655,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     /// The IDE bundle identifier (ToDesktop-packaged; verified locally 2026-07-18),
     /// with a by-name fallback in case a future repackage changes it.
-    private static func grokIDEAppURL() -> URL? {
+    private static func ideAppURL() -> URL? {
         if let url = NSWorkspace.shared.urlForApplication(
             withBundleIdentifier: "com.todesktop.230313mzl4w4u92") {
             return url

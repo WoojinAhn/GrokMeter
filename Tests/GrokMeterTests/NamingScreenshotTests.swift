@@ -15,7 +15,7 @@ final class NamingScreenshotTests: XCTestCase {
         let viewModel = makeTestUsageViewModel(defaults: defaults)
         viewModel.devBuildCommit = "fixture-157"
         viewModel.devBuildDate = nil
-        viewModel.activeAuthSource = .grokIDE
+        viewModel.activeAuthSource = .ide
         viewModel.authState = .loggedIn
         viewModel.activityRefreshEnabled = true
         viewModel.notificationEnabled = true

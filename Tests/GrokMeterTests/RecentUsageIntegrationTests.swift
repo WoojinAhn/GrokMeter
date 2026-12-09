@@ -369,7 +369,7 @@ final class RecentUsageIntegrationTests: XCTestCase {
         await old.value
 
         XCTAssertEqual(vm.authState, .loggedIn)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.recentUsage.snapshot?.candidate.entries.first?.model, "new-0")
         XCTAssertEqual(deletions, 1)
         XCTAssertEqual(vm.consecutiveFailureCount, 0)

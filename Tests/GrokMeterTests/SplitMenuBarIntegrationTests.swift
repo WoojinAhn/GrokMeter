@@ -115,7 +115,7 @@ final class SplitMenuBarIntegrationTests: XCTestCase {
         let app = AppDelegate(viewModel: vm)
         let tooltip = vm.splitPresentation?.tooltip
         let snapshot = vm.splitUsage.snapshot
-        vm.activeAuthSource = .grokIDE
+        vm.activeAuthSource = .ide
         await vm.refresh()
         XCTAssertEqual(vm.authState, .loginRequired)
         XCTAssertNotNil(vm.usageData)

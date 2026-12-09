@@ -17,7 +17,7 @@ increases, and app status. Put the relevant scope, actual value and severity
 first; keep the body short and preserve the meaning of costs and percentages.
 Representative payloads and acceptance criteria below define the chosen behavior.
 
-The coordinator selected this policy after independent Grok rescue reviews by
+The coordinator selected this policy after independent external rescue reviews by
 Fable 5.1 Max Thinking, Grok 4.7 Extra High, Gemini 3.1 Pro and Muse Spark 1.3 Max.
 This is an adjudicated recommendation, not a claim of unanimous agreement.
 
@@ -316,4 +316,4 @@ These cases do not disable independently eligible app-status events.
 ## References
 
 [Apple notifications guidance](https://developer.apple.com/design/human-interface-guidelines/notifications/),
-[Grok image-file tools](https://cursor.com/docs/agent/overview).
+[IDE agent image-file tools](https://cursor.com/docs/agent/overview).

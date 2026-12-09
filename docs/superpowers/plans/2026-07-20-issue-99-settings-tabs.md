@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the single-scroll `SettingsViewController` with an `NSTabViewController` (toolbar style, 3 tabs) whose tabs render sections as Grok-IDE-style card rows.
+**Goal:** Replace the single-scroll `SettingsViewController` with an `NSTabViewController` (toolbar style, 3 tabs) whose tabs render sections as IDE-style card rows.
 
 **Architecture:** One `@MainActor` root tab controller eager-loads three child VCs (General / Notifications / Appearance). A shared layout-only factory (`SettingsCardFactory`) produces section headers, card chrome, and rows; each child VC owns its controls, `@objc` actions, and its own `updateUI()`. `GrokMeterApp` swaps the content VC type and drops the manual window title.
 
@@ -363,7 +363,7 @@ final class SettingsGeneralTabViewController: NSViewController {
         // #54: which credential source authenticated the current session.
         authSourceLabel.stringValue = {
             switch viewModel.activeAuthSource {
-            case .grokIDE:    return "Auth: IDE"
+            case .ide:    return "Auth: IDE"
             case .browserLogin: return "Auth: Browser login"
             case nil:           return "Auth: —"
             }

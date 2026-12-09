@@ -315,7 +315,7 @@ threshold-notification path.
 - [x] Commit `[#118] feat: share usage events and isolate refresh sessions`.
 - [x] Request independent Grok4.7/Muse1.3/Opus5.5 integration reviews using
   the installed rescue workflow. Reconcile code-grounded findings, test fixes, and commit before UI
-  wiring. Keep review jobs read-only; no live Grok credentials or data.
+  wiring. Keep review jobs read-only; no live IDE credentials or data.
 
 Task 4 evidence: specification and quality reviews passed after reproducing
 and fixing cancellation of awaited optimistic tasks, later-page 408/429 retention,
@@ -415,7 +415,7 @@ no installed app or real credentials were used.
   Preserve/refresh affected existing screenshots and add the Usage example.
   Check stale references to three tabs and old refresh/caching descriptions.
 - [x] Run complete tests, unmodified debug/release CLT builds, native AX scenarios,
-  and final independent Grok reviews with the same three requested models.
+  and final independent external reviews with the same three requested models.
   Review final diff against origin/main, reconcile valid findings, and rerun only
   checks affected by fixes. Record exact outputs and remaining limitations.
 - [x] Commit atomic changes with `[#118]` and Codex co-author. Fetch origin before

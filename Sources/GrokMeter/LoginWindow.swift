@@ -176,11 +176,11 @@ final class LoginWindow: NSObject {
 
             guard !grokCookies.isEmpty else {
                 if !isRetry {
-                    Log.info("No grok cookies found, retrying in 1s")
+                    Log.info("No primary-service cookies found, retrying in 1s")
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
                     captureAndComplete(isRetry: true)
                 } else {
-                    Log.error("No grok cookies found after retry")
+                    Log.error("No primary-service cookies found after retry")
                     complete(cookieHeader: nil)
                 }
                 return

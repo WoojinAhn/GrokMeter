@@ -244,7 +244,7 @@ final class WeeklyChartFreshnessTests: XCTestCase {
             vm.ideCredentialProvider = { credential }
             MockURLProtocol.requestHandler = Self.handler()
             await vm.refresh()
-            XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+            XCTAssertEqual(vm.activeAuthSource, .ide)
             XCTAssertNotNil(vm.weeklyLastUpdated)
             MockURLProtocol.requestHandler = Self.handler(weeklyStatus: 500)
             await vm.refresh()

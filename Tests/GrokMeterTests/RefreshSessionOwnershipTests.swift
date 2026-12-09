@@ -200,7 +200,7 @@ final class RefreshSessionOwnershipTests: XCTestCase {
         await refresh.value
         await recent.testHook_waitForPersistence()
 
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.usageData?.planUsedCents, 8)
         XCTAssertEqual(vm.usageData?.email, "Unknown")
         XCTAssertNil(vm.errorMessage)
@@ -251,7 +251,7 @@ final class RefreshSessionOwnershipTests: XCTestCase {
             if persistedCookie == Self.ideCookie { await waitForRecentSnapshot(recent, expected: saved) }
             await recent.testHook_waitForPersistence()
 
-            XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+            XCTAssertEqual(vm.activeAuthSource, .ide)
             XCTAssertEqual(vm.usageData?.email, "Unknown")
             XCTAssertEqual(vm.usageData?.planUsedCents, 8)
             if persistedCookie == Self.ideCookie { XCTAssertEqual(recent.snapshot, saved) }
@@ -353,7 +353,7 @@ final class RefreshSessionOwnershipTests: XCTestCase {
             XCTAssertEqual(requests.count, 3, "No new enterprise discovery follows degraded identity: \(boundary)")
             XCTAssertTrue(requests.allSatisfy { $0.cookie == Self.ideCookie }, boundary)
             XCTAssertEqual(vm.authState, .loggedIn, boundary)
-            XCTAssertEqual(vm.activeAuthSource, .grokIDE, boundary)
+            XCTAssertEqual(vm.activeAuthSource, .ide, boundary)
             XCTAssertEqual(vm.usageData?.email, "Unknown", boundary)
             XCTAssertNotEqual(vm.usageData?.name, "Fixture", boundary)
             XCTAssertEqual(vm.usageData?.planUsedCents, 1_500, boundary)
@@ -459,7 +459,7 @@ final class RefreshSessionOwnershipTests: XCTestCase {
         await reconnected.value
 
         XCTAssertEqual(vm.authState, .loggedIn)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.recentUsage.snapshot?.candidate.entries.first?.model, "new")
         XCTAssertNotNil(vm.usageData)
         XCTAssertFalse(vm.isLoading)
@@ -498,7 +498,7 @@ final class RefreshSessionOwnershipTests: XCTestCase {
             XCTAssertEqual(newRequests.filter { $0.path == path }.count, 1)
         }
         XCTAssertNotEqual(feedback.currentAttempt?.generation, oldAttempt.generation)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.recentUsage.snapshot?.candidate.entries.first?.model, "reconnected")
         XCTAssertFalse(vm.isLoading)
         XCTAssertFalse(feedback.isReady, "The new session has its own unchanged three-second guard")
@@ -577,7 +577,7 @@ final class RefreshSessionOwnershipTests: XCTestCase {
         }
         await reconnected.value
         XCTAssertEqual(vm.recentUsage.snapshot?.candidate.entries.first?.model, "new")
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertFalse(vm.isLoading)
     }
 
@@ -643,7 +643,7 @@ final class RefreshSessionOwnershipTests: XCTestCase {
         }
         await reconnected.value
         XCTAssertEqual(vm.recentUsage.snapshot?.candidate.entries.first?.model, "new")
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertFalse(vm.isLoading)
     }
 

@@ -8,7 +8,7 @@
 
 ### Goal
 
-Replace the weekly bar chart's y-axis from raw API-call count (`agent_requests`) to Grok's weighted billing unit (`requestsCosts` summed per day). The new unit captures model/mode heaviness automatically — a single Max-mode Opus call can weigh 100+ units while a light auto-complete weighs 1 unit — so day-to-day relative comparison reflects actual usage intensity rather than call frequency.
+Replace the weekly bar chart's y-axis from raw API-call count (`agent_requests`) to the provider's weighted billing unit (`requestsCosts` summed per day). The new unit captures model/mode heaviness automatically — a single Max-mode Opus call can weigh 100+ units while a light auto-complete weighs 1 unit — so day-to-day relative comparison reflects actual usage intensity rather than call frequency.
 
 ### Why this change
 
@@ -74,7 +74,7 @@ Visually almost identical to v0.3.0 — only data and the removed reference line
 | 7 bars (Fri–Thu) | per-day `agent_requests` count | per-day `requestsCosts` sum |
 | Bar heat color | weekly max relative | **unchanged** |
 | Today-highlight (Settings) | Outline / Dim others / Both | **unchanged** |
-| Hover tooltip | `"Mon: 22 requests"` | `"Mon: 87 requests"` — label "requests" retained for consistency with Grok's own UI (`Requests: 519 / 2000`) |
+| Hover tooltip | `"Mon: 22 requests"` | `"Mon: 87 requests"` — label "requests" retained for consistency with the provider's own UI (`Requests: 519 / 2000`) |
 | Adaptive y-axis ceiling | by weekly max | **unchanged** (same logic, just different unit) |
 | Dashed daily-budget reference line | drawn at `planLimit / cycleDays` | **removed** (α decision: bars only) |
 | Cycle context text below chart | `"Resets in 26 days"` | **unchanged** |

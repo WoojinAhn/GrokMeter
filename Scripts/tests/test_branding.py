@@ -9,8 +9,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY_PATH = "Scripts/branding_exceptions.json"
+GUARD_PATH = "Scripts/tests/test_branding.py"
 LEGACY_NAME = "Cursor"
 LEGACY_PATTERN = re.compile(LEGACY_NAME, re.IGNORECASE)
+FABRICATED_NAME_PATTERNS = (
+    re.compile(r"\bGrok[ -]IDE\b", re.IGNORECASE),
+    re.compile(r"GrokAppAuthStore|GrokDotCom|GrokSh(?!ared)"),
+    re.compile(r"\bgrok\.sh\b", re.IGNORECASE),
+)
 REASONS = {
     "bundle-preferences-signing", "css-platform", "external-service-domain",
     "external-reference-url",
@@ -71,6 +77,8 @@ def audit_files(files, policy):
     for path, content in sorted(files.items()):
         if LEGACY_PATTERN.search(path):
             errors.append(f"Legacy name in repository path: {path}")
+        if any(pattern.search(path) for pattern in FABRICATED_NAME_PATTERNS):
+            errors.append(f"Fabricated external name in repository path: {path}")
         if path == POLICY_PATH:
             # Its exact schema and token fields are checked above, avoiding recursive exceptions.
             continue
@@ -84,6 +92,11 @@ def audit_files(files, policy):
             if path in rules:
                 errors.append(f"Text exception points to a binary resource: {path}")
             continue
+        # Only this guard's negative fixtures are exempt; all other test files remain checked.
+        if path != GUARD_PATH:
+            for number, line in enumerate(text.splitlines(), 1):
+                if any(pattern.search(line) for pattern in FABRICATED_NAME_PATTERNS):
+                    errors.append(f"Fabricated external name: {path}:{number}: {line.strip()[:180]}")
         if PurePosixPath(path).name.startswith("README"):
             heading = f"## from {LEGACY_NAME} to Grok"
             match = re.search(rf"(?m)^{re.escape(heading)}\s*$", text)
@@ -165,6 +178,33 @@ class BrandingPolicyTests(unittest.TestCase):
         errors = audit_files({"Resources/Icon.icns": b"\0" + LEGACY_NAME.encode()},
                              {"version": 1, "exceptions": {}})
         self.assertTrue(any("binary metadata" in error for error in errors))
+
+    def test_rejects_known_fabricated_names_in_source_docs_and_tests(self):
+        for path, content in (
+            ("Sources/Login.swift", b'let label = "Grok IDE"'),
+            ("docs/login.md", b"Connect to Grok-IDE."),
+            ("Tests/StorageTests.swift", b"func testGrokAppAuthStoreUsesLegacyService() {}"),
+            ("Tests/DomainTests.swift", b"func testGrokDotComCookies() {}"),
+            ("Tests/DomainTests.swift", b"func testGrokShCookies() {}"),
+            ("Sources/API.swift", b'let url = "https://api.grok.sh/usage"'),
+            ("Tests/GrokDotComTests.swift", b""),
+        ):
+            with self.subTest(path=path, content=content):
+                errors = audit_files({path: content}, {"version": 1, "exceptions": {}})
+                self.assertTrue(any("Fabricated external name" in error for error in errors))
+
+    def test_accepts_real_consumer_hosts_models_and_owned_shared_types(self):
+        files = {
+            "Sources/GrokSharedAPIClient.swift": b"struct GrokSharedAPIClient {}",
+            "docs/models.md": b"Grok 4.5, Grok CLI, https://grok.com and https://api.x.ai",
+        }
+        self.assertEqual(audit_files(files, {"version": 1, "exceptions": {}}), [])
+
+    def test_only_guard_fixtures_skip_fabricated_phrase_check_not_legacy_check(self):
+        policy = {"version": 1, "exceptions": {}}
+        self.assertEqual(audit_files({GUARD_PATH: b"Grok IDE"}, policy), [])
+        errors = audit_files({GUARD_PATH: LEGACY_NAME.encode()}, policy)
+        self.assertTrue(any("Unclassified legacy name" in error for error in errors))
 
     def test_rejects_policy_broadening_and_invalid_schema(self):
         invalid = [

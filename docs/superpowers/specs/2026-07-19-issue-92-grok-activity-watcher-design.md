@@ -1,11 +1,11 @@
-# Issue #92 — Event-Driven Usage Refresh on Grok Activity
+# Issue #92 — Event-Driven Usage Refresh on IDE Activity
 
 **Date:** 2026-07-19
 **Issue:** [#92](https://github.com/WoojinAhn/GrokMeter/issues/92)
 
 ## Problem
 
-Displayed usage lags behind actual Grok activity by up to the polling
+Displayed usage lags behind actual IDE activity by up to the polling
 interval (default 5 min). The goal: refresh shortly after the user runs a
 query in IDE, without increasing steady-state API traffic.
 
@@ -34,10 +34,10 @@ query in IDE, without increasing steady-state API traffic.
   to watching the parent `globalStorage` directory until the file
   reappears, then re-attach to the file).
 - WAL missing at startup is a **normal state** (SQLite deletes the WAL
-  on clean close), not just "Grok not installed": apply the same
+  on clean close), not just "IDE not installed": apply the same
   parent-directory fallback — watch `globalStorage/` until the WAL
   appears, then attach. Only when the parent directory itself is absent
-  (Grok not installed / moved) does the watcher stay off entirely;
+  (IDE not installed / moved) does the watcher stay off entirely;
   log one line; timer-only behavior is unchanged.
 - Event and cancel handlers run on `DispatchQueue.main`
   (`makeFileSystemObjectSource(..., queue: .main)`) and hop into the
@@ -92,7 +92,7 @@ query in IDE, without increasing steady-state API traffic.
 
 ## Testing
 
-Core logic only, real FS via temp dirs (no Grok path in tests).
+Core logic only, real FS via temp dirs (no real IDE path in tests).
 Timing: no simulated clock — tests inject **shortened durations**
 (tens of ms) through the `@ObservationIgnored` seams and assert on
 refresh *counts* after convergence, the same approach the existing
@@ -116,5 +116,5 @@ dependencies, no Keychain/UNUserNotificationCenter in tests.
 
 - Deriving usage amounts from local data (impossible — see findings).
 - Request-count heuristics from bubble counts.
-- Watching Grok process lifecycle (NSWorkspace) — YAGNI; revisit only
-  if the WAL signal proves unreliable across Grok versions.
+- Watching IDE process lifecycle (NSWorkspace) — YAGNI; revisit only
+  if the WAL signal proves unreliable across IDE versions.

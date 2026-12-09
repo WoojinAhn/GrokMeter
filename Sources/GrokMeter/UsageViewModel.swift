@@ -9,7 +9,7 @@ enum AuthState {
 
 /// Credential origin for the active session (#54).
 enum AuthSource: Sendable, Equatable {
-    case grokIDE
+    case ide
     case browserLogin
 }
 
@@ -935,10 +935,10 @@ final class UsageViewModel {
             if let ide = result.credential {
                 do {
                     context = try selectCredential(ide.cookieHeader, context: context)
-                    try await runRefreshAttempt(cookieHeader: ide.cookieHeader, source: .grokIDE, context: context)
+                    try await runRefreshAttempt(cookieHeader: ide.cookieHeader, source: .ide, context: context)
                     guard currentContext(networkID: networkID) != nil else { return }
                     authState = .loggedIn
-                    activeAuthSource = .grokIDE
+                    activeAuthSource = .ide
                     return
                 } catch {
                     guard let current = currentContext(networkID: networkID),
@@ -1069,7 +1069,7 @@ final class UsageViewModel {
             freshProfile = profile
             profile404Measurement = nil
         case let .failure(error):
-            guard source == .grokIDE, case APIError.httpError(statusCode: 404) = error,
+            guard source == .ide, case APIError.httpError(statusCode: 404) = error,
                   credentialDigest != nil, let summary,
                   let measurement = summary.profile404Measurement(usage: usage,
                     enterpriseScope: !changedCredential && !modeContradicted && cachedEnterpriseScope) else {

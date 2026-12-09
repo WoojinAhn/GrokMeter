@@ -26,7 +26,7 @@ This change qualifies as a non-trivial behavior change ("CSS/layout/tone changes
 gh issue create --repo WoojinAhn/GrokMeter --title "feat: weekly chart switches y-axis to requestsCosts (weighted billing unit)" --body "$(cat <<'EOF'
 ## Goal
 
-Replace the weekly bar chart's y-axis from raw API-call count (\`agent_requests\`) to Grok's weighted billing unit (\`requestsCosts\` summed per day). Heavy Max-mode calls (e.g. 100+ requestsCosts per Opus call) visually outweigh light auto-completes (1 requestsCosts per call), making day-to-day relative comparison reflect actual usage intensity.
+Replace the weekly bar chart's y-axis from raw API-call count (\`agent_requests\`) to the provider's weighted billing unit (\`requestsCosts\` summed per day). Heavy Max-mode calls (e.g. 100+ requestsCosts per Opus call) visually outweigh light auto-completes (1 requestsCosts per call), making day-to-day relative comparison reflect actual usage intensity.
 
 ## Why
 
@@ -125,7 +125,7 @@ Response shape (truncated):
 Important shape notes:
 
 - **`timestamp` is a string of UTC epoch milliseconds.** Convert to `Date` via `TimeInterval(timestamp)! / 1000`.
-- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. Grok's plan limit (e.g. 2000) is denominated in this same unit.
+- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. the provider's plan limit (e.g. 2000) is denominated in this same unit.
 - **Events are returned newest-first by timestamp** within a page. Pagination walks backwards in time; stop when the oldest event in the latest page is older than your window.
 - `chargedCents` is the dollar charge for the event. Ratio `chargedCents / requestsCosts` is usually 4 (= \$0.04/unit) but some models (gpt-5.5-medium, claude-opus-4-7-high) use 2, and errored / non-chargeable events use 0.
 ```
@@ -186,7 +186,7 @@ import Foundation
 
 // MARK: - API Response: /api/dashboard/get-filtered-usage-events
 
-/// Per-event usage stream from Grok's dashboard backend. Used by the weekly
+/// Per-event usage stream from the provider's dashboard backend. Used by the weekly
 /// bar graph (enterprise team accounts). See `docs/API_REFERENCE.md` for the
 /// request shape and the Origin-header requirement.
 struct FilteredUsageEventsResponse: Codable, Sendable {
@@ -197,7 +197,7 @@ struct FilteredUsageEventsResponse: Codable, Sendable {
 struct UsageEvent: Codable, Sendable {
     /// UTC epoch milliseconds as a string (e.g. "1780402687672").
     let timestamp: String
-    /// Grok's weighted billing unit — light auto-completes weigh 1, Max-mode
+    /// the provider's weighted billing unit — light auto-completes weigh 1, Max-mode
     /// Opus calls can weigh 100+. Same unit as the plan limit (`Requests: 519 / 2000`).
     /// Nullable on errored / non-chargeable events.
     let requestsCosts: Double?
@@ -452,7 +452,7 @@ The new endpoint requires `userId` (numeric int), not just email. The existing `
 Run: `grep -n "struct UserInfoResponse" -A 12 Sources/GrokMeter/UsageModels.swift`
 Expected: see fields like `email`, `name`, and `sub` (string) — but **not** a numeric user id directly.
 
-Grok's `/api/auth/me` returns `sub` (workos id like `user_01JZ...`), not the numeric `userId` (e.g. `232352588`) the dashboard endpoint expects. The numeric id appears in `get-team-spend` responses. **We need to source it elsewhere.**
+the provider's `/api/auth/me` returns `sub` (workos id like `user_01JZ...`), not the numeric `userId` (e.g. `232352588`) the dashboard endpoint expects. The numeric id appears in `get-team-spend` responses. **We need to source it elsewhere.**
 
 Probe: the `get-filtered-usage-events` endpoint also accepts the call without `userId` — it then returns the *team's* events. For per-user filtering we need the numeric id.
 

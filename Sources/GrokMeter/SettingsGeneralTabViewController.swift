@@ -67,7 +67,7 @@ final class SettingsGeneralTabViewController: NSViewController {
         // #54: which credential source authenticated the current session.
         authSourceLabel.stringValue = {
             switch viewModel.activeAuthSource {
-            case .grokIDE:    return "Auth: IDE"
+            case .ide:    return "Auth: IDE"
             case .browserLogin: return "Auth: Browser login"
             case nil:           return "Auth: —"
             }

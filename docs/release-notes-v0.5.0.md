@@ -10,7 +10,7 @@ This archived release note is historical. Use the [current installation guide](.
 
 ### Weekly chart now reflects weighted usage, not raw call count
 
-The popover's 7-day bar graph used to count every API call equally — 10 light auto-completes looked identical to 10 Max-mode Opus calls. The y-axis now sums Grok's weighted billing unit (`requestsCosts`) instead, so a single Max-mode Opus call with a large context can correctly outweigh dozens of light completions. The same unit denominates Grok's plan limit (`Requests: 130 / 500`), so chart heights and plan-progress display now speak the same language.
+The popover's 7-day bar graph used to count every API call equally — 10 light auto-completes looked identical to 10 Max-mode Opus calls. The y-axis now sums the provider's weighted billing unit (`requestsCosts`) instead, so a single Max-mode Opus call with a large context can correctly outweigh dozens of light completions. The same unit denominates the provider's plan limit (`Requests: 130 / 500`), so chart heights and plan-progress display now speak the same language.
 
 The dashed daily-budget reference line is removed — relative day-to-day comparison via heat color is the chart's single visual job now.
 
@@ -42,7 +42,7 @@ Mode is detected per day from each event's billing classification, so the chart 
 
 ### 주간 차트, 호출 횟수 대신 가중 사용량을 반영합니다
 
-팝오버의 7일 막대 차트는 그동안 모든 API 호출을 동일하게 1로 셌습니다 — 가벼운 자동완성 10개와 Max-mode Opus 10콜이 같은 높이로 보였죠. 이제 y축이 Grok의 가중 과금 단위(`requestsCosts`) 합을 표시하므로, 큰 context를 가진 Max-mode Opus 1콜이 가벼운 자동완성 수십 개를 상대적으로 압도할 수 있습니다. plan 한도(`Requests: 130 / 500`)도 동일 단위라, 차트 높이와 plan 진행률 표시가 같은 의미로 읽힙니다.
+팝오버의 7일 막대 차트는 그동안 모든 API 호출을 동일하게 1로 셌습니다 — 가벼운 자동완성 10개와 Max-mode Opus 10콜이 같은 높이로 보였죠. 이제 y축이 제공자의 가중 과금 단위(`requestsCosts`) 합을 표시하므로, 큰 context를 가진 Max-mode Opus 1콜이 가벼운 자동완성 수십 개를 상대적으로 압도할 수 있습니다. plan 한도(`Requests: 130 / 500`)도 동일 단위라, 차트 높이와 plan 진행률 표시가 같은 의미로 읽힙니다.
 
 기존의 dashed 일일 예산선은 제거했습니다 — 차트는 막대 사이 상대 비교(heat color)만 표현하도록 단순화했습니다.
 
@@ -62,6 +62,6 @@ Mode is detected per day from each event's billing classification, so the chart 
 
 ## ⚠️ 알려진 한계
 
-- **주간 차트는 엔터프라이즈 팀 계정 전용.** 개인 Pro / Free 플랜에서는 차트가 표시되지 않습니다 — 데이터 소스(Grok 대시보드 엔드포인트)가 팀 계정 외에는 빈 응답을 반환하기 때문. 후속 이슈로 트래킹 중.
+- **주간 차트는 엔터프라이즈 팀 계정 전용.** 개인 Pro / Free 플랜에서는 차트가 표시되지 않습니다 — 데이터 소스(제공자의 대시보드 엔드포인트)가 팀 계정 외에는 빈 응답을 반환하기 때문. 후속 이슈로 트래킹 중.
 - **퍼센트 전용 엔터프라이즈 플랜**에서는 여전히 on-demand latch가 작동하지 않습니다 (v0.4.0에서 이어진 한계).
 - **Passkey / WebAuthn 로그인은 여전히 지원되지 않습니다.** 동일한 Apple Developer Program entitlement 제약 — 비밀번호 + 2FA, 이메일 인증 코드, 또는 GitHub 로그인으로 대체해주세요.

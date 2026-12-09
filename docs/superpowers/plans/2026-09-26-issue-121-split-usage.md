@@ -19,7 +19,7 @@ Review checkpoint A must finish and material findings be reconciled before featu
 ## Task 0 — Baseline and review A
 
 - [x] Fetch/compare baseline and create feature branch.
-- [x] Recover exact prior Grok model identifiers.
+- [x] Recover exact prior review model identifiers.
 - [x] Capture untouched baseline test failure under installed Swift 6.4.
 - [x] Minimal build prerequisite: remove `nonisolated` from the `@MainActor` application's static main. Existing 642 tests pass; retain this separate from feature behavior.
 - [x] Complete Muse/Grok/Opus specification reviews and record resolutions.

@@ -125,7 +125,7 @@ final class Profile404MitigationTests: XCTestCase {
         vm.testHook_setCookieHeader(Self.browserCookie)
         MockURLProtocol.requestHandler = Self.handler(profileStatus: 200, profileBody: Self.profile)
         await vm.refresh()
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         let browser404 = Self.handler()
         MockURLProtocol.requestHandler = { request in
             if request.value(forHTTPHeaderField: "Cookie") == Self.ideCookie {
@@ -136,7 +136,7 @@ final class Profile404MitigationTests: XCTestCase {
         let previousSuccess = vm.lastSuccessAt
         await vm.refresh()
         XCTAssertEqual(vm.consecutiveFailureCount, 1)
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE, "The last successful source must not turn browser404 into a success")
+        XCTAssertEqual(vm.activeAuthSource, .ide, "The last successful source must not turn browser404 into a success")
         XCTAssertEqual(vm.lastSuccessAt, previousSuccess)
     }
 
@@ -150,7 +150,7 @@ final class Profile404MitigationTests: XCTestCase {
         vm.ideCredentialProvider = { IDECredential(cookieHeader: Self.ideCookie, expiresAt: .distantFuture) }
         MockURLProtocol.requestHandler = Self.handler()
         await vm.refresh()
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.usageData?.email, "Unknown")
         XCTAssertEqual(vm.usageData?.planUsedCents, 20)
         XCTAssertNil(vm.errorMessage)

@@ -21,7 +21,7 @@ Menu-bar utilities split by section count, not by "modernity":
 
 GrokMeter has 7 thin sections → 3 tabs. A sidebar is scale-mismatched
 and expensive in pure AppKit. Chosen direction: **toolbar tabs for
-structure + Grok-IDE-style card rows for visuals** (Option A of the
+structure + IDE-style card rows for visuals** (Option A of the
 mockup; user approved 2026-07-20).
 
 ## Design

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Show the weekly usage chart on personal (free/pro/…) Accounts by calling `get-filtered-usage-events` with `teamId: 0` and no `userId`, instead of hiding it for every non-enterprise account.
+**Goal:** Show the weekly usage chart on personal (free/pro/…) accounts by calling `get-filtered-usage-events` with `teamId: 0` and no `userId`, instead of hiding it for every non-enterprise account.
 
 **Architecture:** Three-way branch in `UsageViewModel.refreshWeeklyChart` on `membershipType` (enterprise → existing team path; nil → hide; anything else → direct personal fetch). `isEnterpriseTeam` is renamed to `weeklyChartAvailable` (its real meaning). A new `WeeklyMode` cache generalizes the optimistic parallel fetch to both paths.
 
@@ -635,7 +635,7 @@ Four edits:
 `Sources/GrokMeter/WeeklyUsageModels.swift` line 5-7:
 
 ```swift
-/// Per-event usage stream from Grok's dashboard backend. Used by the weekly
+/// Per-event usage stream from the provider's dashboard backend. Used by the weekly
 /// bar graph (enterprise team + personal accounts, #103). See
 /// `docs/API_REFERENCE.md` for the request shape and the Origin-header requirement.
 ```

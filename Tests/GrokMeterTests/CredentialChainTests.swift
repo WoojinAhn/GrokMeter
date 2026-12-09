@@ -78,7 +78,7 @@ final class CredentialChainTests: XCTestCase {
 
         await vm.refresh()
 
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.authState, .loggedIn)
         XCTAssertNotNil(vm.usageData)
         XCTAssertTrue(box.all.allSatisfy { $0 == Self.ideCredential.cookieHeader })
@@ -104,7 +104,7 @@ final class CredentialChainTests: XCTestCase {
 
         await vm.refresh()
 
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.authState, .loggedIn)
         XCTAssertEqual(vm.usageData?.planUsedCents, 8)
         XCTAssertEqual(vm.usageData?.email, "Unknown")
@@ -225,7 +225,7 @@ final class CredentialChainTests: XCTestCase {
         XCTAssertFalse(vm.ideAuthSuppressed)
         vm.stopAutoRefreshForTests()
         await vm.refresh()
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
     }
 
     func testBrowserLoginClearsSuppression() {

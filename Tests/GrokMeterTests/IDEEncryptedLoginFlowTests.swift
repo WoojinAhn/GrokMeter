@@ -164,7 +164,7 @@ final class IDEEncryptedLoginFlowTests: XCTestCase {
         }
         defer { MockURLProtocol.requestHandler = nil; vm.stopAutoRefreshForTests() }
         vm.connectViaIDE()
-        await waitUntil { vm.activeAuthSource == .grokIDE && !vm.isLoading }
+        await waitUntil { vm.activeAuthSource == .ide && !vm.isLoading }
         XCTAssertEqual(vm.authState, .loggedIn)
         XCTAssertEqual(provider.snapshot.filter { $0 }.count, 1)
         XCTAssertFalse(vm.ideAuthorizationRequired)

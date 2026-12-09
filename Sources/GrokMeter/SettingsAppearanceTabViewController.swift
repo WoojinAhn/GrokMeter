@@ -117,7 +117,7 @@ final class SettingsAppearanceTabViewController: NSViewController {
 
     func updateUI() {
         // Menu bar display mode — percent-only plans have no ratio denominator
-        // at all (Grok's own dashboard shows no ratio concept on free), so
+        // at all (the provider's own dashboard shows no ratio concept on free), so
         // the Ratio item is HIDDEN there, not disabled (#107). Items are
         // tag-addressed (tag = mode value) so removal can't shift the mapping.
         // The popup reflects the EFFECTIVE mode (None stays None, #105) via

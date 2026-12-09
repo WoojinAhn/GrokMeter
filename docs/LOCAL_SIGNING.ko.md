@@ -7,7 +7,7 @@ GrokMeter는 기본적으로 앱을 임시(ad-hoc) 서명합니다. 재사용할
 서명·공증은 [#31](https://github.com/WoojinAhn/GrokMeter/issues/31)에서 별도로 다룹니다.
 
 GrokMeter로 이름을 바꿔도 `com.woojin.CursorMeter` 번들 식별자와 지정 요구사항은
-유지합니다. 기존 로컬 GrokMeter 빌드를 교체할 때도 선택해 둔 서명 인증서를
+유지합니다. 기존 로컬 앱 빌드를 교체할 때도 선택해 둔 서명 인증서를
 그대로 사용하세요. 앱 이름 변경 때문에 새 인증서를 만들 필요는 없습니다.
 
 ## 최초 설정

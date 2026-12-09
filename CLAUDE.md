@@ -33,7 +33,7 @@ quit its verified process, and retain the backup until the replacement works.
 `GrokMeter.app` name; it does not install a local development candidate.
 
 `Scripts/capture-settings.sh` reinstalls an already migrated GrokMeter app and
-captures Settings tabs via AX frames. It refuses a legacy GrokMeter installation;
+captures Settings tabs via AX frames. It refuses a legacy app installation;
 complete that migration first. Review its app-replacement and settings effects.
 
 - Local builds stamp version 0.1.0 and a `CMDevBuildCommit` Info.plist marker (#109): the app shows "Dev build <hash>" in Settings and skips all update checks. Only `release.yml` (`BUILD_CHANNEL=release`) injects the tag version and omits the marker
@@ -112,9 +112,9 @@ Popover/Settings live checks run through `osascript` System Events — **element
 | `LogRedactor.swift` | Sensitive data redaction for logs |
 | `JumpEffectCoordinator.swift` | Observes `UsageViewModel.lastJump`, owns the active emoji and restore deadline, and requests current-state image composition; usage notifications remain in the refresh pipeline |
 | `ExternalURL.swift` | Host-validated wrapper around `NSWorkspace.open` for GitHub URLs derived from the Releases API |
-| `GrokActivityWatcher.swift` | Watches Grok's conversation-search WAL (DispatchSource); debounced event-driven refresh trigger |
+| `GrokActivityWatcher.swift` | Watches the IDE's conversation-search WAL (DispatchSource); debounced event-driven refresh trigger |
 
-## Grok API
+## Usage API
 
 Two undocumented endpoints used (cookie-based auth, no official schema):
 

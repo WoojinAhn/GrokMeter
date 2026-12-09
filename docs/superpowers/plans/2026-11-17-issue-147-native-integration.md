@@ -68,7 +68,7 @@ Task 3 passed independent specification and quality review. Final UI copy correc
 
 2026-11-18 follow-up: the actual `premium` membership exposed a legacy-only
 personal-scope allowlist that all earlier `pro` fixtures missed. The four current
-individual wire tokens were verified in the official Grok client and added
+individual wire tokens were verified in the official IDE client and added
 without changing authentication or layout. The regressions failed before the fix;
 full regression passed 1,250 tests, release build passed, and independent spec plus
 fresh Argon High/Grok XHigh inline quality reviews approved the correction.

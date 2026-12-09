@@ -6,22 +6,22 @@ final class DomainWhitelistTests: XCTestCase {
     // MARK: - Exact Matches
 
     @MainActor
-    func testExactMatchGrokDotCom() {
+    func testExactMatchPrimaryDomain() {
         XCTAssertTrue(LoginWindow.isAllowedHost("cursor.com"))
     }
 
     @MainActor
-    func testExactMatchWwwGrokDotCom() {
+    func testExactMatchWwwPrimaryDomain() {
         XCTAssertTrue(LoginWindow.isAllowedHost("www.cursor.com"))
     }
 
     @MainActor
-    func testExactMatchAuthenticatorGrokSh() {
+    func testExactMatchAuthenticatorHost() {
         XCTAssertTrue(LoginWindow.isAllowedHost("authenticator.cursor.sh"))
     }
 
     @MainActor
-    func testExactMatchAuthenticateGrokSh() {
+    func testExactMatchAuthenticateHost() {
         XCTAssertTrue(LoginWindow.isAllowedHost("authenticate.cursor.sh"))
     }
 
@@ -79,13 +79,13 @@ final class DomainWhitelistTests: XCTestCase {
     // MARK: - Subdomain Matches
 
     @MainActor
-    func testSubdomainGrokCom() {
+    func testSubdomainPrimaryDomain() {
         XCTAssertTrue(LoginWindow.isAllowedHost("api.cursor.com"))
         XCTAssertTrue(LoginWindow.isAllowedHost("deep.sub.cursor.com"))
     }
 
     @MainActor
-    func testSubdomainGrokSh() {
+    func testSubdomainAuthHost() {
         XCTAssertTrue(LoginWindow.isAllowedHost("auth2.cursor.sh"))
     }
 

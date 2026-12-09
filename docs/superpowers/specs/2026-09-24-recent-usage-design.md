@@ -266,7 +266,7 @@ set before the initial network authentication completes. Apply these rules:
 The early-restore check trades some cache hits for account isolation: a rotated
 credential may require identity validation before saved rows can be displayed.
 It does not add authentication calls; it uses the existing chain. Do not expand
-the app's authentication permissions or read Grok refresh tokens.
+the app's authentication permissions or read IDE refresh tokens.
 
 ## Shared Refresh and Feedback
 
@@ -358,7 +358,7 @@ the successful meter refresh time.
 
 ## Multiple Devices
 
-The source is Grok's account-scoped event response. Each Mac keeps its own
+The source is the provider's account-scoped event response. Each Mac keeps its own
 bounded cache, refresh schedule, and guard. Local file activity is only an early
 refresh trigger; interval refresh remains active without local activity so usage
 from another device can become visible. No device-to-device synchronization or
@@ -431,7 +431,7 @@ Keychain, live Grok requests, or UNUserNotificationCenter in the test host.
 ## Review and Delivery
 
 The user authorized autonomous design choices, issue creation after spec review,
-implementation, and independent Grok reviews at important checkpoints using
+implementation, and independent external reviews at important checkpoints using
 the latest available Grok, Muse, and Opus 5.5. No further routine selection or
 implementation approval is needed. Release/deployment is outside this task.
 

@@ -305,7 +305,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Produces:
 
 ```swift
-enum AuthSource: Sendable, Equatable { case grokIDE, browserLogin }
+enum AuthSource: Sendable, Equatable { case ide, browserLogin }
 // observable:
 var activeAuthSource: AuthSource?          // nil when logged out
 // seam (nil default; production wires in GrokMeterApp):
@@ -384,7 +384,7 @@ final class CredentialChainTests: XCTestCase {
 
         await vm.refresh()
 
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.authState, .loggedIn)
         XCTAssertNotNil(vm.usageData)
         XCTAssertTrue(box.all.allSatisfy { $0 == Self.ideCredential.cookieHeader })
@@ -488,7 +488,7 @@ Add file-scope (near `AuthState`):
 ```swift
 /// Credential origin for the active session (#54).
 enum AuthSource: Sendable, Equatable {
-    case grokIDE
+    case ide
     case browserLogin
 }
 ```
@@ -521,7 +521,7 @@ Replace `refresh()` (from Task 2) with the chain version:
             do {
                 try await runRefreshAttempt(cookieHeader: ide.cookieHeader)
                 authState = .loggedIn
-                activeAuthSource = .grokIDE
+                activeAuthSource = .ide
                 return
             } catch APIError.unauthorized {
                 // Fall through to the captured cookie. The IDE credential is
@@ -622,7 +622,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
         XCTAssertFalse(vm.ideAuthSuppressed)
         // connectViaIDE triggers an async refresh via startSession; drive one directly:
         await vm.refresh()
-        XCTAssertEqual(vm.activeAuthSource, .grokIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
     }
 
     func testBrowserLoginClearsSuppression() {
@@ -861,7 +861,7 @@ In `rebuildAuthButton()`, relabel the logged-out row: `title = "Log in with Brow
 ```swift
         authSourceLabel.stringValue = {
             switch viewModel.activeAuthSource {
-            case .grokIDE:    return "Auth: IDE"
+            case .ide:    return "Auth: IDE"
             case .browserLogin: return "Auth: Browser login"
             case nil:           return "Auth: —"
             }

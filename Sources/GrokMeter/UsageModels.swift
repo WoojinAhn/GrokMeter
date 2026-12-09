@@ -259,7 +259,7 @@ struct UsageDisplayData: Sendable {
     }
 
     var percentText: String {
-        // Round like Grok's dashboard message ("3%" for 2.5), not truncate (#106).
+        // Round like the provider's dashboard message ("3%" for 2.5), not truncate (#106).
         "\(Int(percentUsed.rounded()))%"
     }
 
@@ -429,7 +429,7 @@ struct UsageDisplayData: Sendable {
         model?.numRequestsTotal ?? model?.numRequests ?? 0
     }
 
-    /// Extracts a leading integer percentage from Grok's display message
+    /// Extracts a leading integer percentage from the provider's display message
     /// ("You've used 0% of your included total usage" → 0). Returns nil when
     /// no `N%` token is present. Lets token-based enterprise plans — which
     /// expose included usage only as this sentence — render via percent-only
@@ -460,7 +460,7 @@ struct UsageDisplayData: Sendable {
         // `individualUsage.overall.used` (cents) and the per-seat limit in either
         // `overall.limit` (eventually populated) or the hard-limit endpoint
         // (whole dollars). Synthesize a credit-style plan from them so the popover
-        // mirrors Grok's dashboard ($used / $limit). `??` keeps every existing
+        // mirrors the provider's dashboard ($used / $limit). `??` keeps every existing
         // path intact — a real `plan` always wins.
         let overall = summary.individualUsage?.overall
         let isTokenBased = plan == nil && overall != nil

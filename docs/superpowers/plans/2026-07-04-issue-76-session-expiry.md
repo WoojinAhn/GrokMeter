@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** When the stored external review session cookie expires, the app must detect it (regardless of which endpoint signals it and how), transition to `loginRequired`, and make the user notice: badge icon in the menu bar, expired-session popover state, and a one-shot system notification.
+**Goal:** When the stored session cookie expires, the app must detect it (regardless of which endpoint signals it and how), transition to `loginRequired`, and make the user notice: badge icon in the menu bar, expired-session popover state, and a one-shot system notification.
 
 **Architecture:** Detection layer first (API client treats 204/empty body as `unauthorized`; `refresh()` captures all three endpoint results and checks *every* one for 401 before any decode error can abort), then awareness layer (new `CircularProgressIcon.loginRequiredImage()`, `loginRequired` branch in the popover's `applyStatus()`, `NotificationManager.notifySessionExpired()` fired only on the `loggedIn → loginRequired` transition).
 

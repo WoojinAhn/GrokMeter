@@ -35,7 +35,7 @@
 - [x] Build the unmodified production source with CLT Swift 6.2.4 and SDK 26.2. Run the full compatibility-mirror suite.
 - [x] Rebuild the existing synthetic native fixture from the changed production files. Capture and inspect dark/light current, cached-failure, and initial-failure states using accessibility paths. Measure 440 pt width, 44 pt rows and 264 pt viewport; verify header text fits and no status gap remains.
 - [x] Inspect the synthetic Usage capture for personal data before replacing the published screenshot.
-- [ ] Request focused Grok, Muse, and Opus Grok reviews at this implementation checkpoint; resolve substantiated findings.
+- [ ] Request focused external reviews using Grok, Muse, and Opus at this implementation checkpoint; resolve substantiated findings.
 - [ ] Check diff scope and stale UI strings. Commit the code/tests/mock/asset/plan with issue #120 and Codex attribution after reviews.
 
 ### Task 3: Integrate and verify the installed application

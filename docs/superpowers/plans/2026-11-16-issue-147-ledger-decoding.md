@@ -2,7 +2,7 @@
 
 ## Goal and boundary
 
-Decode the observed consumer `ListPrepaidBalanceChanges` gRPC-web contract with Foundation only. This stage establishes reliable raw evidence for the purchased-credit meter. It does not claim a working authenticated adapter, sum invoices, change account state, or connect native UI. The current CLI-proxy weekly/balance request succeeds, while a single direct consumer-ledger bearer request returned HTTP 403. Do not bypass that response or treat it as an expired external review session.
+Decode the observed consumer `ListPrepaidBalanceChanges` gRPC-web contract with Foundation only. This stage establishes reliable raw evidence for the purchased-credit meter. It does not claim a working authenticated adapter, sum invoices, change account state, or connect native UI. The current CLI-proxy weekly/balance request succeeds, while a single direct consumer-ledger bearer request returned HTTP 403. Do not bypass that response or treat it as an expired primary IDE/dashboard session.
 
 Source: public dashboard `0tcfdy03501jg.js`, inspected and saved via DevTools. Its embedded `grok_build_billing.proto` descriptor establishes the schema below. The live empty response was successful and included a present zero-valued total. A user-performed $5 top-up has been requested after preparing a one-time draft with automatic top-up off; payment has not been performed by the agent.
 

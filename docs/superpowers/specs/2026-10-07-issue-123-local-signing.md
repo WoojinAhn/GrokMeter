@@ -26,7 +26,7 @@ existing ad-hoc signing, so their update-time Keychain prompts are not resolved 
 this issue. General-user distribution signing belongs to #31.
 
 Public Developer ID distribution/notarization (#31), automatic certificate
-creation, real Grok credentials, migration of existing Keychain ACLs, and live
+creation, real IDE credentials, migration of existing Keychain ACLs, and live
 app replacement are out of scope.
 
 ## Packaging contract

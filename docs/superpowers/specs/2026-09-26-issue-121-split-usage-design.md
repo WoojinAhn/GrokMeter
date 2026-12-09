@@ -605,7 +605,7 @@ Select tests before code and preserve existing fixtures. Required suites:
    walkthrough, hover positioning, screenshot refresh and VoiceOver are explicitly
    handed to user for tomorrow morning, not silently marked passed.
 
-Review gates use exact prior Grok models, fresh read-only sessions:
+Review gates use exact prior review models, fresh read-only sessions:
 `muse-spark-1.3-max`, `grok-4.7-xhigh`, `claude-opus-5-5-max`.
 Gate A: this specification and compatibility commitments. Reconcile all material
 findings before implementation. Gate B: data/notification core before final integration.

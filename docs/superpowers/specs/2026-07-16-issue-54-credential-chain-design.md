@@ -7,7 +7,7 @@
 ## Problem
 
 The app captures `WorkosCursorSessionToken` once via WKWebView login and replays
-it statically. Grok's WorkOS-backed server invalidates sessions early
+it statically. The primary WorkOS-backed server invalidates sessions early
 regardless of the JWT's nominal `exp` (measured lifetime ~4h20m on 2026-07-14;
 staff-confirmed "12h per session" dashboard policy), and API responses carry no
 `Set-Cookie` rotation to honor. Static replay is architecturally doomed — users
@@ -22,11 +22,11 @@ refresh from the IDE's own local state**, which the IDE keeps fresh:
 (SQLite) → key `cursorAuth/accessToken` (a JWT) → synthesize
 `WorkosCursorSessionToken=<userID>%3A%3A<jwt>`.
 
-This is CodexBar's production-proven pattern (its `GrokAppAuthStore`),
+This is CodexBar's production-proven pattern (its IDE authentication store),
 implementable with `import SQLite3` — a macOS SDK system library, so the
 zero-external-dependency rule holds. The existing WebView capture remains as
 fallback for Macs without a signed-in IDE and as automatic degradation
-if Grok changes the DB schema.
+if the IDE changes its DB schema.
 
 Rejected alternatives:
 - **Remove WebView entirely** — loses the no-IDE use case and the schema-drift
@@ -153,7 +153,7 @@ the new data, so no cross-account deltas or stale team caches leak.
 - **Settings window**: one informational line in the existing About/Updates
   area: `Auth: IDE` / `Auth: Browser login` / `Auth: —` (logged out).
   Driven by a new observable `var activeAuthSource: AuthSource?`
-  (`enum AuthSource { case grokIDE, browserLogin }`) set during refresh.
+  (`enum AuthSource { case ide, browserLogin }`) set during refresh.
   Rev 2: no settings observation path exists today (settings `updateUI()` is
   pull-based) — add a dedicated `withObservationTracking` block in
   `GrokMeterApp` tracking `viewModel.activeAuthSource` (and re-arming, per
@@ -192,7 +192,7 @@ now: no real `state.vscdb`):
    - Account switch (auth/me email changes between refreshes) → per-account
      state reset (weekly cache cleared, jump baseline nil, notification dedup
      reset) before the new account's data lands.
-   - IDE credential present + API 200 → data refreshed, `activeAuthSource == .grokIDE`, no keychain read needed.
+   - IDE credential present + API 200 → data refreshed, `activeAuthSource == .ide`, no keychain read needed.
    - IDE 401 + captured cookie 200 → fallback works within one refresh, `activeAuthSource == .browserLogin`, captured cookie NOT deleted, no expiry notification.
    - IDE 401 + captured 401 → single #76 expiry flow (keychain delete, one notification, one #84 record).
    - IDE nil + captured present → current behavior unchanged (regression guard for SessionExpiryTests/StaleDataTests).

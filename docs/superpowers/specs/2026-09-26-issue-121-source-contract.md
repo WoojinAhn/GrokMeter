@@ -27,7 +27,7 @@ repeat traversal with stable surrounding summary/period responses.
   existing behavior remains the compatibility baseline.
 
 Additional primary context:
-[Grok models and pricing](https://cursor.com/docs/models-and-pricing),
+[Provider models and pricing](https://cursor.com/docs/models-and-pricing),
 [Provider staff on API percentage calculations](https://forum.cursor.com/t/bug-report-dashboard-ui-percentages-frozen-due-to-totalpercentused-calculation-bug-in-get-current-period-usage-api/168210/7),
 [Provider staff on Bot and ordinary model usage](https://forum.cursor.com/t/can-cursor-clarify-exactly-which-grok-bot-usage-counts-against-the-weekly-pool-vs-cursor-models-other-models/170951/5).
 These establish context, not a guaranteed public schema or fixed effective dollar cap.
@@ -135,7 +135,9 @@ Recognize explicit `grok-bot-` before the server list or correction. Exact norma
 server membership (including opaque aliases such as default/vega) is stronger family
 evidence than provisional corrections; neither is proof of charge routing. Every
 remaining nonblank name is provisionally Other (`nonGrokRemainder`), including
-unrecognized aliases and bare provider names. Blank names remain unresolved. There
+unrecognized aliases and bare provider names. Its persisted representation retains
+the version-1 value documented in [naming compatibility](../../NAMING_COMPATIBILITY.md).
+Blank names remain unresolved. There
 is no Other-provider allowlist. Discard version-1 snapshots and recollect them.
 
 An absent/empty server list does not independently block inferred limits. Validated
