@@ -34,8 +34,11 @@ Verified on 2026-12-09 against the official stable archive and the actual update
   All 55 `Contents/Resources/*.lproj/InfoPlist.strings` files in the ZIP set both
   name keys to `Grok Build`. The installed plist, English/Korean strings, product.json,
   package.json, and out/main.js match the archive byte for byte.
-- Both `NSWorkspace.urlForApplication(withBundleIdentifier:)` and the launcher resolve
-  `/Applications/Grok Build.app`. `Bundle.object(forInfoDictionaryKey:)` returns
+- A direct `NSWorkspace.urlForApplication(withBundleIdentifier:)` query returned
+  `/Applications/Grok Build.app`. Source inspection confirms that `ideAppURL()`
+  uses this lookup and the launcher passes the result to `openApplication`;
+  no manual IDE launch was needed for the authenticated session.
+  `Bundle.object(forInfoDictionaryKey:)` returns
   `Grok Build`, as specified by [Apple's localized Bundle lookup](https://developer.apple.com/documentation/foundation/bundle/object(forinfodictionarykey:)).
   `IDEIdentity` checks display name, then bundle name. If metadata is unavailable,
   it uses `Grok Build`, except for the known legacy `Cursor.app` path, which uses
@@ -84,8 +87,10 @@ binary identity. The original installed app was restored as the running process.
 The live PR build was `2408794-dirty`, containing the app-path/name follow-up in this
 PR; its remaining final changes are tests, naming-policy records, and documentation.
 PID-scoped logs used `com.grokmeter` for the PR app and `com.cursormeter` for main.
-The shared-usage route does not emit an HTTP-success status log; no exact HTTP status
-is claimed from the UI observation. No credential values or raw authenticated
+The collected records contain no persisted application-subsystem success event.
+The shared-usage route does not emit an HTTP-success status log; authentication
+evidence comes from the observed auth source and completed refresh, not those logs.
+No exact HTTP status is claimed from the UI observation. No credential values or raw authenticated
 responses are included in this evidence. The authenticated menu does not show its
 connection/recovery buttons; those states are covered by synthetic AppKit tests,
 not a destructive logout of the user's session.

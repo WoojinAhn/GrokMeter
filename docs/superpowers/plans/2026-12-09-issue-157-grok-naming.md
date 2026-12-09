@@ -62,8 +62,9 @@ privacy boundaries, and existing supported plan behavior must remain unchanged.
 ## Design review decisions
 
 - Follow-up: name the external application from the launcher target's localized
-  bundle metadata in connection/authentication UI; use the verified legacy name
-  only if unavailable. Check raw and localized plist values, launcher/auth paths,
+  bundle metadata in connection/authentication UI. The 3.33.38 follow-up defaults
+  to Grok Build when metadata is unavailable; only the known legacy app path
+  keeps its original name. Check raw and localized plist values, launcher/auth paths,
   and official sources together. This supersedes the initial neutral-IDE wording decision. See
   `docs/NAMING_COMPATIBILITY.md` for evidence and the scoped external-name exception.
   Owned app and model-pool labels use Grok. Security docs distinguish the primary
