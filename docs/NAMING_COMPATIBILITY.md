@@ -13,8 +13,8 @@ an upgrade does not lose access to existing accounts, settings, or stored data.
 | Preferences and alert identity | raw value `cursor` | `UsagePoolID.grok` and `SplitAlertScope.grok` preserve stored pool selection, alert targets/thresholds, and notification digest inputs. |
 | Cycle cache | `cursorCents`, `estimatedCursorLimitCents`, `cursorObservedPlaces`, `sourceCursorPercent`, `nonCursorRemainder` | Explicit CodingKeys/raw-value mappings keep version-1 cycle and nested day records readable and writable. Internal property/case names use Grok. |
 | Service requests | `cursor.com`, `cursor.sh`, `x-cursor-dashboard-surface`, `WorkosCursorSessionToken` | These are actual request/reference URLs (including unchanged forum path slugs), header/cookie contracts, login allowlists, and credential fingerprints. Tests retain valid and invalid variants to protect these boundaries. |
-| Installed IDE | `/Applications/Cursor.app`, `Application Support/Cursor/User/globalStorage` | The launcher, auth reader, and activity watcher target this external editor. Owned reader/watcher types use Grok; connection UI uses its localized bundle display name. |
-| External IDE name | `Cursor` fallback; localized bundle display name when available | The launcher target supplies the name used in connection/authentication/activity UI. Legacy-name fixtures, fallback, and precise UI examples use the `external-ide-name` exception; these identify the external product, not GrokMeter's former branding. |
+| Installed IDE | `/Applications/Grok Build.app`, legacy `/Applications/Cursor.app`, `Application Support/Cursor/User/globalStorage` | The launcher, auth reader, and activity watcher target this external editor. Owned reader/watcher types use Grok; connection UI uses its localized bundle display name. |
+| External IDE name | Localized bundle display name; `Grok Build` default; `Cursor` for a legacy bundle without name metadata | The launcher target supplies the name used in connection/authentication/activity UI. Legacy-name fixtures, fallback, and precise UI examples use the `external-ide-name` exception; these identify the external product, not GrokMeter's former branding. |
 | IDE authentication | `cursorAuth/accessToken`, `cursor-safe-storage:`, `Cursor Safe Storage`, `Cursor Key`, `Cursor` | These are the existing SQLite key, encrypted envelope prefix, and external Keychain service/account names. UI guidance uses the resolved app name without changing the actual Keychain query. |
 | Response data | `nextCursor`, product value `cursor`, provider model prefix `cursor-` | Keep real wire keys/model identifiers. The known legacy product value is displayed as Grok, and the internal pagination field is named `nextPageToken`. |
 | Existing installations | `CursorMeter.app`, `CursorMeter` executable, old `CursorMeter-*.zip` archives | The installer must recognize, validate, upgrade, or roll back old installations and support existing release downloads. Negative and migration fixtures retain the actual old names. |
@@ -22,40 +22,73 @@ an upgrade does not lose access to existing accounts, settings, or stored data.
 
 ## External IDE identity evidence
 
-Verified on 2026-12-09, without reading credentials or changing the installed app:
+Verified on 2026-12-09 against the official stable archive and the actual updated installation:
 
-- `/Applications/Cursor.app/Contents/Info.plist`: `CFBundleName = Cursor`,
-  `CFBundleDisplayName = Cursor`, `CFBundleExecutable = Cursor`,
-  `CFBundleIdentifier = com.todesktop.230313mzl4w4u92`, version `3.33.34`.
-- `Contents/Resources/en.lproj/InfoPlist.strings` and
-  `Contents/Resources/ko.lproj/InfoPlist.strings` inside that same app set both
-  name keys to `Grok Build`. A direct `Bundle.object(forInfoDictionaryKey:)`
-  lookup returns `Grok Build`, and `FileManager.displayName(atPath:)` agrees.
-  The raw plist and product metadata still say `Cursor`; those are different
-  evidence layers, not proof that the localized app name is unchanged.
-- `Sources/GrokMeter/GrokMeterApp.swift`: `ideAppURL()` resolves that same bundle
-  identifier through `NSWorkspace` and falls back to `/Applications/Cursor.app`.
-  `ideAppLauncher` passes that URL to `openApplication`; the credential provider
-  uses `GrokAppAuthReader`. The same resolver supplies `IDEIdentity.displayName(at:)`
-  at startup; the immutable name is injected into `UsageViewModel` and the login banner.
-- `Sources/GrokMeter/GrokAppAuthReader.swift`: the default database is
-  `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`, opened
-  read-only for `cursorAuth/accessToken`. `GrokSafeStorage.swift` uses the
-  external `Cursor Safe Storage` Keychain service. `GrokActivityWatcher.swift`
-  watches `conversation-search.db-wal` in the same globalStorage directory.
-- The [official download page](https://cursor.com/download) identifies its
-  desktop app as Cursor and lists macOS downloads. The
-  [official installation guide](https://docs.grok.com/build/agents-window/help/getting-started/install)
-  uses Grok Build and links to that download page; the former installation URL
-  `https://cursor.com/help/getting-started/install` redirects there. That web
-  wording alone is insufficient to choose a local app name. Together with the
-  installed localized metadata, it supports `Grok Build` on this Mac, while
-  the raw `Cursor` metadata/download wording explains the retained paths.
-- [Apple's Bundle documentation](https://developer.apple.com/documentation/foundation/bundle/object(forinfodictionarykey:))
-  specifies that this accessor returns the localized value when available.
-  `IDEIdentity` tries the display name, then bundle name, then the verified
-  `Cursor` fallback if no nonempty name can be read. It does not infer a name
-  from a domain, model, package path, or GrokMeter's own branding.
+- The [official update API](https://api2.cursor.sh/updates/api/update/darwin-arm64/cursor/3.33.34/stable)
+  returned version `3.33.38` and the [macOS arm64 ZIP](https://downloads.cursor.com/production/a8bfc87b85413db79ee7568771c0de26b85f5150/darwin/arm64/Cursor-darwin-arm64.zip).
+  Its SHA-256 is `a1043accbf96ed7cad656daac0a7f31364dc1eb4c18bd4b233cb3a56ca24e5aa`;
+  all 16,154 ZIP entries passed CRC verification. The top-level app is `Grok Build.app`.
+- `/Applications/Grok Build.app/Contents/Info.plist` reports version `3.33.38`,
+  `CFBundleName = Cursor`, `CFBundleDisplayName = Cursor`, `CFBundleExecutable = Cursor`,
+  and `CFBundleIdentifier = com.todesktop.230313mzl4w4u92`. The old app path is absent.
+  All 55 `Contents/Resources/*.lproj/InfoPlist.strings` files in the ZIP set both
+  name keys to `Grok Build`. The installed plist, English/Korean strings, product.json,
+  package.json, and out/main.js match the archive byte for byte.
+- Both `NSWorkspace.urlForApplication(withBundleIdentifier:)` and the launcher resolve
+  `/Applications/Grok Build.app`. `Bundle.object(forInfoDictionaryKey:)` returns
+  `Grok Build`, as specified by [Apple's localized Bundle lookup](https://developer.apple.com/documentation/foundation/bundle/object(forinfodictionarykey:)).
+  `IDEIdentity` checks display name, then bundle name. If metadata is unavailable,
+  it uses `Grok Build`, except for the known legacy `Cursor.app` path, which uses
+  `Cursor` as its external name. App discovery keeps the registered URL first,
+  then tries the current app path and the legacy app path. The same URL supplies
+  display name, presence detection, and launching; the name is injected into the UI.
+- `Contents/Resources/app/product.json` retains `userDataFolderName = Cursor`;
+  `out/main.js` joins that value to the Darwin Application Support directory and
+  opens `User/globalStorage/state.vscdb`. The actual read-only database query found
+  `cursorAuth/accessToken` and `cursorAuth/refreshToken`, both with the
+  `cursor-safe-storage:v1:` envelope, at
+  `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`.
+  No database exists at the equivalent `Application Support/Grok Build` path.
+  The separate `secret://cursorAuth/xaiBrowserSession` key is absent in this account;
+  other login modes or custom user-data directories are not certified by this check.
+- A noninteractive, attributes-only Keychain query found service `Cursor Safe Storage`,
+  account `Cursor Key` (`errSecSuccess`), while account `Cursor` returned
+  `errSecItemNotFound`. No password data was requested by that query. Shipped Electron
+  is `43.8.9`; [its upstream macOS source](https://github.com/electron/electron/blob/v43.8.9/shell/browser/electron_browser_main_parts.cc#L689-L690)
+  composes the service from the app name, but its expected account differs from this
+  actual item. The observed item, not that static inference, establishes this Mac's
+  storage contract. `GrokSafeStorage` retains both existing account probes.
+- The [official installation guide](https://docs.grok.com/build/agents-window/help/getting-started/install)
+  uses Grok Build; the [download page](https://cursor.com/download) retains older
+  wording. The verified archive and installed localized metadata determine the
+  current display name rather than inferring it from web branding alone.
+
+### Actual authentication and UI verification
+
+A separately packaged PR app retained the installed app's development signing
+identity and ran from a private temporary location. The installed app was not replaced.
+Startup connected automatically through the real IDE credential reader; a manual
+refresh then produced the AX states `Refresh → Updating → Updated`. The actual
+[General window](screenshots/verification-157-general.png) showed `Auth: Grok Build`
+and `Refresh on Grok Build activity`, and the [usage view](screenshots/verification-157-usage.png)
+showed weekly usage `23.1%`. This exercises the encrypted token reader and live usage
+request, not the release smoke-test fixtures. No permission dialog appeared.
+
+The existing `/Applications/GrokMeter.app` records dev commit `f6b09aa`; its recorded
+source tree equals `origin/main` at `0705f55` (tree
+`a876c07304e9dce9bb5f7617905b7bc4ba6ca65e`). It showed `Auth: Cursor IDE` and completed
+`Updating → Updated` both before the PR app test and after a fresh restart. This
+establishes compatibility for the installed main-equivalent source, not reproducible
+binary identity. The original installed app was restored as the running process.
+
+The live PR build was `2408794-dirty`, containing the app-path/name follow-up in this
+PR; its remaining final changes are tests, naming-policy records, and documentation.
+PID-scoped logs used `com.grokmeter` for the PR app and `com.cursormeter` for main.
+The shared-usage route does not emit an HTTP-success status log; no exact HTTP status
+is claimed from the UI observation. No credential values or raw authenticated
+responses are included in this evidence. The authenticated menu does not show its
+connection/recovery buttons; those states are covered by synthetic AppKit tests,
+not a destructive logout of the user's session.
 
 Keep the verified external name in sign-in, secure-storage, activity-refresh,
 and authentication-source copy. Generic technical `IDE` types and seams remain

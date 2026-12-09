@@ -654,15 +654,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     // MARK: - IDE app lookup (#88)
 
-    /// The IDE bundle identifier (ToDesktop-packaged; verified locally 2026-07-18),
-    /// with a by-name fallback in case a future repackage changes it.
+    /// The stable bundle identifier survives the localized app rename in 3.33.38.
     private static func ideAppURL() -> URL? {
-        if let url = NSWorkspace.shared.urlForApplication(
-            withBundleIdentifier: "com.todesktop.230313mzl4w4u92") {
-            return url
-        }
-        let byName = URL(fileURLWithPath: "/Applications/Cursor.app")
-        return FileManager.default.fileExists(atPath: byName.path) ? byName : nil
+        IDEIdentity.applicationURL(
+            registeredURL: NSWorkspace.shared.urlForApplication(
+                withBundleIdentifier: "com.todesktop.230313mzl4w4u92"),
+            fileExists: FileManager.default.fileExists(atPath:))
     }
 
     // MARK: - NSPopoverDelegate

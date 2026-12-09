@@ -25,7 +25,8 @@ final class IDEEncryptedLoginFlowTests: XCTestCase {
 
     private func model(_ provider: Provider) -> UsageViewModel {
         let defaults = UserDefaults(suiteName: "IDEEncryptedLoginFlowTests.\(UUID().uuidString)")!
-        let vm = makeTestUsageViewModel(refreshFeedback: RefreshFeedback(timing: .immediate), defaults: defaults)
+        let vm = makeTestUsageViewModel(refreshFeedback: RefreshFeedback(timing: .immediate), defaults: defaults,
+                                       ideDisplayName: "Cursor")
         vm.ideCredentialResultProvider = { provider.read($0) }
         vm.keychainLoadHandler = { nil }
         vm.watchTickInterval = .milliseconds(10)
