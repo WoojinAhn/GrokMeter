@@ -9,7 +9,7 @@ This archived release note is historical. Use the [current installation guide](.
 ## ✨ What's New
 
 ### Weekly usage chart (enterprise team accounts)
-A rolling 7-day bar graph now lives inside the popover for Grok enterprise team accounts, so you can see how the week is trending without leaving the menu bar.
+A rolling 7-day bar graph now lives inside the popover for supported enterprise team accounts, so you can see how the week is trending without leaving the menu bar.
 
 - Heat-colored bars (green / yellow / red) tied to the weekly maximum, with the most recent day highlighted (today shown rightmost).
 - Adaptive y-axis ceiling and a dashed daily-budget reference line (`planLimit / cycleDays`) so each bar reads in context.

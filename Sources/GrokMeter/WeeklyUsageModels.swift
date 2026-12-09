@@ -39,7 +39,7 @@ struct FilteredUsageEventsResponse: Codable, Sendable {
 struct UsageEvent: Codable, Sendable {
     /// UTC epoch milliseconds as a string (e.g. "1780402687672").
     let timestamp: String
-    /// the provider's weighted billing unit — light auto-completes weigh 1, Max-mode
+    /// The provider's weighted billing unit — light auto-completes weigh 1, Max-mode
     /// Opus calls can weigh 100+. Same unit as the plan limit (`Requests: 519 / 2000`).
     /// Nullable on errored / non-chargeable events.
     let requestsCosts: Double?

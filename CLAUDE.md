@@ -29,8 +29,8 @@ codesign --verify --deep --strict GrokMeter.app
 Preserve a selected local development signing identity as described in
 [`docs/LOCAL_SIGNING.md`](docs/LOCAL_SIGNING.md). Back up the installed bundle,
 quit its verified process, and retain the backup until the replacement works.
-`Scripts/install.sh` installs the latest published release and migrates the old
-`GrokMeter.app` name; it does not install a local development candidate.
+`Scripts/install.sh` installs the latest published release and migrates the legacy
+app name; it does not install a local development candidate.
 
 `Scripts/capture-settings.sh` reinstalls an already migrated GrokMeter app and
 captures Settings tabs via AX frames. It refuses a legacy app installation;

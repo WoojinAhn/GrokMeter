@@ -30,7 +30,7 @@ Mode is detected per day from each event's billing classification, so the chart 
 
 ## ⚠️ Known Limitations
 
-- **Weekly chart is enterprise-team accounts only.** Personal Pro / Free plans don't see the chart — the data source is a Grok dashboard endpoint that returns empty on non-team plans. Tracked as a follow-up.
+- **Weekly chart is enterprise-team accounts only.** Personal Pro / Free plans don't see the chart — the data source is a provider dashboard endpoint that returns empty on non-team plans. Tracked as a follow-up.
 - **Percent-only enterprise plans** still don't engage the on-demand latch (carried over from v0.4.0).
 - **Passkey / WebAuthn login still not supported.** Same Apple Developer Program entitlement constraint as before — fall back to password + 2FA, an email code, or sign in with GitHub.
 

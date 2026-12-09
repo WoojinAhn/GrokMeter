@@ -103,7 +103,7 @@ final class WeeklyUsageTests: XCTestCase {
     }
 
     func testParseEmptyPageWithOmittedEvents() throws {
-        // Grok omits the repeated field on empty pages, even when earlier
+        // The provider omits the repeated field on empty pages, even when earlier
         // pages contain events and the account-wide total is nonzero (#108).
         for total in [0, 80] {
             let response = try JSONDecoder().decode(

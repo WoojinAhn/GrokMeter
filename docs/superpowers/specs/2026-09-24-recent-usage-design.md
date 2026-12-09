@@ -387,7 +387,7 @@ or independent synchronization service is required.
 Select tests before implementation and add logic and integration tests with the
 feature. Tests must use MockURLProtocol, temporary directories, injected clocks,
 and existing notification/keychain seams. Never use real credentials, the real
-Keychain, live Grok requests, or UNUserNotificationCenter in the test host.
+Keychain, live provider requests, or UNUserNotificationCenter in the test host.
 
 1. Opening/reopening Usage or changing Local/UTC issues zero HTTP requests.
 2. One admitted existing refresh feeds both event consumers with zero added

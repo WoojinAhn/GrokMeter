@@ -137,7 +137,7 @@ Response shape (truncated):
 Important shape notes:
 
 - **`timestamp` is a string of UTC epoch milliseconds.** Validate it as finite before converting to `Date` using seconds (`milliseconds / 1000`). Recent usage skips invalid decoded timestamps without changing the existing structural decoding contract.
-- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. the provider's plan limit (e.g. 2000) is denominated in this same unit.
+- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. The provider's plan limit (e.g. 2000) is denominated in this same unit.
 - **Events are returned newest-first by timestamp** within a page. Pagination walks backwards in time; stop when the oldest event in the latest page is older than your window or the collected count reaches `totalUsageEventsCount`.
 - **Empty pages can omit `usageEventsDisplay`** (Ultra verified 2026-09-10). Weekly pagination treats this as an empty page even with a nonzero total, preserving #108 behavior after a successful first page. For the recent snapshot, a missing first-page array with a positive or absent total is ambiguous and keeps the previous snapshot. An explicit empty array, or a missing array with total zero, is a successful empty snapshot.
 - `chargedCents` is a value in USD cents; divide by 100 for dollars. Included events represent plan-covered usage value, not additional charges. Ratio `chargedCents / requestsCosts` is usually 4 (= $0.04/unit) but some models (gpt-5.5-medium, claude-opus-4-7-high) use 2, and errored / non-chargeable events use 0.
