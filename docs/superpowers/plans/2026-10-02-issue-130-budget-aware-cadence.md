@@ -17,13 +17,13 @@ Files: `docs/superpowers/specs/2026-10-02-issue-130-today-usage-highlight-design
 
 ## Task 2: Critical admission logic, RED then GREEN
 
-Files: `Sources/CursorMeter/CycleCollectionSchedule.swift`; `Tests/CursorMeterTests/CycleCollectionCadenceTests.swift` (new); `Tests/CursorMeterTests/CycleCollectionScheduleTests.swift` (changed contractual expectations).
+Files: `Sources/GrokMeter/CycleCollectionSchedule.swift`; `Tests/GrokMeterTests/CycleCollectionCadenceTests.swift` (new); `Tests/GrokMeterTests/CycleCollectionScheduleTests.swift` (changed contractual expectations).
 
 - [x] Add the following deterministic multi-hour regression before production edits. It must fail on current HEAD because waiting returns the old 60-second deadline, then later cannot admit a full attempt.
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 final class CycleCollectionCadenceTests: XCTestCase {
     func testSteadySuccessesKeepFullAllowanceAcrossThreeHours() {
@@ -89,13 +89,13 @@ In `resetCycle()` set `nextSuccessfulTodayAt = nil`. Do not change hard budget, 
 
 ## Task 3: Controller regression and independent review
 
-File: `Tests/CursorMeterTests/TodayUsageIntegrationTests.swift`.
+File: `Tests/GrokMeterTests/TodayUsageIntegrationTests.swift`.
 
 - [x] Extend only the injected `Collector` actor with a default `pageCount = 2`, settable for the new test, returned as the result page count. Existing fixtures keep two pages and their 60-second instantaneous-completion behavior.
 - [x] New test: hold the first 51-page collection for 45 simulated seconds before completion. At +55 admit revision b and verify the overlay disappears while costs remain. At +65 replace with revision c; assert only one collector call and a deferred deadline of +963 (45 + 918). At +963 fire the injected wake and assert call two carries c's latest identity, costs carry that identity, and today's overlay returns. This distinguishes completion-based pacing and crosses the legacy +600 boundary and tests automatic draining with no new primary poll.
 - [x] Run `swift test --filter 'CycleCollectionCadenceTests|CycleCollectionScheduleTests|TodayUsageIntegrationTests'`.
 - [x] Independent spec compliance review, then code quality review. Fix confirmed findings. Coordinator also performs own source review. Do not delegate edits to shared specs/plans/API/README files.
-- [ ] Cursor Grok/Gemini/Opus implementation checkpoint over the complete PR diff and amendment; resolve material findings before merge. No automatic retry or model substitution on runtime failures.
+- [ ] Grok/Gemini/Opus implementation checkpoint over the complete PR diff and amendment; resolve material findings before merge. No automatic retry or model substitution on runtime failures.
 
 ## Task 4: Verify and merge
 

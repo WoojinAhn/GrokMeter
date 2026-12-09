@@ -44,24 +44,24 @@ else:
 
 
 class PackageManifestTests(unittest.TestCase):
-    def test_public_product_keeps_internal_module_and_test_target(self):
+    def test_product_module_and_test_target_use_current_name(self):
         result = subprocess.run(["swift", "package", "dump-package"], cwd=SCRIPTS.parent,
                                 capture_output=True, text=True, check=True)
         package = json.loads(result.stdout)
         self.assertEqual(package["name"], "GrokMeter")
         self.assertEqual([(product["name"], product["targets"], product["type"])
                           for product in package["products"]],
-                         [("GrokMeter", ["CursorMeter"], {"executable": None})])
+                         [("GrokMeter", ["GrokMeter"], {"executable": None})])
         targets = {target["name"]: target for target in package["targets"]}
-        self.assertEqual(targets["CursorMeter"]["path"], "Sources/CursorMeter")
-        self.assertEqual(targets["CursorMeterTests"]["path"], "Tests/CursorMeterTests")
-        self.assertEqual(targets["CursorMeterTests"]["dependencies"],
-                         [{"byName": ["CursorMeter", None]}])
+        self.assertEqual(targets["GrokMeter"]["path"], "Sources/GrokMeter")
+        self.assertEqual(targets["GrokMeterTests"]["path"], "Tests/GrokMeterTests")
+        self.assertEqual(targets["GrokMeterTests"]["dependencies"],
+                         [{"byName": ["GrokMeter", None]}])
 
 
 class PackageAppTests(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="cursormeter-package-test-")
+        temporary = tempfile.TemporaryDirectory(prefix="grokmeter-package-test-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name) / "repo with spaces"
         self.root.mkdir()

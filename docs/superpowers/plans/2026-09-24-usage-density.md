@@ -19,7 +19,7 @@
 
 ### Task 1: Update existing state and layout tests, then implementation
 
-**Files:** `Tests/CursorMeterTests/RecentUsageUITests.swift`, `Sources/CursorMeter/SettingsUsageTabViewController.swift`.
+**Files:** `Tests/GrokMeterTests/RecentUsageUITests.swift`, `Sources/GrokMeter/SettingsUsageTabViewController.swift`.
 
 - [x] Change existing layout assertions to `rowHeight == 44`, `scroll.frame.height == 264`, and `view.fittingSize.width == 440`.
 - [x] Change cached-failure assertions to original cache text plus ` · Update failed`; verify rows and original timestamp survive, and no standalone Updating text appears. Verify the button reports Updating and remains disabled during an active attempt.
@@ -35,7 +35,7 @@
 - [x] Build the unmodified production source with CLT Swift 6.2.4 and SDK 26.2. Run the full compatibility-mirror suite.
 - [x] Rebuild the existing synthetic native fixture from the changed production files. Capture and inspect dark/light current, cached-failure, and initial-failure states using accessibility paths. Measure 440 pt width, 44 pt rows and 264 pt viewport; verify header text fits and no status gap remains.
 - [x] Inspect the synthetic Usage capture for personal data before replacing the published screenshot.
-- [ ] Request focused Grok, Muse, and Opus Cursor reviews at this implementation checkpoint; resolve substantiated findings.
+- [ ] Request focused Grok, Muse, and Opus Grok reviews at this implementation checkpoint; resolve substantiated findings.
 - [ ] Check diff scope and stale UI strings. Commit the code/tests/mock/asset/plan with issue #120 and Codex attribution after reviews.
 
 ### Task 3: Integrate and verify the installed application
@@ -54,7 +54,7 @@ Post-commit integration and installation completion is tracked in issue #120.
 - Full local compatibility-mirror run: 642 tests, 0 failures. The original source also builds with CLT Swift 6.2.4; CI remains the original-source test gate.
 - Native synthetic fixture captures: light/dark current, light/dark cached failure, initial failure, updating, and empty. Accessibility measured 440 × 548 pt in every case.
 - Header spacing is 6 pt; numeric time zones GMT+12:45/GMT-09:30 fit with the cached-failure suffix. No separate progress/status row remains.
-- Published screenshot uses synthetic entries. The normal installed app is verified separately after integration; operational completion is recorded on [issue #120](https://github.com/WoojinAhn/CursorMeter/issues/120).
+- Published screenshot uses synthetic entries. The normal installed app is verified separately after integration; operational completion is recorded on [issue #120](https://github.com/WoojinAhn/GrokMeter/issues/120).
 - Additional native AX checks: GMT+12:45 cached failure survives the button reset; retry shows Updating without the old hint; successful recovery clears the hint and retains 30 rows.
 - Review corrections: hide initial failure advice while retrying; match the approved light warning color (#956124); assert text/button separation and failed-retry completion. Focused red 12/3 -> green 12/0; full suite remains 642/0. Final native initial-retry and light/dark failure captures pass.
 - Muse specification review and independent code-quality re-review pass. Opus findings 1–4 are addressed and re-reviewed independently; its targeted follow-up and the original Grok review remain in flight at this implementation checkpoint. Final model results are recorded in issue #120.

@@ -18,7 +18,7 @@ Branch: `feature/130-today-usage-design`.
 - Data worker: day/allocation types, cycle receipt/collector/store, corresponding tests.
 - Integration worker: scheduler, history change signal, split controller, `UsageViewModel` refresh wiring, corresponding tests. Run after the data interfaces are settled.
 - Coordinator: renderer/popover/application observation and midnight hook, documentation, sanitized screenshots, commits and PR.
-- Cursor Grok/Gemini/Opus reviewers: read-only instructions; no source mutations. Review the specification first, then data/scheduling and final UI/integration checkpoints.
+- Grok/Gemini/Opus reviewers: read-only instructions; no source mutations. Review the specification first, then data/scheduling and final UI/integration checkpoints.
 - Do not touch `.gitignore`, local `AGENTS.md`, older untracked mockups, user settings, or the installed app. Do not merge or release.
 
 ## Task 1: Freeze the specification
@@ -31,9 +31,9 @@ Branch: `feature/130-today-usage-design`.
 ## Task 2: Capture and validate the daily aggregate
 
 **Files:**
-- Create `Sources/CursorMeter/TodayUsage.swift`.
-- Modify `Sources/CursorMeter/CycleUsageModels.swift`, `CycleUsageCollector.swift`, `CycleUsageStore.swift`.
-- Create `Tests/CursorMeterTests/TodayUsageTests.swift`; extend `CycleUsageCollectorTests.swift` and `CycleUsageStoreTests.swift`.
+- Create `Sources/GrokMeter/TodayUsage.swift`.
+- Modify `Sources/GrokMeter/CycleUsageModels.swift`, `CycleUsageCollector.swift`, `CycleUsageStore.swift`.
+- Create `Tests/GrokMeterTests/TodayUsageTests.swift`; extend `CycleUsageCollectorTests.swift` and `CycleUsageStoreTests.swift`.
 
 - [x] Write failing tests for the half-open KST interval, exact midnight, in-day cycle boundaries, mixed included/free-credit/bot/paid events, and Decimal sub-cent sums. Use fixed server timestamps and an injected collector clock.
 - [x] Verify the tests fail for missing daily behavior before implementation:
@@ -62,13 +62,13 @@ struct TodayUsageDay: Codable, Equatable, Sendable {
 struct TodayUsageAggregate: Codable, Equatable, Sendable {
     let day: TodayUsageDay
     let evidenceAt: Date
-    var cursorCents: Decimal
+    var grokCents: Decimal
     var otherCents: Decimal
     let sourceIncludedTotalCents: Decimal
 }
 ```
 
-Capture `TodayUsageCollectionContext(admittedAt: now())` once at admission and pass its day to demand and the same context to `collect(snapshot:summary:todayContext:)`. The context has `day: TodayUsageDay` and `admittedAt: Date`. The collector's direct-call default captures its own entry day. Add costs only in the existing `.cursor` and `.other` included-classification branches, after cycle checks. Set source included-total evidence from the initial primary snapshot; retain its existing source percentage fields. Never derive daily amounts from the weekly totals.
+Capture `TodayUsageCollectionContext(admittedAt: now())` once at admission and pass its day to demand and the same context to `collect(snapshot:summary:todayContext:)`. The context has `day: TodayUsageDay` and `admittedAt: Date`. The collector's direct-call default captures its own entry day. Add costs only in the existing `.grok` and `.other` included-classification branches, after cycle checks. Set source included-total evidence from the initial primary snapshot; retain its existing source percentage fields. Never derive daily amounts from the weekly totals.
 
 - [x] Use `TodayUsageAllocation.percentagePoints(snapshot:amounts:primaryIsStale:currentSessionAndDemandEligible:now:) -> [UsagePoolID: Double]?`; nil means global unavailability. Derive percentage points only after all global receipt fences pass. For each eligible pool, use this numerical core:
 
@@ -91,8 +91,8 @@ The caller additionally checks complete/reconciled attribution, same scope/gener
 ## Task 3: Admit new-request demand and drain it safely
 
 **Files:**
-- Modify `Sources/CursorMeter/UsageEventCollection.swift`, `CycleCollectionSchedule.swift`, `SplitUsageController.swift`, `UsageViewModel.swift`.
-- Extend `Tests/CursorMeterTests/UsageEventCollectionTests.swift`, `CycleCollectionScheduleTests.swift`, `SplitUsageControllerTests.swift`, `SplitUsageIntegrationTests.swift`.
+- Modify `Sources/GrokMeter/UsageEventCollection.swift`, `CycleCollectionSchedule.swift`, `SplitUsageController.swift`, `UsageViewModel.swift`.
+- Extend `Tests/GrokMeterTests/UsageEventCollectionTests.swift`, `CycleCollectionScheduleTests.swift`, `SplitUsageControllerTests.swift`, `SplitUsageIntegrationTests.swift`.
 
 - [x] Write failing cases before source edits: unchanged summary plus changed events, same receipt coalescing, unavailable-revision fallback per primary refresh, newest pending demand, delayed draining, stale result suppression, 60-second start spacing, failure backoff/429 and hourly page limits, sleep/logout/scope cancellation.
 - [x] Run:
@@ -128,8 +128,8 @@ Move the current pre-history `requestAmounts` call to after history admission, o
 ## Task 4: Render B treatment in the popover
 
 **Files:**
-- Modify `Sources/CursorMeter/CircularProgressIcon.swift`, `MenuBarView.swift`, `CursorMeterApp.swift`.
-- Extend `Tests/CursorMeterTests/SplitCircularProgressIconTests.swift`, `SplitUsageUITests.swift`, `MenuBarViewLayoutTests.swift`.
+- Modify `Sources/GrokMeter/CircularProgressIcon.swift`, `MenuBarView.swift`, `GrokMeterApp.swift`.
+- Extend `Tests/GrokMeterTests/SplitCircularProgressIconTests.swift`, `SplitUsageUITests.swift`, `MenuBarViewLayoutTests.swift`.
 
 - [x] Write renderer checks for default/nil parity, zero, all, tiny, almost-all, swapped pools, independent unavailable pools, over-limit withholding, and total/track geometry preservation. Render all normal/warning/critical states in Aqua, Dark Aqua and increased-contrast appearances.
 - [x] Add an explicit default-empty pool-keyed overlay parameter to `makeSplitImage`; leave menu-bar/settings callers unchanged. Draw the existing fill first, clip subsequent drawing to exactly that fill, then paint today's ending arc/wedge in a 32% white blend of the same severity color. Draw a clipped 0.75pt separator only when both earlier and today span at least 0.5 percentage points. Never inflate tiny segments.

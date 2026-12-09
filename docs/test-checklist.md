@@ -12,7 +12,7 @@ Run through these scenarios after each feature change or before release.
 
 ## Usage Display
 
-- [ ] Usage count matches Cursor dashboard (cursor.com/dashboard?tab=usage)
+- [ ] Usage count matches Grok dashboard (cursor.com/dashboard?tab=usage)
 - [ ] Percentage calculation correct (requests / limit * 100)
 - [ ] Reset date text accurate ("Resets in N days" / "Resets tomorrow" / "Resets today")
 
@@ -86,4 +86,4 @@ Run through these scenarios after each feature change or before release.
 ## Security
 
 - [ ] No Keychain permission prompts during normal use
-- [ ] Console logs contain no emails, cookies, or tokens (check with `log stream --predicate 'subsystem == "com.cursormeter"'`)
+- [ ] Console logs contain no emails, cookies, or tokens (check with `log stream --predicate 'subsystem == "com.grokmeter"'`)

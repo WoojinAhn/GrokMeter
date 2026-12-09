@@ -29,14 +29,14 @@ Announcement ("공지") notifications were considered and excluded from scope �
 - **Decision logic** is a `nonisolated static` pure function for testability:
   `shouldNotifyUpdate(version:lastNotified:enabled:) -> Bool` (new version fires; same version, disabled toggle suppressed; nil lastNotified fires).
 - **Dev builds:** local builds always stamp 0.1.0, so every *new* release triggers exactly one notification on a dev build's next automatic check. Intended — dedup makes it one-shot, not noise.
-- **Content:** title `"CursorMeter update available"`, body `"v<version> is out — click to see what's new."` English, matching the session-expired notification and settings-window language. Identifier constant `NotificationManager.updateAvailableIdentifier = "update-available"` (fixed; re-fire replaces the banner).
+- **Content:** title `"GrokMeter update available"`, body `"v<version> is out — click to see what's new."` English, matching the session-expired notification and settings-window language. Identifier constant `NotificationManager.updateAvailableIdentifier = "update-available"` (fixed; re-fire replaces the banner).
 - **Click action:** notification `userInfo["releaseURL"]` carries the release `htmlURL` as `String`. Click opens it via the existing host-validated `ExternalURL` wrapper (invalid host → no-op, existing behavior).
 
 ### 2. Error notification
 
 - **Trigger:** reuse the existing `consecutiveFailureCount` in `UsageViewModel`. Fire exactly when the count **reaches `staleThreshold` (5)** — the same moment the UI marks data as stale — and not again at 6, 7, … A success resets the counter (existing behavior), which re-arms the notification for the next outage.
 - **Evaluation site:** at the two increment sites (forbidden path, generic catch path) — i.e. where the 4→5 transition is observable. The **unauthorized path is untouched**: it routes to the #76 session-expired notification before `stopAutoRefresh()` and never reaches this counter logic, so no double-fire.
-- **Content:** title `"Cursor connection trouble"`, body `"Usage refresh has failed 5 times in a row. Data may be stale."` Identifier constant `NotificationManager.refreshFailingIdentifier = "refresh-failing"` (fixed).
+- **Content:** title `"Grok connection trouble"`, body `"Usage refresh has failed 5 times in a row. Data may be stale."` Identifier constant `NotificationManager.refreshFailingIdentifier = "refresh-failing"` (fixed).
 - **Click action:** open the popover. (Note: with cached data present, the popover shows the stale marker driven by `isDataStale`, not `errorMessage` — that existing surface is sufficient.)
 
 ### 3. Notification click routing
@@ -83,7 +83,7 @@ Two new `NotificationManager` methods following the session-expired pattern (fix
 @ObservationIgnored internal var refreshFailingNotifier: (@MainActor () async -> Void)?
 ```
 
-Production wires them in `CursorMeterApp` immediately after creating the view model. If a seam is nil when eligibility fires (e.g. the startup check completes before wiring in an unforeseen ordering), the notification is skipped silently — never crash, never queue.
+Production wires them in `GrokMeterApp` immediately after creating the view model. If a seam is nil when eligibility fires (e.g. the startup check completes before wiring in an unforeseen ordering), the notification is skipped silently — never crash, never queue.
 
 (Rev 3, post-implementation review:) a third seam decouples the check itself from the network — the SPM test host's Bundle version falls back to "0.0.0", which would make every real release "available" and let the startup check mutate `lastNotifiedUpdateVersion` nondeterministically mid-suite:
 

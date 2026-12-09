@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the single-scroll `SettingsViewController` with an `NSTabViewController` (toolbar style, 3 tabs) whose tabs render sections as Cursor-IDE-style card rows.
+**Goal:** Replace the single-scroll `SettingsViewController` with an `NSTabViewController` (toolbar style, 3 tabs) whose tabs render sections as Grok-IDE-style card rows.
 
-**Architecture:** One `@MainActor` root tab controller eager-loads three child VCs (General / Notifications / Appearance). A shared layout-only factory (`SettingsCardFactory`) produces section headers, card chrome, and rows; each child VC owns its controls, `@objc` actions, and its own `updateUI()`. `CursorMeterApp` swaps the content VC type and drops the manual window title.
+**Architecture:** One `@MainActor` root tab controller eager-loads three child VCs (General / Notifications / Appearance). A shared layout-only factory (`SettingsCardFactory`) produces section headers, card chrome, and rows; each child VC owns its controls, `@objc` actions, and its own `updateUI()`. `GrokMeterApp` swaps the content VC type and drops the manual window title.
 
 **Tech Stack:** Swift 6 (strict concurrency), pure AppKit, zero external deps, macOS 14+.
 
@@ -24,22 +24,22 @@
 
 | File | Action | Responsibility |
 |------|--------|----------------|
-| `Sources/CursorMeter/SettingsCardFactory.swift` | Create | Layout-only card/row/header/root factories (no controls, no actions) |
-| `Sources/CursorMeter/SettingsGeneralTabViewController.swift` | Create | Refresh + Startup + Version sections; update-check UI logic |
-| `Sources/CursorMeter/SettingsNotificationsTabViewController.swift` | Create | Usage alerts, threshold slider card, app-status toggle |
-| `Sources/CursorMeter/SettingsAppearanceTabViewController.swift` | Create | Menu Bar text mode, Usage Jump, Weekly Chart (enterprise-gated) |
-| `Sources/CursorMeter/SettingsTabViewController.swift` | Create | Root `NSTabViewController`; tab items, eager load, `updateUI()` fan-out |
-| `Sources/CursorMeter/CursorMeterApp.swift` | Modify | `openSettings()` (~line 223) + `observeSettings()` cast (~line 321) |
-| `Sources/CursorMeter/SettingsViewController.swift` | Delete | Superseded (686 lines) |
+| `Sources/GrokMeter/SettingsCardFactory.swift` | Create | Layout-only card/row/header/root factories (no controls, no actions) |
+| `Sources/GrokMeter/SettingsGeneralTabViewController.swift` | Create | Refresh + Startup + Version sections; update-check UI logic |
+| `Sources/GrokMeter/SettingsNotificationsTabViewController.swift` | Create | Usage alerts, threshold slider card, app-status toggle |
+| `Sources/GrokMeter/SettingsAppearanceTabViewController.swift` | Create | Menu Bar text mode, Usage Jump, Weekly Chart (enterprise-gated) |
+| `Sources/GrokMeter/SettingsTabViewController.swift` | Create | Root `NSTabViewController`; tab items, eager load, `updateUI()` fan-out |
+| `Sources/GrokMeter/GrokMeterApp.swift` | Modify | `openSettings()` (~line 223) + `observeSettings()` cast (~line 321) |
+| `Sources/GrokMeter/SettingsViewController.swift` | Delete | Superseded (686 lines) |
 
-Files stay flat in `Sources/CursorMeter/` (project convention — no subdirectories).
+Files stay flat in `Sources/GrokMeter/` (project convention — no subdirectories).
 
 ---
 
 ### Task 1: SettingsCardFactory
 
 **Files:**
-- Create: `Sources/CursorMeter/SettingsCardFactory.swift`
+- Create: `Sources/GrokMeter/SettingsCardFactory.swift`
 
 **Interfaces:**
 - Consumes: nothing (AppKit only).
@@ -279,7 +279,7 @@ Expected: `Build complete!`
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Sources/CursorMeter/SettingsCardFactory.swift
+git add Sources/GrokMeter/SettingsCardFactory.swift
 git commit -m "[#99] feat: card-row layout factory for settings redesign"
 ```
 
@@ -288,7 +288,7 @@ git commit -m "[#99] feat: card-row layout factory for settings redesign"
 ### Task 2: SettingsGeneralTabViewController
 
 **Files:**
-- Create: `Sources/CursorMeter/SettingsGeneralTabViewController.swift`
+- Create: `Sources/GrokMeter/SettingsGeneralTabViewController.swift`
 
 **Interfaces:**
 - Consumes: `SettingsCardFactory` (Task 1 signatures), `UsageViewModel` setters `setRefreshInterval(_:)`, `setActivityRefreshEnabled(_:)`, `setBrowserLoginEnabled(_:)`, `checkForUpdate()`, properties `refreshInterval`, `activityRefreshEnabled`, `browserLoginEnabled`, `activeAuthSource`, `isCheckingUpdate`, `lastUpdateCheckResult`, `availableUpdate`; `RefreshInterval.allCases`, `ExternalURL.openGitHub(_:)`, `SMAppService.mainApp`.
@@ -363,7 +363,7 @@ final class SettingsGeneralTabViewController: NSViewController {
         // #54: which credential source authenticated the current session.
         authSourceLabel.stringValue = {
             switch viewModel.activeAuthSource {
-            case .cursorIDE:    return "Auth: Cursor IDE"
+            case .grokIDE:    return "Auth: IDE"
             case .browserLogin: return "Auth: Browser login"
             case nil:           return "Auth: —"
             }
@@ -389,8 +389,8 @@ final class SettingsGeneralTabViewController: NSViewController {
         return SettingsCardFactory.makeCard(units: [
             SettingsCardFactory.makeCardRow(title: "Interval", control: intervalPopUp),
             SettingsCardFactory.makeDividedUnit(SettingsCardFactory.makeCardRow(
-                title: "Refresh on Cursor activity",
-                caption: "Refreshes ~1 min after Cursor use; Interval is the fallback.",
+                title: "Refresh on IDE activity",
+                caption: "Refreshes ~1 min after IDE activity; Interval is the fallback.",
                 control: activityRefreshToggle
             )),
         ])
@@ -410,7 +410,7 @@ final class SettingsGeneralTabViewController: NSViewController {
             SettingsCardFactory.makeCardRow(title: "Launch at login", control: launchAtLoginToggle),
             SettingsCardFactory.makeDividedUnit(SettingsCardFactory.makeCardRow(
                 title: "Enable browser login",
-                caption: "Deprecated — Cursor IDE connection is the supported sign-in path.",
+                caption: "Deprecated — IDE connection is the supported sign-in path.",
                 control: browserLoginToggle
             )),
         ])
@@ -507,7 +507,7 @@ final class SettingsGeneralTabViewController: NSViewController {
     }
 
     @objc private func openGitHub() {
-        ExternalURL.openGitHub(URL(string: "https://github.com/WoojinAhn/CursorMeter")!)
+        ExternalURL.openGitHub(URL(string: "https://github.com/WoojinAhn/GrokMeter")!)
     }
 
     @objc private func checkNowTapped() {
@@ -580,7 +580,7 @@ Expected: `Build complete!` (old `SettingsViewController` still compiles alongsi
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Sources/CursorMeter/SettingsGeneralTabViewController.swift
+git add Sources/GrokMeter/SettingsGeneralTabViewController.swift
 git commit -m "[#99] feat: General tab (Refresh/Startup/Version) as card rows"
 ```
 
@@ -589,7 +589,7 @@ git commit -m "[#99] feat: General tab (Refresh/Startup/Version) as card rows"
 ### Task 3: SettingsNotificationsTabViewController
 
 **Files:**
-- Create: `Sources/CursorMeter/SettingsNotificationsTabViewController.swift`
+- Create: `Sources/GrokMeter/SettingsNotificationsTabViewController.swift`
 
 **Interfaces:**
 - Consumes: `SettingsCardFactory`, `ThresholdRangeSlider` (`onChange: ((Double, Double) -> Void)?`, `setValues(warning:critical:)`), `UsageViewModel` `notificationEnabled`, `appStatusNotificationEnabled`, `warningThreshold`, `criticalThreshold`, `setNotificationEnabled(_:)`, `setAppStatusNotificationEnabled(_:)`, `setWarningThreshold(_:)`, `setCriticalThreshold(_:)`.
@@ -716,7 +716,7 @@ Expected: `Build complete!`
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Sources/CursorMeter/SettingsNotificationsTabViewController.swift
+git add Sources/GrokMeter/SettingsNotificationsTabViewController.swift
 git commit -m "[#99] feat: Notifications tab with threshold card"
 ```
 
@@ -725,7 +725,7 @@ git commit -m "[#99] feat: Notifications tab with threshold card"
 ### Task 4: SettingsAppearanceTabViewController
 
 **Files:**
-- Create: `Sources/CursorMeter/SettingsAppearanceTabViewController.swift`
+- Create: `Sources/GrokMeter/SettingsAppearanceTabViewController.swift`
 
 **Interfaces:**
 - Consumes: `SettingsCardFactory`, `UsageViewModel` `menuBarDisplayMode`, `usageData?.isPercentOnly`, `jumpEffectEnabled`, `jumpIntensity`, `jumpGlyphStyle`, `isEnterpriseTeam`, `weeklyChartEnabled`, `weeklyChartStyle` + matching setters; `JumpIntensity`, `JumpGlyphStyle`, `WeeklyChartStyle` raw-value enums.
@@ -956,7 +956,7 @@ Expected: `Build complete!`
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Sources/CursorMeter/SettingsAppearanceTabViewController.swift
+git add Sources/GrokMeter/SettingsAppearanceTabViewController.swift
 git commit -m "[#99] feat: Appearance tab (menu bar, jump, weekly chart)"
 ```
 
@@ -965,11 +965,11 @@ git commit -m "[#99] feat: Appearance tab (menu bar, jump, weekly chart)"
 ### Task 5: SettingsTabViewController (root)
 
 **Files:**
-- Create: `Sources/CursorMeter/SettingsTabViewController.swift`
+- Create: `Sources/GrokMeter/SettingsTabViewController.swift`
 
 **Interfaces:**
 - Consumes: the three child VCs from Tasks 2–4 (`init(viewModel:)`, `updateUI()`).
-- Produces: `SettingsTabViewController(viewModel:)`, `func updateUI()` — the single public entry point `CursorMeterApp` calls (Task 6).
+- Produces: `SettingsTabViewController(viewModel:)`, `func updateUI()` — the single public entry point `GrokMeterApp` calls (Task 6).
 
 Behavior notes:
 - Eager-load children (`_ = vc.view`) so `updateUI()` fan-out and per-tab fitting sizes never hit an unloaded child (AppKit `NSViewController` has no `loadViewIfNeeded`; touching `.view` forces the load).
@@ -984,7 +984,7 @@ import AppKit
 
 /// Root of the settings window: toolbar-style tabs (#99). AppKit owns the
 /// window's toolbar and animates the frame to each tab's fitting size on
-/// selection; `CursorMeterApp` must not touch `window.toolbar` or set a
+/// selection; `GrokMeterApp` must not touch `window.toolbar` or set a
 /// manual window title.
 @MainActor
 final class SettingsTabViewController: NSTabViewController {
@@ -1048,17 +1048,17 @@ Expected: `Build complete!`
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Sources/CursorMeter/SettingsTabViewController.swift
+git add Sources/GrokMeter/SettingsTabViewController.swift
 git commit -m "[#99] feat: toolbar-tab root controller with updateUI fan-out"
 ```
 
 ---
 
-### Task 6: Integrate into CursorMeterApp, delete old controller
+### Task 6: Integrate into GrokMeterApp, delete old controller
 
 **Files:**
-- Modify: `Sources/CursorMeter/CursorMeterApp.swift` (`openSettings()` ~line 223, `observeSettings()` ~line 321)
-- Delete: `Sources/CursorMeter/SettingsViewController.swift`
+- Modify: `Sources/GrokMeter/GrokMeterApp.swift` (`openSettings()` ~line 223, `observeSettings()` ~line 321)
+- Delete: `Sources/GrokMeter/SettingsViewController.swift`
 
 **Interfaces:**
 - Consumes: `SettingsTabViewController(viewModel:)`, `.updateUI()` (Task 5).
@@ -1066,7 +1066,7 @@ git commit -m "[#99] feat: toolbar-tab root controller with updateUI fan-out"
 
 - [ ] **Step 1: Swap the content view controller in `openSettings()`**
 
-Current code (`CursorMeterApp.swift:223-226`):
+Current code (`GrokMeterApp.swift:223-226`):
 
 ```swift
 let settingsVC = SettingsViewController(viewModel: viewModel)
@@ -1087,7 +1087,7 @@ window.styleMask = [.titled, .closable, .miniaturizable]
 
 - [ ] **Step 2: Update the `observeSettings()` cast**
 
-Current code (`CursorMeterApp.swift:321`):
+Current code (`GrokMeterApp.swift:321`):
 
 ```swift
 (self.settingsWindow?.contentViewController as? SettingsViewController)?.updateUI()
@@ -1102,7 +1102,7 @@ Replace with:
 - [ ] **Step 3: Delete the old controller**
 
 ```bash
-git rm Sources/CursorMeter/SettingsViewController.swift
+git rm Sources/GrokMeter/SettingsViewController.swift
 ```
 
 - [ ] **Step 4: Full build + test**
@@ -1113,7 +1113,7 @@ Run: `swift test 2>&1 | tail -5` → Expected: all tests pass (`Test Suite 'All 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/CursorMeterApp.swift
+git add Sources/GrokMeter/GrokMeterApp.swift
 git commit -m "[#99] feat: settings window hosts tab controller; retire flat pane"
 ```
 
@@ -1126,11 +1126,11 @@ git commit -m "[#99] feat: settings window hosts tab controller; retire flat pan
 - [ ] **Step 1: Reinstall the app** (CLAUDE.md sequence)
 
 ```bash
-pkill -9 -x CursorMeter
-rm -rf /Applications/CursorMeter.app
+pkill -9 -x GrokMeter
+rm -rf /Applications/GrokMeter.app
 bash Scripts/package_app.sh
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 ```
 
 - [ ] **Step 2: AX pass — element paths only, no coordinates**

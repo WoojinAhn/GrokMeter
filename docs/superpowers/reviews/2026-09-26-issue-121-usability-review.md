@@ -165,9 +165,9 @@ unchanged widths and retains OS preferences and fixed numeric columns. Both focu
 
 ## Delivery verification
 
-- Final source: efdf60c. [ARM and Intel CI passed](https://github.com/WoojinAhn/CursorMeter/actions/runs/36244732358).
+- Final source: efdf60c. [ARM and Intel CI passed](https://github.com/WoojinAhn/GrokMeter/actions/runs/36244732358).
 - Local `swift test`: 872 tests, zero failures. Installer suite: 12 tests, OK.
-- Release package: `output/builds/121-usability-efdf60c/CursorMeter.app`, dev marker
+- Release package: `output/builds/121-usability-efdf60c/GrokMeter.app`, dev marker
   `efdf60c-dirty`; strict ad-hoc verification passed. The suffix includes preserved
   unrelated local files; tracked source matches the reviewed commit.
 - Final native capture inspected after the tile correction. Installed app untouched.

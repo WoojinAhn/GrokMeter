@@ -1,7 +1,7 @@
 # Issue #88 — IDE not-signed-in guidance design
 
 Approved 2026-07-18 (conversation). Fixes the silent round-trip of
-[Connect Cursor IDE] when the Cursor IDE has no session, and adds an
+[Connect IDE] when the IDE has no session, and adds an
 IDE sign-in inducement path.
 
 ## Goal
@@ -16,14 +16,14 @@ connect automatically.
 | Decision | Value |
 |----------|-------|
 | Detection | `UsageViewModel.ideCredentialAvailable: Bool?` — nil until first check; refreshed off-main via the existing `ideCredentialProvider` seam each time the login-required layout is (re)rendered. Ignores `ideAuthSuppressed` (presence only). |
-| Layout: credential available | Unchanged — [Connect Cursor IDE] (default, Enter) + [Log in with Browser]. |
-| Layout: unavailable, IDE installed | Hint "Cursor IDE is not signed in." + [Open Cursor IDE] + [Log in with Browser] promoted to default (Enter). |
-| Layout: unavailable, IDE absent | [Open Cursor IDE] hidden; hint "Log in with your browser to connect." IDE presence = `NSWorkspace.shared.urlForApplication(withBundleIdentifier:)` (fallback: by-name lookup) non-nil. |
-| Inducement | [Open Cursor IDE] launches the IDE; **the watch starts only after launch succeeds** (launch failure → no watch, layout already offers the browser path). Watch ticks every 3s for up to 60s. Per tick: `authState == .loggedIn` → stop; credential present and `!isRefreshing` → attempt `connectViaIDE()` (a collision with an in-flight refresh is retried on the next tick). Cancels on timeout, `.loggedIn`, `logout()`, or a second click (restart). **Not** cancelled on popover close — clicking the button activates the IDE, which necessarily closes the transient popover; cancelling there would kill the feature. The 60s cap bounds the cost (worst case ~20 SQLite reads). |
-| Reactive self-correction | No error banner. `refresh()` publishes availability as a side effect: when chain step 1 resolves (credential present/absent), it updates `ideCredentialAvailable` — so a failed [Connect Cursor IDE] click flips the layout to the guidance state immediately, not just on the next popover open. |
+| Layout: credential available | Unchanged — [Connect IDE] (default, Enter) + [Log in with Browser]. |
+| Layout: unavailable, IDE installed | Hint "IDE is not signed in." + [Open IDE] + [Log in with Browser] promoted to default (Enter). |
+| Layout: unavailable, IDE absent | [Open IDE] hidden; hint "Log in with your browser to connect." IDE presence = `NSWorkspace.shared.urlForApplication(withBundleIdentifier:)` (fallback: by-name lookup) non-nil. |
+| Inducement | [Open IDE] launches the IDE; **the watch starts only after launch succeeds** (launch failure → no watch, layout already offers the browser path). Watch ticks every 3s for up to 60s. Per tick: `authState == .loggedIn` → stop; credential present and `!isRefreshing` → attempt `connectViaIDE()` (a collision with an in-flight refresh is retried on the next tick). Cancels on timeout, `.loggedIn`, `logout()`, or a second click (restart). **Not** cancelled on popover close — clicking the button activates the IDE, which necessarily closes the transient popover; cancelling there would kill the feature. The 60s cap bounds the cost (worst case ~20 SQLite reads). |
+| Reactive self-correction | No error banner. `refresh()` publishes availability as a side effect: when chain step 1 resolves (credential present/absent), it updates `ideCredentialAvailable` — so a failed [Connect IDE] click flips the layout to the guidance state immediately, not just on the next popover open. |
 | Unknown state (nil) | Render as "available" (current layout) — never degrade the primary path on an unfinished check; the async check re-renders promptly. The residual race (click during the ~250ms first check) is covered by refresh()'s availability side effect above. |
 | Logout boundary | `logout()` cancels the watch, and a generation token guards the pending provider read: a result arriving after cancellation/restart must not call `connectViaIDE()` (which would clear `ideAuthSuppressed` against the user's intent). Availability *display* ignores suppression; the connect path never runs post-logout. |
-| Default button per state | available/nil → [Connect Cursor IDE] carries Enter; unavailable → [Log in with Browser] carries Enter. Deterministic per rebuild — the key equivalent never depends on transition history. |
+| Default button per state | available/nil → [Connect IDE] carries Enter; unavailable → [Log in with Browser] carries Enter. Deterministic per rebuild — the key equivalent never depends on transition history. |
 
 ## Components
 
@@ -34,7 +34,7 @@ connect automatically.
   - Watch task handle stored `@ObservationIgnored`. Poll interval/timeout as internal `@ObservationIgnored` vars (tests shorten them; no injectable clock needed).
 - `MenuBarView.applyLoginRequiredStatus()`
   - Branches on `viewModel.ideCredentialAvailable` per the table; kicks `refreshIDEAvailability()` each render (fire-and-forget).
-  - [Open Cursor IDE] action calls a single `viewModel.openIDEAndWatch()`: runs the launcher seam, and only its `true` completion starts `beginIDESignInWatch()` (launch failure → nothing starts; layout already offers the browser path).
+  - [Open IDE] action calls a single `viewModel.openIDEAndWatch()`: runs the launcher seam, and only its `true` completion starts `beginIDESignInWatch()` (launch failure → nothing starts; layout already offers the browser path).
 - IDE app launch/presence goes through seams (project convention, testable):
   - `ideAppPresenceCheck: () -> Bool` — production: `NSWorkspace.shared.urlForApplication(withBundleIdentifier:)` (verify the actual bundle id on-machine) with by-name fallback
   - `ideAppLauncher: (@escaping (Bool) -> Void) -> Void` — production: `NSWorkspace.openApplication` completion; watch starts only on `true`

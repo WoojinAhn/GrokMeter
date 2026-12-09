@@ -1,12 +1,12 @@
 # Issue #36 — Switch progress display to on-demand when quota exhausted
 
 **Status**: design approved, pre-implementation
-**Issue**: https://github.com/WoojinAhn/CursorMeter/issues/36
+**Issue**: https://github.com/WoojinAhn/GrokMeter/issues/36
 **Mockups**: `docs/mockup-issue-36.html`, `docs/mockup-issue-36-settings.html`
 
 ## Problem
 
-When a Cursor user's request quota is fully consumed (e.g. 757/500 = 151%), the menu bar icon and popover progress bar are stuck at red 100%. The on-demand spend (`$5.84 / $40.00`) is only shown as a passive secondary row. There is no visual progress signal for the dimension that now actually matters — incremental billing.
+When a Grok user's request quota is fully consumed (e.g. 757/500 = 151%), the menu bar icon and popover progress bar are stuck at red 100%. The on-demand spend (`$5.84 / $40.00`) is only shown as a passive secondary row. There is no visual progress signal for the dimension that now actually matters — incremental billing.
 
 ## Goal
 
@@ -79,7 +79,7 @@ This is a pre-existing gap surfaced by this work; ship it together.
 ## UI behavior (final)
 
 ### Menu bar
-- Render path unchanged (`CursorMeterApp.currentRingImage` already feeds from `percentUsed`, `menuBarUsedText`, `menuBarLimitText`).
+- Render path unchanged (`GrokMeterApp.currentRingImage` already feeds from `percentUsed`, `menuBarUsedText`, `menuBarLimitText`).
 - Those three properties branch on `isOnDemandActive`:
   - Active: `5.8 / 40` text (no `$` prefix to keep menu bar compact), ring fills against on-demand % (e.g. 14.6%).
   - Inactive: existing behavior.
@@ -168,7 +168,7 @@ Must also appear in:
 
 ## Test plan
 
-Located in `Tests/CursorMeterTests/`. Naming follows existing `UsageDisplayDataTests` conventions.
+Located in `Tests/GrokMeterTests/`. Naming follows existing `UsageDisplayDataTests` conventions.
 
 ### `UsageDisplayDataTests`
 | Case | Expectation |
@@ -206,7 +206,7 @@ Will decide concrete approach during implementation; principle is **no productio
 
 ## Build sequence (for the implementation plan)
 
-1. `UsageModels.swift` — add `onDemandEnabled` plumbing, `isOnDemandActive` stored prop, computed `wouldActivateOnDemand` / `secondaryUsage*` / refined `hasOnDemand`, branch existing computeds, `teamUsage.onDemand` fallback. Tests first per CursorMeter `swift test` discipline.
+1. `UsageModels.swift` — add `onDemandEnabled` plumbing, `isOnDemandActive` stored prop, computed `wouldActivateOnDemand` / `secondaryUsage*` / refined `hasOnDemand`, branch existing computeds, `teamUsage.onDemand` fallback. Tests first per GrokMeter `swift test` discipline.
 2. `UsageViewModel.swift` — latch state (`isOnDemandLatched`, reset paths), `previousOnDemandUsedCents`, mode-aware notification dispatch, `JumpEvent.Mode.onDemand` plumbing.
 3. `NotificationManager.swift` — mode parameter, body copy.
 4. Jump effect switch sites — `updateJumpState`, `absoluteThresholds`, `formatJumpDelta`.

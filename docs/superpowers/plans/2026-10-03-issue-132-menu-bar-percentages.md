@@ -5,7 +5,7 @@
 > Execute continuously under the owner's explicit issue → development → reviewed
 > PR → merge authorization. Do not ask for permission again at ordinary checkpoints.
 
-**Goal:** Implement [#132](https://github.com/WoojinAhn/CursorMeter/issues/132) using
+**Goal:** Implement [#132](https://github.com/WoojinAhn/GrokMeter/issues/132) using
 the reviewed layout A and independent default-off Settings control.
 
 **Architecture:** A pure optional readout derives the two ordered percentage
@@ -47,10 +47,10 @@ instantiates the real notification center. Never access the real Keychain or IDE
 ## Task 1: Readout and native compositor
 
 **Files:**
-- Create `Sources/CursorMeter/SplitMenuBarPresentation.swift`.
-- Create `Sources/CursorMeter/SplitMenuBarRenderer.swift`.
-- Create `Tests/CursorMeterTests/SplitMenuBarPresentationTests.swift`.
-- Create `Tests/CursorMeterTests/SplitMenuBarRendererTests.swift`.
+- Create `Sources/GrokMeter/SplitMenuBarPresentation.swift`.
+- Create `Sources/GrokMeter/SplitMenuBarRenderer.swift`.
+- Create `Tests/GrokMeterTests/SplitMenuBarPresentationTests.swift`.
+- Create `Tests/GrokMeterTests/SplitMenuBarRendererTests.swift`.
 
 - [x] Write focused failing tests for the visibility truth table, ordered pool
   strings, checking fallback, formatter boundaries, and independence from Dollars/
@@ -109,9 +109,9 @@ XCTAssertEqual(SplitMenuBarReadout.make(
 ## Task 2: Narrow jump ownership and deterministic orchestration tests
 
 **Files:**
-- Modify `Sources/CursorMeter/JumpEffectCoordinator.swift`.
-- Add orchestration cases to `Tests/CursorMeterTests/JumpEffectCoordinatorTests.swift`.
-- Modify the constructor wiring in `Sources/CursorMeter/CursorMeterApp.swift` only
+- Modify `Sources/GrokMeter/JumpEffectCoordinator.swift`.
+- Add orchestration cases to `Tests/GrokMeterTests/JumpEffectCoordinatorTests.swift`.
+- Modify the constructor wiring in `Sources/GrokMeter/GrokMeterApp.swift` only
   as needed to keep the build coherent before the later integration task.
 
 - [x] Introduce a small active-glyph value (emoji, glow, captured fallback size).
@@ -154,10 +154,10 @@ XCTAssertEqual(cancelCount, 0)
 ## Task 3: Preference, Settings, and live observation integration
 
 **Files:**
-- Modify `Sources/CursorMeter/UsageViewModel.swift` using targeted ranges only.
-- Modify `Sources/CursorMeter/SettingsAppearanceTabViewController.swift`.
-- Modify `Sources/CursorMeter/CursorMeterApp.swift`.
-- Add `Tests/CursorMeterTests/SplitMenuBarSettingsTests.swift` and relevant UI cases.
+- Modify `Sources/GrokMeter/UsageViewModel.swift` using targeted ranges only.
+- Modify `Sources/GrokMeter/SettingsAppearanceTabViewController.swift`.
+- Modify `Sources/GrokMeter/GrokMeterApp.swift`.
+- Add `Tests/GrokMeterTests/SplitMenuBarSettingsTests.swift` and relevant UI cases.
 
 - [x] Add the new key, default-false property, setter, and load value using existing
   persistence conventions:
@@ -224,7 +224,7 @@ splitMenuBarPercentagesEnabled = defaults.object(for: .splitMenuBarPercentagesEn
   superseding opt-in exception without changing unrelated prior designs.
 - [x] Run the safe broad Swift suite, `swift build -c release`, and installer tests.
   Capture exact command results and failures; do not claim native checks from HTML.
-- [x] **Checkpoint B:** the same three fresh Cursor models review the full integrated
+- [x] **Checkpoint B:** the same three fresh Grok models review the full integrated
   diff, test evidence, and any remaining native limitations. Astra independently
   adjudicates, implements valid findings, and seeks focused agreement as needed.
 - [x] Commit docs/screenshots and any review fixes as meaningful separate commits.
@@ -241,7 +241,7 @@ VoiceOver audio were not exercised. The Display capture uses synthetic data.
   spec link, test counts, native evidence, local Keychain-test exclusions versus CI,
   and scope limits. Keep local HTML/review logs out of the PR.
 - [x] Check the exact head CI on both `macos-15` and `macos-15-intel`.
-- [x] **Checkpoint C:** all three Cursor models review the complete PR diff versus
+- [x] **Checkpoint C:** all three Grok models review the complete PR diff versus
   fresh `origin/main`, not merely the latest commit. Astra also performs an
   independent frontier review and posts the adjudicated summary to the PR.
 - [x] Resolve every actionable finding against facts; use targeted tests and review

@@ -4,13 +4,13 @@
 
 **Goal:** Replace the weekly chart's y-axis from `agent_requests` count (old `/api/v2/analytics/team/usage` endpoint) to `requestsCosts` per-day sum (new `/api/dashboard/get-filtered-usage-events` endpoint) so heavy/Max-mode calls visually outweigh light ones.
 
-**Architecture:** Hard replacement of one Cursor API endpoint with another. Data flow stays similar: `UsageViewModel.refresh()` → `CursorAPIClient.fetchWeeklyUsage(...)` → `[DayUsage]` → `WeeklyUsageChartView`. The old WeeklyUsageResponse / WeeklyUsageRow types are replaced by FilteredUsageEventsResponse / UsageEvent. The `sevenDayRolling(today:calendar:)` entry point keeps the same name and return shape (`[DayUsage]`) so chart wiring stays untouched. The dashed daily-budget reference line is removed per the α decision.
+**Architecture:** Hard replacement of one Grok API endpoint with another. Data flow stays similar: `UsageViewModel.refresh()` → `GrokAPIClient.fetchWeeklyUsage(...)` → `[DayUsage]` → `WeeklyUsageChartView`. The old WeeklyUsageResponse / WeeklyUsageRow types are replaced by FilteredUsageEventsResponse / UsageEvent. The `sevenDayRolling(today:calendar:)` entry point keeps the same name and return shape (`[DayUsage]`) so chart wiring stays untouched. The dashed daily-budget reference line is removed per the α decision.
 
 **Tech Stack:** Swift 6, AppKit, Foundation, XCTest. macOS SDK only — no new external dependencies. Existing `MockURLProtocol` test infrastructure reused.
 
 **Spec:** `docs/superpowers/specs/2026-06-07-weekly-chart-requests-costs-design.md`
 
-**Issue:** To be filed in CursorMeter repo before Task 2 begins (per project Issue-First Workflow).
+**Issue:** To be filed in GrokMeter repo before Task 2 begins (per project Issue-First Workflow).
 
 ---
 
@@ -20,13 +20,13 @@ This change qualifies as a non-trivial behavior change ("CSS/layout/tone changes
 
 **Files:** none (GitHub only)
 
-- [ ] **Step 1: Create issue in CursorMeter repo**
+- [ ] **Step 1: Create issue in GrokMeter repo**
 
 ```bash
-gh issue create --repo WoojinAhn/CursorMeter --title "feat: weekly chart switches y-axis to requestsCosts (weighted billing unit)" --body "$(cat <<'EOF'
+gh issue create --repo WoojinAhn/GrokMeter --title "feat: weekly chart switches y-axis to requestsCosts (weighted billing unit)" --body "$(cat <<'EOF'
 ## Goal
 
-Replace the weekly bar chart's y-axis from raw API-call count (\`agent_requests\`) to Cursor's weighted billing unit (\`requestsCosts\` summed per day). Heavy Max-mode calls (e.g. 100+ requestsCosts per Opus call) visually outweigh light auto-completes (1 requestsCosts per call), making day-to-day relative comparison reflect actual usage intensity.
+Replace the weekly bar chart's y-axis from raw API-call count (\`agent_requests\`) to Grok's weighted billing unit (\`requestsCosts\` summed per day). Heavy Max-mode calls (e.g. 100+ requestsCosts per Opus call) visually outweigh light auto-completes (1 requestsCosts per call), making day-to-day relative comparison reflect actual usage intensity.
 
 ## Why
 
@@ -57,7 +57,7 @@ EOF
 )"
 ```
 
-Expected: prints new issue URL (e.g. `https://github.com/WoojinAhn/CursorMeter/issues/67`). Record this number — every subsequent commit message uses `[#NN]` prefix.
+Expected: prints new issue URL (e.g. `https://github.com/WoojinAhn/GrokMeter/issues/67`). Record this number — every subsequent commit message uses `[#NN]` prefix.
 
 - [ ] **Step 2: Note the issue number locally**
 
@@ -125,7 +125,7 @@ Response shape (truncated):
 Important shape notes:
 
 - **`timestamp` is a string of UTC epoch milliseconds.** Convert to `Date` via `TimeInterval(timestamp)! / 1000`.
-- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. Cursor's plan limit (e.g. 2000) is denominated in this same unit.
+- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. Grok's plan limit (e.g. 2000) is denominated in this same unit.
 - **Events are returned newest-first by timestamp** within a page. Pagination walks backwards in time; stop when the oldest event in the latest page is older than your window.
 - `chargedCents` is the dollar charge for the event. Ratio `chargedCents / requestsCosts` is usually 4 (= \$0.04/unit) but some models (gpt-5.5-medium, claude-opus-4-7-high) use 2, and errored / non-chargeable events use 0.
 ```
@@ -170,8 +170,8 @@ Expected: 1 file changed.
 Replace the old ClickHouse-shaped response and per-day row types with the new event-stream types. Keep `DayUsage` and the `sevenDayRolling(today:calendar:)` function name/signature so the chart wiring stays put.
 
 **Files:**
-- Modify: `Sources/CursorMeter/WeeklyUsageModels.swift`
-- Test: `Tests/CursorMeterTests/WeeklyUsageTests.swift` (will be rewritten in Task 6 — for now we expect it to break)
+- Modify: `Sources/GrokMeter/WeeklyUsageModels.swift`
+- Test: `Tests/GrokMeterTests/WeeklyUsageTests.swift` (will be rewritten in Task 6 — for now we expect it to break)
 
 - [ ] **Step 1: Read current `WeeklyUsageModels.swift`**
 
@@ -186,7 +186,7 @@ import Foundation
 
 // MARK: - API Response: /api/dashboard/get-filtered-usage-events
 
-/// Per-event usage stream from Cursor's dashboard backend. Used by the weekly
+/// Per-event usage stream from Grok's dashboard backend. Used by the weekly
 /// bar graph (enterprise team accounts). See `docs/API_REFERENCE.md` for the
 /// request shape and the Origin-header requirement.
 struct FilteredUsageEventsResponse: Codable, Sendable {
@@ -197,7 +197,7 @@ struct FilteredUsageEventsResponse: Codable, Sendable {
 struct UsageEvent: Codable, Sendable {
     /// UTC epoch milliseconds as a string (e.g. "1780402687672").
     let timestamp: String
-    /// Cursor's weighted billing unit — light auto-completes weigh 1, Max-mode
+    /// Grok's weighted billing unit — light auto-completes weigh 1, Max-mode
     /// Opus calls can weigh 100+. Same unit as the plan limit (`Requests: 519 / 2000`).
     /// Nullable on errored / non-chargeable events.
     let requestsCosts: Double?
@@ -219,7 +219,7 @@ struct UsageEvent: Codable, Sendable {
 // MARK: - API Response: /api/dashboard/teams (unchanged from previous version)
 
 /// Minimal shape — only the fields needed to pick a `teamId` for the
-/// dashboard endpoint. The real Cursor dashboard response carries more fields;
+/// dashboard endpoint. The real Grok dashboard response carries more fields;
 /// everything outside `id`/`name` is ignored.
 struct TeamsResponse: Codable, Sendable {
     let teams: [Team]
@@ -311,7 +311,7 @@ extension Array where Element == UsageEvent {
 - [ ] **Step 3: Run `swift build` to see callers break**
 
 Run: `swift build 2>&1 | head -40`
-Expected: build errors mentioning `WeeklyUsageResponse` and `WeeklyUsageRow` in `CursorAPIClient.swift`, `UsageViewModel.swift`, and tests. This is intentional — those callers are migrated in Tasks 3–5.
+Expected: build errors mentioning `WeeklyUsageResponse` and `WeeklyUsageRow` in `GrokAPIClient.swift`, `UsageViewModel.swift`, and tests. This is intentional — those callers are migrated in Tasks 3–5.
 
 - [ ] **Step 4: Do NOT commit yet**
 
@@ -319,16 +319,16 @@ The build is broken; commit after Tasks 3–5 land. Leave the working tree dirty
 
 ---
 
-## Task 3: Update `CursorAPIClient` to call the new endpoint
+## Task 3: Update `GrokAPIClient` to call the new endpoint
 
 Change `fetchWeeklyUsage(...)`'s signature, switch to `POST` with a JSON body, and add the `Origin` header. Extend `performRequest(...)` to accept an optional body + origin.
 
 **Files:**
-- Modify: `Sources/CursorMeter/CursorAPIClient.swift`
+- Modify: `Sources/GrokMeter/GrokAPIClient.swift`
 
 - [ ] **Step 1: Replace the endpoint constant**
 
-In `CursorAPIClient.swift`, replace:
+In `GrokAPIClient.swift`, replace:
 
 ```swift
 private static let weeklyUsageBase = "https://www.cursor.com/api/v2/analytics/team/usage"
@@ -412,7 +412,7 @@ private func performRequest(
 
     guard let httpResponse = response as? HTTPURLResponse else {
         throw APIError.networkError(
-            NSError(domain: "CursorMeter", code: -1,
+            NSError(domain: "GrokMeter", code: -1,
                     userInfo: [NSLocalizedDescriptionKey: "Invalid response"]))
     }
 
@@ -434,7 +434,7 @@ private func performRequest(
 - [ ] **Step 4: Run `swift build`**
 
 Run: `swift build 2>&1 | head -40`
-Expected: errors now isolated to `UsageViewModel.swift` (call site) and tests. `CursorAPIClient.swift` itself compiles.
+Expected: errors now isolated to `UsageViewModel.swift` (call site) and tests. `GrokAPIClient.swift` itself compiles.
 
 ---
 
@@ -443,22 +443,22 @@ Expected: errors now isolated to `UsageViewModel.swift` (call site) and tests. `
 Replace both `applyOptimisticWeekly` and `refreshWeeklyChart` to use the new endpoint + pagination loop. Both still produce `[DayUsage]` via the same `sevenDayRolling` call.
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift`
+- Modify: `Sources/GrokMeter/UsageViewModel.swift`
 
 - [ ] **Step 1: Add userId cache property**
 
 The new endpoint requires `userId` (numeric int), not just email. The existing `UserInfoResponse` exposes a numeric id field. Verify by grepping:
 
-Run: `grep -n "struct UserInfoResponse" -A 12 Sources/CursorMeter/UsageModels.swift`
+Run: `grep -n "struct UserInfoResponse" -A 12 Sources/GrokMeter/UsageModels.swift`
 Expected: see fields like `email`, `name`, and `sub` (string) — but **not** a numeric user id directly.
 
-Cursor's `/api/auth/me` returns `sub` (workos id like `user_01JZ...`), not the numeric `userId` (e.g. `232352588`) the dashboard endpoint expects. The numeric id appears in `get-team-spend` responses. **We need to source it elsewhere.**
+Grok's `/api/auth/me` returns `sub` (workos id like `user_01JZ...`), not the numeric `userId` (e.g. `232352588`) the dashboard endpoint expects. The numeric id appears in `get-team-spend` responses. **We need to source it elsewhere.**
 
 Probe: the `get-filtered-usage-events` endpoint also accepts the call without `userId` — it then returns the *team's* events. For per-user filtering we need the numeric id.
 
 For this plan, **fetch the numeric `userId` from `/api/dashboard/get-team-spend`** (already documented in `API_REFERENCE.md`). Add a new fetch and cache it like `cachedTeamId`.
 
-Read `Sources/CursorMeter/UsageViewModel.swift` and locate the `cachedTeamId: Int?` declaration. Add right below it:
+Read `Sources/GrokMeter/UsageViewModel.swift` and locate the `cachedTeamId: Int?` declaration. Add right below it:
 
 ```swift
     /// Numeric user id (e.g. 232352588) for the dashboard filtered-usage endpoint.
@@ -478,7 +478,7 @@ And `logout()` similarly — add `cachedUserId = nil` near the `cachedTeamId = n
 
 - [ ] **Step 2: Add `TeamSpendResponse` + `fetchTeamSpend` to discover `userId`**
 
-In `Sources/CursorMeter/WeeklyUsageModels.swift`, append below the `Team` struct:
+In `Sources/GrokMeter/WeeklyUsageModels.swift`, append below the `Team` struct:
 
 ```swift
 // MARK: - API Response: /api/dashboard/get-team-spend (used solely to discover numeric userId)
@@ -493,7 +493,7 @@ struct TeamMember: Codable, Sendable {
 }
 ```
 
-In `Sources/CursorMeter/CursorAPIClient.swift`, add this constant alongside the others:
+In `Sources/GrokMeter/GrokAPIClient.swift`, add this constant alongside the others:
 
 ```swift
 private static let teamSpendURL = URL(string: "https://www.cursor.com/api/dashboard/get-team-spend")!
@@ -560,7 +560,7 @@ Replace `makeOptimisticWeeklyTask`, `weeklyWindow`, `applyOptimisticWeekly`, and
     /// than the 7-day cutoff. Returns the flattened event list (caller folds
     /// via `sevenDayRolling`).
     nonisolated static func collectWeeklyEvents(
-        apiClient: CursorAPIClient,
+        apiClient: GrokAPIClient,
         cookieHeader: String,
         teamId: Int,
         userId: Int,
@@ -680,7 +680,7 @@ Replace `makeOptimisticWeeklyTask`, `weeklyWindow`, `applyOptimisticWeekly`, and
 - [ ] **Step 4: Run `swift build`**
 
 Run: `swift build 2>&1 | head -40`
-Expected: only test file errors remain (`Tests/CursorMeterTests/WeeklyUsageTests.swift` references the deleted `WeeklyUsageResponse`/`WeeklyUsageRow`). Main target builds clean.
+Expected: only test file errors remain (`Tests/GrokMeterTests/WeeklyUsageTests.swift` references the deleted `WeeklyUsageResponse`/`WeeklyUsageRow`). Main target builds clean.
 
 ---
 
@@ -689,7 +689,7 @@ Expected: only test file errors remain (`Tests/CursorMeterTests/WeeklyUsageTests
 Per the α decision the chart shows bars only — drop the `dailyBudget` parameter and the line-drawing call.
 
 **Files:**
-- Modify: `Sources/CursorMeter/WeeklyUsageChartView.swift`
+- Modify: `Sources/GrokMeter/WeeklyUsageChartView.swift`
 
 - [ ] **Step 1: Remove the `dailyBudget` property and update signature**
 
@@ -750,7 +750,7 @@ Remove the entire `drawBudgetLine(in:chart:yMax:)` function. It is no longer cal
 
 - [ ] **Step 4: Update the call site in `MenuBarView.swift`**
 
-In `Sources/CursorMeter/MenuBarView.swift`, replace the existing `weeklyChartView.update(...)` block (around line 467) with:
+In `Sources/GrokMeter/MenuBarView.swift`, replace the existing `weeklyChartView.update(...)` block (around line 467) with:
 
 ```swift
             weeklyChartView.update(
@@ -771,7 +771,7 @@ Expected: main target builds. Only test file errors remain.
 The test file currently references the deleted `WeeklyUsageResponse` / `WeeklyUsageRow`. Replace with fixtures and assertions for the new `[UsageEvent]` flow.
 
 **Files:**
-- Modify: `Tests/CursorMeterTests/WeeklyUsageTests.swift`
+- Modify: `Tests/GrokMeterTests/WeeklyUsageTests.swift`
 
 - [ ] **Step 1: Read the current test file**
 
@@ -779,11 +779,11 @@ Note the test helpers (`utcCalendar`, `date(_:)`, `makeDisplayData(...)`, `clear
 
 - [ ] **Step 2: Replace the file's contents**
 
-Overwrite `Tests/CursorMeterTests/WeeklyUsageTests.swift` with:
+Overwrite `Tests/GrokMeterTests/WeeklyUsageTests.swift` with:
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 final class WeeklyUsageTests: XCTestCase {
 
@@ -974,7 +974,7 @@ final class WeeklyUsageTests: XCTestCase {
     func testCollectWeeklyEventsStopsOnOldEvent() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let client = CursorAPIClient(configuration: config)
+        let client = GrokAPIClient(configuration: config)
         defer { MockURLProtocol.requestHandler = nil }
 
         var pagesRequested: [Int] = []
@@ -1014,7 +1014,7 @@ final class WeeklyUsageTests: XCTestCase {
     func testCollectWeeklyEventsHitsMaxPagesCap() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let client = CursorAPIClient(configuration: config)
+        let client = GrokAPIClient(configuration: config)
         defer { MockURLProtocol.requestHandler = nil }
 
         var pagesRequested: [Int] = []
@@ -1051,7 +1051,7 @@ final class WeeklyUsageTests: XCTestCase {
     func testCollectWeeklyEventsStopsOnEmptyPage() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let client = CursorAPIClient(configuration: config)
+        let client = GrokAPIClient(configuration: config)
         defer { MockURLProtocol.requestHandler = nil }
 
         var pagesRequested: [Int] = []
@@ -1081,12 +1081,12 @@ final class WeeklyUsageTests: XCTestCase {
         XCTAssertTrue(events.isEmpty)
     }
 
-    // MARK: - fetchWeeklyUsage (CursorAPIClient request shape)
+    // MARK: - fetchWeeklyUsage (GrokAPIClient request shape)
 
     func testFetchWeeklyUsageSendsOriginAndBody() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let client = CursorAPIClient(configuration: config)
+        let client = GrokAPIClient(configuration: config)
         defer { MockURLProtocol.requestHandler = nil }
 
         var captured: URLRequest?
@@ -1141,7 +1141,7 @@ final class WeeklyUsageTests: XCTestCase {
     func testFetchWeeklyUsage403ThrowsForbidden() async {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let client = CursorAPIClient(configuration: config)
+        let client = GrokAPIClient(configuration: config)
         defer { MockURLProtocol.requestHandler = nil }
 
         MockURLProtocol.requestHandler = { request in
@@ -1255,7 +1255,7 @@ Expected: all tests pass. If any fail, fix in place — every test in this file 
 - [ ] **Step 4: Commit the full code change set**
 
 ```bash
-git add Sources/CursorMeter/WeeklyUsageModels.swift Sources/CursorMeter/CursorAPIClient.swift Sources/CursorMeter/UsageViewModel.swift Sources/CursorMeter/WeeklyUsageChartView.swift Sources/CursorMeter/MenuBarView.swift Tests/CursorMeterTests/WeeklyUsageTests.swift
+git add Sources/GrokMeter/WeeklyUsageModels.swift Sources/GrokMeter/GrokAPIClient.swift Sources/GrokMeter/UsageViewModel.swift Sources/GrokMeter/WeeklyUsageChartView.swift Sources/GrokMeter/MenuBarView.swift Tests/GrokMeterTests/WeeklyUsageTests.swift
 git commit -m "$(cat <<'EOF'
 [#$ISSUE] feat: weekly chart y-axis becomes requestsCosts sum
 
@@ -1290,11 +1290,11 @@ The data swap is invisible until launched. Per project CLAUDE.md, AppKit changes
 - [ ] **Step 1: Kill any running instance and rebuild**
 
 ```bash
-pkill -9 -x CursorMeter || true
-rm -rf /Applications/CursorMeter.app
+pkill -9 -x GrokMeter || true
+rm -rf /Applications/GrokMeter.app
 bash Scripts/package_app.sh
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 ```
 
 Expected: app launches, menu bar icon appears.

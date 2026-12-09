@@ -21,8 +21,8 @@
 ### Task 1: Pure countdown function + boundary tests
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift` (next to `resetText`, ~line 320)
-- Test: `Tests/CursorMeterTests/UsageDisplayDataTests.swift` (new MARK section after the resetText tests, ~line 74)
+- Modify: `Sources/GrokMeter/UsageModels.swift` (next to `resetText`, ~line 320)
+- Test: `Tests/GrokMeterTests/UsageDisplayDataTests.swift` (new MARK section after the resetText tests, ~line 74)
 
 **Interfaces:**
 - Produces: `UsageDisplayData.resetCountdownText(until reset: Date, now: Date) -> String` (`nonisolated static`). Task 2 rewires `resetText` onto it.
@@ -75,7 +75,7 @@
 Run: `swift test --filter UsageDisplayDataTests 2>&1 | grep -m2 "error:"`
 Expected: compile error — `resetCountdownText` not a member.
 
-- [ ] **Step 3: Implement** — in `Sources/CursorMeter/UsageModels.swift`, directly above `var resetText`:
+- [ ] **Step 3: Implement** — in `Sources/GrokMeter/UsageModels.swift`, directly above `var resetText`:
 
 ```swift
     /// Render-time countdown label (#85). Pure so zone boundaries are
@@ -101,7 +101,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Tests/CursorMeterTests/UsageDisplayDataTests.swift
+git add Sources/GrokMeter/UsageModels.swift Tests/GrokMeterTests/UsageDisplayDataTests.swift
 git commit -m "[#85] feat: pure fine-grained reset countdown function
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -112,11 +112,11 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 2: Rewire `resetText`, delete `daysUntilReset`, migrate call sites
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift` (property ~153, `withOnDemandActive` ~168, `resetText` ~320, factory helper ~340, factory calls ~432/~459)
-- Modify: `Tests/CursorMeterTests/UsageDisplayDataTests.swift` (resetText tests 50–73, direct asserts 100/124, `makeData` 339/356, inline inits 410/745/766, `makeTokenData`-style init ~997, `makeCreditData` ~1005/1022)
-- Modify: `Tests/CursorMeterTests/UsageViewModelTests.swift:199,216`
-- Modify: `Tests/CursorMeterTests/UsageViewModelJumpTests.swift:257,274`
-- Modify: `Tests/CursorMeterTests/WeeklyUsageTests.swift:593`
+- Modify: `Sources/GrokMeter/UsageModels.swift` (property ~153, `withOnDemandActive` ~168, `resetText` ~320, factory helper ~340, factory calls ~432/~459)
+- Modify: `Tests/GrokMeterTests/UsageDisplayDataTests.swift` (resetText tests 50–73, direct asserts 100/124, `makeData` 339/356, inline inits 410/745/766, `makeTokenData`-style init ~997, `makeCreditData` ~1005/1022)
+- Modify: `Tests/GrokMeterTests/UsageViewModelTests.swift:199,216`
+- Modify: `Tests/GrokMeterTests/UsageViewModelJumpTests.swift:257,274`
+- Modify: `Tests/GrokMeterTests/WeeklyUsageTests.swift:593`
 
 **Interfaces:**
 - Consumes: Task 1's `resetCountdownText(until:now:)`.
@@ -142,7 +142,7 @@ Update the two direct assertions:
 - Line 100 `XCTAssertNil(data.daysUntilReset)` → `XCTAssertNil(data.resetText)`
 - Line 124 `XCTAssertNotNil(data.daysUntilReset)` → `XCTAssertNotNil(data.resetText)`
 
-- [ ] **Step 2: Remove `daysUntilReset` from source** — in `Sources/CursorMeter/UsageModels.swift`:
+- [ ] **Step 2: Remove `daysUntilReset` from source** — in `Sources/GrokMeter/UsageModels.swift`:
 
 1. Delete the stored property (line 153): `let daysUntilReset: Int?`
 2. In `withOnDemandActive` (~168), delete the `daysUntilReset: daysUntilReset` argument (and the trailing comma on the `resetDate: resetDate` line above it).
@@ -185,7 +185,7 @@ Expected: all tests pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Tests/CursorMeterTests
+git add Sources/GrokMeter/UsageModels.swift Tests/GrokMeterTests
 git commit -m "[#85] feat: render-time resetText from resetDate; drop frozen daysUntilReset
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -196,10 +196,10 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 3: Absolute-time tooltip + fresh-on-open popover
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift` (below `resetText`)
-- Modify: `Sources/CursorMeter/MenuBarView.swift:504` (reset block in `applyData`)
-- Modify: `Sources/CursorMeter/CursorMeterApp.swift:144` (`showPopover`)
-- Test: `Tests/CursorMeterTests/UsageDisplayDataTests.swift`
+- Modify: `Sources/GrokMeter/UsageModels.swift` (below `resetText`)
+- Modify: `Sources/GrokMeter/MenuBarView.swift:504` (reset block in `applyData`)
+- Modify: `Sources/GrokMeter/GrokMeterApp.swift:144` (`showPopover`)
+- Test: `Tests/GrokMeterTests/UsageDisplayDataTests.swift`
 
 **Interfaces:**
 - Produces: `var resetAbsoluteText: String?` on `UsageDisplayData`.
@@ -252,7 +252,7 @@ In `MenuBarView.swift` (reset block, line ~504):
         resetLabel.toolTip = data.resetAbsoluteText
 ```
 
-In `CursorMeterApp.swift` `showPopover()` (~144), before `popover.show`:
+In `GrokMeterApp.swift` `showPopover()` (~144), before `popover.show`:
 
 ```swift
     private func showPopover() {
@@ -274,7 +274,7 @@ Expected: build succeeds, all tests pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Sources/CursorMeter/MenuBarView.swift Sources/CursorMeter/CursorMeterApp.swift Tests/CursorMeterTests/UsageDisplayDataTests.swift
+git add Sources/GrokMeter/UsageModels.swift Sources/GrokMeter/MenuBarView.swift Sources/GrokMeter/GrokMeterApp.swift Tests/GrokMeterTests/UsageDisplayDataTests.swift
 git commit -m "[#85] feat: absolute-time tooltip + fresh countdown on popover open
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -300,11 +300,11 @@ git checkout main && git merge --no-ff feature/85-fine-grained-countdown -m "Mer
 - [ ] **Step 3: Reinstall the local app** (CLAUDE.md sequence)
 
 ```bash
-pkill -9 -x CursorMeter
-rm -rf /Applications/CursorMeter.app CursorMeter.app
+pkill -9 -x GrokMeter
+rm -rf /Applications/GrokMeter.app GrokMeter.app
 bash Scripts/package_app.sh
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 ```
 
 - [ ] **Step 4: Manual verify** — open the popover; with the real cycle end within 48h the label shows an hour count (e.g. "Resets in 31h"), otherwise "Resets in N days"; hovering the label shows "M/d HH:mm". Report what is actually displayed.

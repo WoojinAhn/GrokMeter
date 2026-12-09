@@ -5,7 +5,7 @@ workspace and project instructions.
 
 ## Overview
 
-macOS menu bar app for monitoring Cursor IDE usage. Swift 6, pure AppKit (no SwiftUI), zero external dependencies.
+macOS menu bar app for monitoring IDE usage. Swift 6, pure AppKit (no SwiftUI), zero external dependencies.
 
 ## Build & Test
 
@@ -30,10 +30,10 @@ Preserve a selected local development signing identity as described in
 [`docs/LOCAL_SIGNING.md`](docs/LOCAL_SIGNING.md). Back up the installed bundle,
 quit its verified process, and retain the backup until the replacement works.
 `Scripts/install.sh` installs the latest published release and migrates the old
-`CursorMeter.app` name; it does not install a local development candidate.
+`GrokMeter.app` name; it does not install a local development candidate.
 
 `Scripts/capture-settings.sh` reinstalls an already migrated GrokMeter app and
-captures Settings tabs via AX frames. It refuses a legacy CursorMeter installation;
+captures Settings tabs via AX frames. It refuses a legacy GrokMeter installation;
 complete that migration first. Review its app-replacement and settings effects.
 
 - Local builds stamp version 0.1.0 and a `CMDevBuildCommit` Info.plist marker (#109): the app shows "Dev build <hash>" in Settings and skips all update checks. Only `release.yml` (`BUILD_CHANNEL=release`) injects the tag version and omits the marker
@@ -41,7 +41,7 @@ complete that migration first. Review its app-replacement and settings effects.
 ## Log Inspection
 
 - `log` is a zsh builtin — use `/usr/bin/log` to invoke macOS unified logging
-- `Log.info` entries require `--info --debug` flags: `/usr/bin/log show --predicate 'subsystem == "com.cursormeter"' --info --debug --last 5m`
+- `Log.info` entries require `--info --debug` flags: `/usr/bin/log show --predicate 'subsystem == "com.grokmeter"' --info --debug --last 5m`
 - **Always add `AND process == "GrokMeter"` to the predicate** — `swift test` runs log under the same subsystem from the xctest host, and mixed output has caused misdiagnosis (phantom session-expiry events)
 - `APIError error N` in log lines maps to NSError codes by payload, NOT declaration order: httpError=0, networkError=1, unauthorized=2, forbidden=3 (#112 diagnosis)
 - Simulate session expiry: `security add-generic-password -U -s com.cursormeter.session -a cursor-cookie-header -w "WorkosCursorSessionToken=INVALID"` → relaunch
@@ -90,7 +90,7 @@ Popover/Settings live checks run through `osascript` System Events — **element
 
 | File | Role |
 |------|------|
-| `CursorMeterApp.swift` | App entry, NSApplicationDelegate + NSStatusItem + NSPopover |
+| `GrokMeterApp.swift` | App entry, NSApplicationDelegate + NSStatusItem + NSPopover |
 | `MenuBarView.swift` | Popover UI (NSViewController, 4-section layout) |
 | `SettingsTabViewController.swift` | Settings window root — NSTabViewController (.toolbar), 3 tabs, `updateUI()` fan-out (#99) |
 | `SettingsGeneralTabViewController.swift` | General tab: Refresh / Startup / Version+update-check |
@@ -98,13 +98,13 @@ Popover/Settings live checks run through `osascript` System Events — **element
 | `SettingsAppearanceTabViewController.swift` | Display tab: menu bar text, usage jump, weekly chart |
 | `SettingsCardFactory.swift` | Card-row layout factory + `CardBackgroundView`; hard-constraint padding (#101), children must report `preferredContentSize` in `viewWillAppear` |
 | `UsageViewModel.swift` | State management, auto-refresh, settings persistence |
-| `CursorAPIClient.swift` | API calls (actor, ephemeral URLSession) |
+| `GrokAPIClient.swift` | API calls (actor, ephemeral URLSession) |
 | `UsageModels.swift` | Codable models + display model |
 | `WeeklyUsageModels.swift` | Weekly usage codable + display models |
 | `WeeklyUsageChartView.swift` | Rolling 7-day bar chart in the popover |
 | `UpdateChecker.swift` | GitHub Releases update check (ephemeral session) |
 | `ThresholdRangeSlider.swift` | Dual-thumb warning/critical range slider (#81) |
-| `CursorAppAuthReader.swift` | Reads Cursor IDE credentials from state.vscdb (#54 IDE auth source) |
+| `GrokAppAuthReader.swift` | Reads IDE credentials from state.vscdb (#54 IDE auth source) |
 | `CircularProgressIcon.swift` | Menu bar progress ring icon + color thresholds |
 | `NotificationManager.swift` | Usage threshold notifications (UserNotifications) |
 | `LoginWindow.swift` | WKWebView login + two-tier domain whitelist + cookie capture validation |
@@ -112,9 +112,9 @@ Popover/Settings live checks run through `osascript` System Events — **element
 | `LogRedactor.swift` | Sensitive data redaction for logs |
 | `JumpEffectCoordinator.swift` | Observes `UsageViewModel.lastJump`, owns the active emoji and restore deadline, and requests current-state image composition; usage notifications remain in the refresh pipeline |
 | `ExternalURL.swift` | Host-validated wrapper around `NSWorkspace.open` for GitHub URLs derived from the Releases API |
-| `CursorActivityWatcher.swift` | Watches Cursor's conversation-search WAL (DispatchSource); debounced event-driven refresh trigger |
+| `GrokActivityWatcher.swift` | Watches Grok's conversation-search WAL (DispatchSource); debounced event-driven refresh trigger |
 
-## Cursor API
+## Grok API
 
 Two undocumented endpoints used (cookie-based auth, no official schema):
 
@@ -137,5 +137,5 @@ Two undocumented endpoints used (cookie-based auth, no official schema):
 - `URLSessionConfiguration.ephemeral` — no disk cache (also applies to `UpdateChecker`)
 - Keychain via standard macOS Keychain (Data Protection Keychain requires entitlements unavailable to ad-hoc signed apps)
 - WebView host whitelist enforced in both `decidePolicyFor navigationAction` and `decidePolicyFor navigationResponse`. Policy detail (two-tier exact + suffix list, ccTLD coverage, accepted residual risk) lives in `SECURITY.md`
-- `UsageViewModel` uses `@Observable` (not `@Published`); observers must use `withObservationTracking` + re-arm pattern, not Combine `sink`. New observable state read by UI must also be added to the tracking blocks in `CursorMeterApp` — otherwise UI silently never updates
+- `UsageViewModel` uses `@Observable` (not `@Published`); observers must use `withObservationTracking` + re-arm pattern, not Combine `sink`. New observable state read by UI must also be added to the tracking blocks in `GrokMeterApp` — otherwise UI silently never updates
 - Tests must never call `UNUserNotificationCenter.current()` (crashes in SPM test host) or touch the real Keychain — use `UsageViewModel` seams: `init(apiClient:)`+MockURLProtocol, `keychainDeleteHandler`, `sessionExpiredNotifier`, `testHook_setCookieHeader`

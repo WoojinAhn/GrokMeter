@@ -16,7 +16,7 @@ crash (#140); this gate adds process-level startup and refresh coverage (#142).
    `BUILD_CHANNEL=release`. It records the ZIP and executable hashes, source
    commit/ref, version, Swift/Xcode/SDK versions, compiler command/target,
    developer directory, runner image, and macOS build. The same ZIP then passes
-   fresh-install, CursorMeter migration, and failed-launch rollback tests in
+   fresh-install, legacy-app migration, and failed-launch rollback tests in
    temporary installation directories. HTTP uses local fixtures and launch uses
    the isolated smoke mode; these tests do not verify the user's Login Items or
    Keychain authorization experience.
@@ -42,7 +42,7 @@ The option is absent during normal use.
 
 The fixture environment intercepts HTTP requests, supplies synthetic credentials,
 and uses isolated preferences and usage storage. It does not read the real
-Keychain or Cursor database, deliver notifications, watch Cursor activity, or
+Keychain or IDE database, deliver notifications, watch IDE activity, or
 contact the update service. It never installs or replaces the user's app.
 
 The `startup` and `bonus` scenarios each require two completed refreshes and cost

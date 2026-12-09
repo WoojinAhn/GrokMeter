@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** When the stored Cursor session cookie expires, the app must detect it (regardless of which endpoint signals it and how), transition to `loginRequired`, and make the user notice: badge icon in the menu bar, expired-session popover state, and a one-shot system notification.
+**Goal:** When the stored external review session cookie expires, the app must detect it (regardless of which endpoint signals it and how), transition to `loginRequired`, and make the user notice: badge icon in the menu bar, expired-session popover state, and a one-shot system notification.
 
 **Architecture:** Detection layer first (API client treats 204/empty body as `unauthorized`; `refresh()` captures all three endpoint results and checks *every* one for 401 before any decode error can abort), then awareness layer (new `CircularProgressIcon.loginRequiredImage()`, `loginRequired` branch in the popover's `applyStatus()`, `NotificationManager.notifySessionExpired()` fired only on the `loggedIn → loginRequired` transition).
 
@@ -34,13 +34,13 @@ git checkout -b fix/76-session-expiry main
 
 ---
 
-### Task 1: CursorAPIClient — treat 2xx empty body as `unauthorized`
+### Task 1: GrokAPIClient — treat 2xx empty body as `unauthorized`
 
 `/api/auth/me` answers an invalid/expired cookie with **204 No Content** instead of 401 (verified via curl 2026-07-03; valid sessions always return 200 with a JSON body). Every endpoint in this client decodes JSON, so a 2xx with an empty body can never be a success — treat it as the session-expiry signal it is.
 
 **Files:**
-- Modify: `Sources/CursorMeter/CursorAPIClient.swift:162-166` (end of `performRequest`)
-- Test: `Tests/CursorMeterTests/CursorAPIClientTests.swift`
+- Modify: `Sources/GrokMeter/GrokAPIClient.swift:162-166` (end of `performRequest`)
+- Test: `Tests/GrokMeterTests/GrokAPIClientTests.swift`
 
 **Interfaces:**
 - Consumes: existing `APIError.unauthorized`, `performRequest` (private).
@@ -48,7 +48,7 @@ git checkout -b fix/76-session-expiry main
 
 - [ ] **Step 1: Write the failing tests**
 
-Add to `CursorAPIClientTests.swift` (follow the existing `setMockResponse` helper pattern in that file; if the helper only takes JSON strings, use `MockURLProtocol.requestHandler` directly as below):
+Add to `GrokAPIClientTests.swift` (follow the existing `setMockResponse` helper pattern in that file; if the helper only takes JSON strings, use `MockURLProtocol.requestHandler` directly as below):
 
 ```swift
 // MARK: - Session expiry (#76)
@@ -90,19 +90,19 @@ func testFetchUsageSummary200EmptyBodyThrowsUnauthorized() async {
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `swift test --filter CursorAPIClientTests 2>&1 | tail -20`
+Run: `swift test --filter GrokAPIClientTests 2>&1 | tail -20`
 Expected: both new tests FAIL (currently a 204/empty body falls through to `JSONDecoder` and throws `DecodingError`, which is caught by the generic `catch` branch in the test → "Expected APIError.unauthorized, got dataCorrupted…").
 
 - [ ] **Step 3: Implement**
 
-In `Sources/CursorMeter/CursorAPIClient.swift`, `performRequest`, after the existing `guard (200...299)` block and before `return data`:
+In `Sources/GrokMeter/GrokAPIClient.swift`, `performRequest`, after the existing `guard (200...299)` block and before `return data`:
 
 ```swift
         guard (200...299).contains(httpResponse.statusCode) else {
             throw APIError.httpError(statusCode: httpResponse.statusCode)
         }
 
-        // Cursor answers an invalid/expired session with 204 No Content on
+        // Grok answers an invalid/expired session with 204 No Content on
         // /api/auth/me instead of 401 (verified 2026-07-03). Every endpoint
         // here decodes JSON, so a 2xx with an empty body can never be a
         // success — treat it as the session-expiry signal it is (#76).
@@ -121,7 +121,7 @@ Expected: all tests PASS (existing decode tests unaffected — they all supply n
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/CursorAPIClient.swift Tests/CursorMeterTests/CursorAPIClientTests.swift
+git add Sources/GrokMeter/GrokAPIClient.swift Tests/GrokMeterTests/GrokAPIClientTests.swift
 git commit -m "[#76] fix: treat 2xx empty-body responses as session expiry"
 ```
 
@@ -132,8 +132,8 @@ git commit -m "[#76] fix: treat 2xx empty-body responses as session expiry"
 The decision "does any endpoint's failure mean the session is gone?" must be a pure function so the priority rule is unit-testable without networking.
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (add static helper near the other `nonisolated static` helpers, e.g. next to `fallbackErrorMessage`)
-- Test: `Tests/CursorMeterTests/UsageViewModelTests.swift`
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (add static helper near the other `nonisolated static` helpers, e.g. next to `fallbackErrorMessage`)
+- Test: `Tests/GrokMeterTests/UsageViewModelTests.swift`
 
 **Interfaces:**
 - Produces: `nonisolated static func hasUnauthorized(_ errors: [Error?]) -> Bool` on `UsageViewModel`. Task 3 calls it with the three captured refresh failures.
@@ -192,7 +192,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/UsageViewModelTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/UsageViewModelTests.swift
 git commit -m "[#76] feat: add pure unauthorized-priority helper"
 ```
 
@@ -203,14 +203,14 @@ git commit -m "[#76] feat: add pure unauthorized-priority helper"
 Core fix. Capture all three endpoint calls as `Result`s **while keeping structured concurrency** (`async let` + an async capture helper — unstructured `Task {}` handles would detach the calls from `refresh()`'s cancellation lifecycle; Codex review 2026-07-04), check every one for 401 *first*, and fire a one-shot system notification on the `loggedIn → loginRequired` transition. Adds three injection seams so this is integration-testable without touching the real Keychain or `UNUserNotificationCenter` (which crashes in the SPM test host).
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (init at ~line 190, `apiClient` property at ~line 151, `refresh()` lines 258-280 and the `catch APIError.unauthorized` block at ~line 387, testHook section at ~line 871)
-- Modify: `Sources/CursorMeter/NotificationManager.swift` (new `notifySessionExpired`, identifier param on `sendNotification`)
-- Test: `Tests/CursorMeterTests/SessionExpiryTests.swift` (new file)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (init at ~line 190, `apiClient` property at ~line 151, `refresh()` lines 258-280 and the `catch APIError.unauthorized` block at ~line 387, testHook section at ~line 871)
+- Modify: `Sources/GrokMeter/NotificationManager.swift` (new `notifySessionExpired`, identifier param on `sendNotification`)
+- Test: `Tests/GrokMeterTests/SessionExpiryTests.swift` (new file)
 
 **Interfaces:**
 - Consumes: `APIError.unauthorized` behavior from Task 1, `UsageViewModel.hasUnauthorized` from Task 2.
 - Produces:
-  - `UsageViewModel.init(apiClient: CursorAPIClient = CursorAPIClient())`
+  - `UsageViewModel.init(apiClient: GrokAPIClient = GrokAPIClient())`
   - `@ObservationIgnored internal var keychainDeleteHandler: () throws -> Void` (default: `KeychainStore.deleteCookieHeader`)
   - `@ObservationIgnored internal var sessionExpiredNotifier: (@MainActor () async -> Void)?` (default nil → real `NotificationManager` path)
   - `internal func testHook_setCookieHeader(_ header: String)`
@@ -219,11 +219,11 @@ Core fix. Capture all three endpoint calls as `Result`s **while keeping structur
 
 - [ ] **Step 1: Write the failing integration tests**
 
-Create `Tests/CursorMeterTests/SessionExpiryTests.swift`:
+Create `Tests/GrokMeterTests/SessionExpiryTests.swift`:
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 /// Integration tests for the #76 regression: an expired session must reach
 /// the logout path no matter which endpoint signals it or how the others fail.
@@ -248,7 +248,7 @@ final class SessionExpiryTests: XCTestCase {
     private func makeViewModel(spy: NotifySpy) -> UsageViewModel {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let vm = UsageViewModel(apiClient: CursorAPIClient(configuration: config))
+        let vm = UsageViewModel(apiClient: GrokAPIClient(configuration: config))
         vm.keychainDeleteHandler = {}          // never touch the real Keychain
         vm.sessionExpiredNotifier = { spy.count += 1 }  // UNUserNotificationCenter crashes in SPM tests
         vm.testHook_setCookieHeader("WorkosCursorSessionToken=test")
@@ -364,7 +364,7 @@ Expected: COMPILE ERROR — `init(apiClient:)`, `keychainDeleteHandler`, `sessio
 
 - [ ] **Step 3: Add the NotificationManager method**
 
-In `Sources/CursorMeter/NotificationManager.swift`:
+In `Sources/GrokMeter/NotificationManager.swift`:
 
 3a. Change the private `sendNotification` signature to accept an identifier (existing callers unaffected — default keeps current behavior):
 
@@ -394,8 +394,8 @@ and use it in the request:
     /// Fixed identifier (not UUID-suffixed) so a re-fire replaces any previous
     /// banner instead of stacking duplicates in Notification Center.
     nonisolated static let sessionExpiredIdentifier = "session-expired"
-    nonisolated static let sessionExpiredTitle = "Cursor session expired"
-    nonisolated static let sessionExpiredBody = "Log in again to keep monitoring your Cursor usage."
+    nonisolated static let sessionExpiredTitle = "Session expired"
+    nonisolated static let sessionExpiredBody = "Log in again to keep monitoring your Grok usage."
 
     func notifySessionExpired() async {
         await sendNotification(
@@ -408,18 +408,18 @@ and use it in the request:
 
 - [ ] **Step 4: Add the UsageViewModel seams**
 
-In `Sources/CursorMeter/UsageViewModel.swift`:
+In `Sources/GrokMeter/UsageViewModel.swift`:
 
 4a. Replace the `apiClient` property (~line 151):
 
 ```swift
-    private let apiClient: CursorAPIClient
+    private let apiClient: GrokAPIClient
 ```
 
 4b. Replace `init()` (~line 190):
 
 ```swift
-    init(apiClient: CursorAPIClient = CursorAPIClient()) {
+    init(apiClient: GrokAPIClient = GrokAPIClient()) {
         self.apiClient = apiClient
         loadSettings()
         Task { lastUpdateCheckResult = await UpdateChecker.shared.check() }
@@ -548,12 +548,12 @@ private extension Result {
 Run: `swift test 2>&1 | tail -5`
 Expected: all tests PASS, including the four new `SessionExpiryTests`.
 
-If CI-strictness Sendable warnings appear around the `capture { … }` closures, note that `CursorAPIClient` is an actor (Sendable) and `cookieHeader` is a `String` — both safe to capture; the local `let apiClient = self.apiClient` exists precisely so the `@Sendable` closure never captures the non-Sendable `self`.
+If CI-strictness Sendable warnings appear around the `capture { … }` closures, note that `GrokAPIClient` is an actor (Sendable) and `cookieHeader` is a `String` — both safe to capture; the local `let apiClient = self.apiClient` exists precisely so the `@Sendable` closure never captures the non-Sendable `self`.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Sources/CursorMeter/NotificationManager.swift Tests/CursorMeterTests/SessionExpiryTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Sources/GrokMeter/NotificationManager.swift Tests/GrokMeterTests/SessionExpiryTests.swift
 git commit -m "[#76] fix: no endpoint decode failure can mask another's 401; notify on session expiry"
 ```
 
@@ -561,12 +561,12 @@ git commit -m "[#76] fix: no endpoint decode failure can mask another's 401; not
 
 ### Task 4: Menu bar badge icon + wiring
 
-Mockup candidate C (agreed): the existing "Cursor/Meter" idle logo with a small `warnColor` "!" badge at the top-right, so expired-session and fresh-launch idle stop looking identical. Mockup: `docs/mockup-issue-76-login-icon.html`.
+Mockup candidate C (agreed): the existing "Grok/Meter" idle logo with a small `warnColor` "!" badge at the top-right, so expired-session and fresh-launch idle stop looking identical. Mockup: `docs/mockup-issue-76-login-icon.html`.
 
 **Files:**
-- Modify: `Sources/CursorMeter/CircularProgressIcon.swift` (new method after `idleImage()`, ~line 190)
-- Modify: `Sources/CursorMeter/CursorMeterApp.swift:82-84` (`currentRingImage`) and `:234-245` (`observeStatusItem`)
-- Test: `Tests/CursorMeterTests/CircularProgressIconTests.swift`
+- Modify: `Sources/GrokMeter/CircularProgressIcon.swift` (new method after `idleImage()`, ~line 190)
+- Modify: `Sources/GrokMeter/GrokMeterApp.swift:82-84` (`currentRingImage`) and `:234-245` (`observeStatusItem`)
+- Test: `Tests/GrokMeterTests/CircularProgressIconTests.swift`
 
 **Interfaces:**
 - Produces: `CircularProgressIcon.loginRequiredImage() -> NSImage`. Task 5's manual verification relies on the menu bar wiring here.
@@ -642,7 +642,7 @@ In `CircularProgressIcon.swift`, after `idleImage()`:
 
 - [ ] **Step 4: Wire the menu bar**
 
-In `CursorMeterApp.swift`:
+In `GrokMeterApp.swift`:
 
 4a. `currentRingImage()` (~line 82) — branch the no-data fallback:
 
@@ -672,7 +672,7 @@ Expected: all tests PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/CursorMeter/CircularProgressIcon.swift Sources/CursorMeter/CursorMeterApp.swift Tests/CursorMeterTests/CircularProgressIconTests.swift
+git add Sources/GrokMeter/CircularProgressIcon.swift Sources/GrokMeter/GrokMeterApp.swift Tests/GrokMeterTests/CircularProgressIconTests.swift
 git commit -m "[#76] feat: warning-badged menu bar icon for expired sessions"
 ```
 
@@ -683,7 +683,7 @@ git commit -m "[#76] feat: warning-badged menu bar icon for expired sessions"
 Replace the bare "Not logged in" label with an explanation + prominent Log In button when `authState == .loginRequired`. Click behavior on the status item stays conventional (opens the popover). Pure AppKit — no unit test possible; verified manually in Task 6.
 
 **Files:**
-- Modify: `Sources/CursorMeter/MenuBarView.swift` (`applyStatus()` at ~line 501, new helper + action below it)
+- Modify: `Sources/GrokMeter/MenuBarView.swift` (`applyStatus()` at ~line 501, new helper + action below it)
 
 **Interfaces:**
 - Consumes: `viewModel.authState`, existing `onLogin` closure (already a stored property, line 10).
@@ -716,7 +716,7 @@ Below `applyStatus()`:
         let title = NSTextField(labelWithString: "⚠️ Session expired")
         title.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
-        let body = NSTextField(wrappingLabelWithString: "Log in again to see your Cursor usage.")
+        let body = NSTextField(wrappingLabelWithString: "Log in again to see your Grok usage.")
         body.font      = NSFont.systemFont(ofSize: 11)
         body.textColor = NSColor.secondaryLabelColor
         body.alignment = .center
@@ -749,7 +749,7 @@ Expected: builds clean, all tests PASS (no behavior change outside the new branc
 - [ ] **Step 4: Commit**
 
 ```bash
-git add Sources/CursorMeter/MenuBarView.swift
+git add Sources/GrokMeter/MenuBarView.swift
 git commit -m "[#76] feat: expired-session popover state with prominent login action"
 ```
 
@@ -762,11 +762,11 @@ The awareness layer (notification banner, badge icon, popover) can only be verif
 - [ ] **Step 1: Reinstall the app** (sequence from CLAUDE.md — a running binary can't be overwritten)
 
 ```bash
-pkill -9 -x CursorMeter
-rm -rf /Applications/CursorMeter.app
+pkill -9 -x GrokMeter
+rm -rf /Applications/GrokMeter.app
 bash Scripts/package_app.sh
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 ```
 
 - [ ] **Step 2: Log in and confirm normal operation** (pie icon shows in the menu bar).
@@ -775,18 +775,18 @@ open /Applications/CursorMeter.app
 
 ```bash
 security add-generic-password -U -s com.cursormeter.session -a cursor-cookie-header -w "WorkosCursorSessionToken=INVALID"
-pkill -9 -x CursorMeter
-open /Applications/CursorMeter.app
+pkill -9 -x GrokMeter
+open /Applications/GrokMeter.app
 ```
 
 - [ ] **Step 4: Verify all three signals within one refresh cycle:**
-  1. System notification "Cursor session expired" appears exactly once.
-  2. Menu bar icon shows the badged Cursor/Meter logo (not the plain idle logo).
+  1. System notification "Session expired" appears exactly once.
+  2. Menu bar icon shows the badged Grok/Meter logo (not the plain idle logo).
   3. Clicking the icon opens the popover showing "⚠️ Session expired" + Log In button; the button opens the login window.
   4. Log in again → pie icon returns, data refreshes. Confirm in the unified log that auto-refresh stopped while expired:
 
 ```bash
-/usr/bin/log show --predicate 'subsystem == "com.cursormeter"' --info --debug --last 10m | grep -i "session\|refresh"
+/usr/bin/log show --predicate 'subsystem == "com.grokmeter"' --info --debug --last 10m | grep -i "session\|refresh"
 ```
 
 - [ ] **Step 5: Merge and push** (solo workflow — direct merge, no PR):

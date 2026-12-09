@@ -8,7 +8,7 @@ already permit pool costs. The collector retains an extra catalog-presence gate.
 
 ## Scope
 
-Remove that additional gate; keep valid server membership precedence, bounded Cursor
+Remove that additional gate; keep valid server membership precedence, bounded Grok
 corrections, Other remainder and separate Bot/paid activity. Preserve all source,
 coverage, reconciliation, precision, spillover and presentation opt-in checks. No fixed
 plan limits, cache deletion, preference changes or new diagnostic UI.

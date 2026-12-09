@@ -1,4 +1,4 @@
-# Credential Chain: Cursor IDE Token (Primary) + WebView Capture (Fallback) — Design
+# Credential Chain: IDE Token (Primary) + WebView Capture (Fallback) — Design
 
 **Date:** 2026-07-16 (rev 2, 2026-07-17, after Codex review)
 **Issue:** #54
@@ -7,7 +7,7 @@
 ## Problem
 
 The app captures `WorkosCursorSessionToken` once via WKWebView login and replays
-it statically. Cursor's WorkOS-backed server invalidates sessions early
+it statically. Grok's WorkOS-backed server invalidates sessions early
 regardless of the JWT's nominal `exp` (measured lifetime ~4h20m on 2026-07-14;
 staff-confirmed "12h per session" dashboard policy), and API responses carry no
 `Set-Cookie` rotation to honor. Static replay is architecturally doomed — users
@@ -16,17 +16,17 @@ re-login several times a day.
 ## Chosen Approach
 
 Stop *storing* credentials as the primary strategy; **re-source them on every
-refresh from the Cursor IDE's own local state**, which the IDE keeps fresh:
+refresh from the IDE's own local state**, which the IDE keeps fresh:
 
 `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`
 (SQLite) → key `cursorAuth/accessToken` (a JWT) → synthesize
 `WorkosCursorSessionToken=<userID>%3A%3A<jwt>`.
 
-This is CodexBar's production-proven pattern (its `CursorAppAuthStore`),
+This is CodexBar's production-proven pattern (its `GrokAppAuthStore`),
 implementable with `import SQLite3` — a macOS SDK system library, so the
 zero-external-dependency rule holds. The existing WebView capture remains as
-fallback for Macs without a signed-in Cursor IDE and as automatic degradation
-if Cursor changes the DB schema.
+fallback for Macs without a signed-in IDE and as automatic degradation
+if Grok changes the DB schema.
 
 Rejected alternatives:
 - **Remove WebView entirely** — loses the no-IDE use case and the schema-drift
@@ -43,7 +43,7 @@ contains the expected `|`-delimited user id.
 
 ## Design
 
-### 1. New unit: `CursorAppAuthReader.swift`
+### 1. New unit: `GrokAppAuthReader.swift`
 
 ```swift
 struct IDECredential: Sendable, Equatable {
@@ -51,7 +51,7 @@ struct IDECredential: Sendable, Equatable {
     let expiresAt: Date
 }
 
-struct CursorAppAuthReader: Sendable {
+struct GrokAppAuthReader: Sendable {
     let dbPath: String         // injectable; default = real state.vscdb path
     func read(now: Date = Date()) -> IDECredential?
 }
@@ -112,7 +112,7 @@ attempt starts a fresh batch.
 Seam (rev 2 — strengthened): `@ObservationIgnored internal var
 ideCredentialProvider: (@Sendable () -> IDECredential?)? = nil`. The default
 is **nil**; production wires the real reader in
-`CursorMeterApp.applicationDidFinishLaunching` (before
+`GrokMeterApp.applicationDidFinishLaunching` (before
 `checkExistingSession()`), exactly like the #83 notifier seams. Every bare
 `UsageViewModel()` in the test host therefore has NO IDE source — no test can
 accidentally read the developer's real `state.vscdb`, with zero per-suite
@@ -126,7 +126,7 @@ refresh. Redefined:
 - **Log Out** = existing behavior (clear captured cookie + keychain + state)
   **plus** persist `ideAuthSuppressed = true` (new UserDefaults key). While
   suppressed, chain step 1 is skipped → the app is genuinely logged out.
-- Logged-out popover buttons: primary `"Connect Cursor IDE"` (sets
+- Logged-out popover buttons: primary `"Connect IDE"` (sets
   `ideAuthSuppressed = false`, triggers a refresh; if the IDE has no token the
   status line explains the fallback), secondary `"Log in with Browser"`
   (existing WebView flow; a successful browser login also clears the
@@ -148,15 +148,15 @@ the new data, so no cross-account deltas or stale team caches leak.
 
 - **Popover logged-out status text** (statusStack), copy locked (English,
   matching existing UI language):
-  - Status line: `"Sign in to the Cursor IDE to connect automatically."`
+  - Status line: `"Sign in to the IDE to connect automatically."`
   - Existing login button relabeled: `"Log in with Browser"` (secondary path).
 - **Settings window**: one informational line in the existing About/Updates
-  area: `Auth: Cursor IDE` / `Auth: Browser login` / `Auth: —` (logged out).
+  area: `Auth: IDE` / `Auth: Browser login` / `Auth: —` (logged out).
   Driven by a new observable `var activeAuthSource: AuthSource?`
-  (`enum AuthSource { case cursorIDE, browserLogin }`) set during refresh.
+  (`enum AuthSource { case grokIDE, browserLogin }`) set during refresh.
   Rev 2: no settings observation path exists today (settings `updateUI()` is
   pull-based) — add a dedicated `withObservationTracking` block in
-  `CursorMeterApp` tracking `viewModel.activeAuthSource` (and re-arming, per
+  `GrokMeterApp` tracking `viewModel.activeAuthSource` (and re-arming, per
   the standard pattern) whose onChange calls
   `(settingsWindow?.contentViewController as? SettingsViewController)?.updateUI()`.
   `SettingsViewController.updateUI()` reads the property directly (nil-safe
@@ -188,11 +188,11 @@ now: no real `state.vscdb`):
    boundary cases.
 3. **Chain integration** (MockURLProtocol + injected `ideCredentialProvider`):
    - Logout while IDE source active → stays logged out across a subsequent
-     refresh (suppression flag honored); "Connect Cursor IDE" path re-enables.
+     refresh (suppression flag honored); "Connect IDE" path re-enables.
    - Account switch (auth/me email changes between refreshes) → per-account
      state reset (weekly cache cleared, jump baseline nil, notification dedup
      reset) before the new account's data lands.
-   - IDE credential present + API 200 → data refreshed, `activeAuthSource == .cursorIDE`, no keychain read needed.
+   - IDE credential present + API 200 → data refreshed, `activeAuthSource == .grokIDE`, no keychain read needed.
    - IDE 401 + captured cookie 200 → fallback works within one refresh, `activeAuthSource == .browserLogin`, captured cookie NOT deleted, no expiry notification.
    - IDE 401 + captured 401 → single #76 expiry flow (keychain delete, one notification, one #84 record).
    - IDE nil + captured present → current behavior unchanged (regression guard for SessionExpiryTests/StaleDataTests).
@@ -214,7 +214,7 @@ now: no real `state.vscdb`):
 
 - Issue #54 retitled to match this scope.
 - Rev 2: the reader seam defaults to **nil** and production wires it in
-  `CursorMeterApp` (see §2) — this supersedes the rev-1 note about test
+  `GrokMeterApp` (see §2) — this supersedes the rev-1 note about test
   helpers injecting nil; bare `UsageViewModel()` constructions are safe by
   construction. Add the new UserDefaults keys (`ideAuthSuppressed`) to
   `SettingsKey` and load/persist via the existing pattern.

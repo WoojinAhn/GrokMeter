@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Show the weekly usage chart on personal (free/pro/…) Cursor accounts by calling `get-filtered-usage-events` with `teamId: 0` and no `userId`, instead of hiding it for every non-enterprise account.
+**Goal:** Show the weekly usage chart on personal (free/pro/…) Accounts by calling `get-filtered-usage-events` with `teamId: 0` and no `userId`, instead of hiding it for every non-enterprise account.
 
 **Architecture:** Three-way branch in `UsageViewModel.refreshWeeklyChart` on `membershipType` (enterprise → existing team path; nil → hide; anything else → direct personal fetch). `isEnterpriseTeam` is renamed to `weeklyChartAvailable` (its real meaning). A new `WeeklyMode` cache generalizes the optimistic parallel fetch to both paths.
 
@@ -16,7 +16,7 @@
 - Zero external dependencies — macOS SDK only.
 - Commit format: `[#103] <type>: description`.
 - Tests must never call `UNUserNotificationCenter.current()` or touch the real Keychain — use the `UsageViewModel` seams (`init(apiClient:)` + MockURLProtocol, `keychainDeleteHandler`, `sessionExpiredNotifier`, `testHook_*`).
-- New/renamed `@Observable` state read by UI MUST be inside the `withObservationTracking` blocks in `CursorMeterApp` — otherwise UI silently never updates.
+- New/renamed `@Observable` state read by UI MUST be inside the `withObservationTracking` blocks in `GrokMeterApp` — otherwise UI silently never updates.
 - Run `swift test` after every task; all tests must pass before commit.
 - `swift test` runs macOS unified logging under the same subsystem — ignore log noise.
 
@@ -25,23 +25,23 @@
 ### Task 1: API layer — optional `userId` in the weekly fetch
 
 **Files:**
-- Modify: `Sources/CursorMeter/CursorAPIClient.swift:74-96` (`fetchWeeklyUsage`)
-- Modify: `Sources/CursorMeter/UsageViewModel.swift:878-908` (`collectWeeklyEvents` signature passthrough)
-- Test: `Tests/CursorMeterTests/WeeklyUsageTests.swift`
+- Modify: `Sources/GrokMeter/GrokAPIClient.swift:74-96` (`fetchWeeklyUsage`)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift:878-908` (`collectWeeklyEvents` signature passthrough)
+- Test: `Tests/GrokMeterTests/WeeklyUsageTests.swift`
 
 **Interfaces:**
-- Consumes: existing `CursorAPIClient.performRequest` (unchanged).
+- Consumes: existing `GrokAPIClient.performRequest` (unchanged).
 - Produces: `fetchWeeklyUsage(cookieHeader:teamId:userId:page:pageSize:)` where `userId: Int?` — when nil, the `userId` key is ABSENT from the JSON body (not null). `collectWeeklyEvents(apiClient:cookieHeader:teamId:userId:pageSize:maxPages:today:calendar:)` likewise takes `userId: Int?`. Task 3 calls `collectWeeklyEvents(teamId: 0, userId: nil, ...)`.
 
 - [ ] **Step 1: Write the failing test**
 
-Add to `Tests/CursorMeterTests/WeeklyUsageTests.swift`, next to `testFetchWeeklyUsageSendsOriginAndBody` (line ~511):
+Add to `Tests/GrokMeterTests/WeeklyUsageTests.swift`, next to `testFetchWeeklyUsageSendsOriginAndBody` (line ~511):
 
 ```swift
     func testFetchWeeklyUsageOmitsUserIdWhenNil() async throws {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let client = CursorAPIClient(configuration: config)
+        let client = GrokAPIClient(configuration: config)
         defer { MockURLProtocol.requestHandler = nil }
 
         var captured: URLRequest?
@@ -76,7 +76,7 @@ Expected: COMPILE FAILURE — "'Int' is not convertible to expected argument typ
 
 - [ ] **Step 3: Make `userId` optional in both signatures**
 
-In `Sources/CursorMeter/CursorAPIClient.swift`, replace the body-construction of `fetchWeeklyUsage`:
+In `Sources/GrokMeter/GrokAPIClient.swift`, replace the body-construction of `fetchWeeklyUsage`:
 
 ```swift
     func fetchWeeklyUsage(
@@ -101,11 +101,11 @@ In `Sources/CursorMeter/CursorAPIClient.swift`, replace the body-construction of
 
 (rest of the method unchanged).
 
-In `Sources/CursorMeter/UsageViewModel.swift` `collectWeeklyEvents` (line ~878), change only the parameter type:
+In `Sources/GrokMeter/UsageViewModel.swift` `collectWeeklyEvents` (line ~878), change only the parameter type:
 
 ```swift
     nonisolated static func collectWeeklyEvents(
-        apiClient: CursorAPIClient,
+        apiClient: GrokAPIClient,
         cookieHeader: String,
         teamId: Int,
         userId: Int?,
@@ -126,7 +126,7 @@ Expected: PASS (existing callers pass non-nil `Int`, which coerces to `Int?`; ex
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/CursorAPIClient.swift Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/WeeklyUsageTests.swift
+git add Sources/GrokMeter/GrokAPIClient.swift Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/WeeklyUsageTests.swift
 git commit -m "[#103] feat: fetchWeeklyUsage accepts nil userId (key omitted from body)
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -139,10 +139,10 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 Pure rename plus two observation-block lines. No behavior change; the full existing suite is the safety net.
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (declaration ~line 216-221 + every use: `applyOptimisticWeekly`, `refreshWeeklyChart`, `resetPerAccountState`, `logout`)
-- Modify: `Sources/CursorMeter/MenuBarView.swift:524`
-- Modify: `Sources/CursorMeter/SettingsAppearanceTabViewController.swift:81`
-- Modify: `Sources/CursorMeter/CursorMeterApp.swift:424` (observePopover) and `:316-318` (observeSettings)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (declaration ~line 216-221 + every use: `applyOptimisticWeekly`, `refreshWeeklyChart`, `resetPerAccountState`, `logout`)
+- Modify: `Sources/GrokMeter/MenuBarView.swift:524`
+- Modify: `Sources/GrokMeter/SettingsAppearanceTabViewController.swift:81`
+- Modify: `Sources/GrokMeter/GrokMeterApp.swift:424` (observePopover) and `:316-318` (observeSettings)
 - Modify: any test files referencing `isEnterpriseTeam`
 
 **Interfaces:**
@@ -151,7 +151,7 @@ Pure rename plus two observation-block lines. No behavior change; the full exist
 - [ ] **Step 1: Enumerate occurrences**
 
 Run: `grep -rn "isEnterpriseTeam" Sources/ Tests/`
-Expected: hits in `UsageViewModel.swift` (~7), `MenuBarView.swift` (1), `SettingsAppearanceTabViewController.swift` (1), `CursorMeterApp.swift` (1), plus test files. Note the count.
+Expected: hits in `UsageViewModel.swift` (~7), `MenuBarView.swift` (1), `SettingsAppearanceTabViewController.swift` (1), `GrokMeterApp.swift` (1), plus test files. Note the count.
 
 - [ ] **Step 2: Mechanical rename**
 
@@ -161,7 +161,7 @@ Run:
 grep -rl "isEnterpriseTeam" Sources/ Tests/ | xargs sed -i '' 's/isEnterpriseTeam/weeklyChartAvailable/g'
 ```
 
-Then update the doc comment at the declaration (`Sources/CursorMeter/UsageViewModel.swift` ~line 217) to match the new semantics:
+Then update the doc comment at the declaration (`Sources/GrokMeter/UsageViewModel.swift` ~line 217) to match the new semantics:
 
 ```swift
     /// True when a weekly fetch succeeded for the active account (enterprise
@@ -172,7 +172,7 @@ Then update the doc comment at the declaration (`Sources/CursorMeter/UsageViewMo
 
 - [ ] **Step 3: Add the Settings observation line**
 
-In `Sources/CursorMeter/CursorMeterApp.swift` `observeSettings()` (line ~316), the tracking block currently reads only `activeAuthSource`. Add the availability read so an open Settings window re-renders when the flag flips (Codex review finding):
+In `Sources/GrokMeter/GrokMeterApp.swift` `observeSettings()` (line ~316), the tracking block currently reads only `activeAuthSource`. Add the availability read so an open Settings window re-renders when the flag flips (Codex review finding):
 
 ```swift
     private func observeSettings() {
@@ -208,8 +208,8 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 3: Personal path in `refreshWeeklyChart` (three-way membership branch)
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift:930-990` (`refreshWeeklyChart` → split into enterprise/personal helpers)
-- Test: `Tests/CursorMeterTests/WeeklyUsageTests.swift`
+- Modify: `Sources/GrokMeter/UsageViewModel.swift:930-990` (`refreshWeeklyChart` → split into enterprise/personal helpers)
+- Test: `Tests/GrokMeterTests/WeeklyUsageTests.swift`
 
 **Interfaces:**
 - Consumes: `collectWeeklyEvents(..., userId: Int?)` from Task 1; `weeklyChartAvailable` from Task 2.
@@ -217,7 +217,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 
 - [ ] **Step 1: Write the failing tests**
 
-Add a new test class to `Tests/CursorMeterTests/WeeklyUsageTests.swift` (bottom of file, before the closing helpers), driving the view model end-to-end like `CredentialChainTests` does:
+Add a new test class to `Tests/GrokMeterTests/WeeklyUsageTests.swift` (bottom of file, before the closing helpers), driving the view model end-to-end like `CredentialChainTests` does:
 
 ```swift
 @MainActor
@@ -231,7 +231,7 @@ final class PersonalWeeklyPathTests: XCTestCase {
     private func makeViewModel() -> UsageViewModel {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let vm = UsageViewModel(apiClient: CursorAPIClient(configuration: config))
+        let vm = UsageViewModel(apiClient: GrokAPIClient(configuration: config))
         vm.updateCheckRunner = { .upToDate }
         vm.keychainDeleteHandler = {}
         vm.sessionExpiredNotifier = {}
@@ -373,7 +373,7 @@ Expected: FAIL — `testFreePlanFetchesWeeklyWithTeamZeroAndNoTeamDiscovery` ass
 
 - [ ] **Step 3: Implement the three-way branch**
 
-In `Sources/CursorMeter/UsageViewModel.swift`, replace `refreshWeeklyChart` (line ~930). The existing body from `guard let teamId = ...` through the final `catch` block moves verbatim into `refreshWeeklyChartEnterprise`:
+In `Sources/GrokMeter/UsageViewModel.swift`, replace `refreshWeeklyChart` (line ~930). The existing body from `guard let teamId = ...` through the final `catch` block moves verbatim into `refreshWeeklyChartEnterprise`:
 
 ```swift
     private func refreshWeeklyChart(
@@ -440,7 +440,7 @@ Expected: PASS. Watch specifically for `CredentialChainTests` — its `successHa
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/WeeklyUsageTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/WeeklyUsageTests.swift
 git commit -m "[#103] feat: weekly chart on personal accounts via teamId 0 (no team/roster discovery)
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -451,8 +451,8 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 4: `WeeklyMode` cache — optimistic parallel fetch for both paths
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (`makeOptimisticWeeklyTask` ~line 806, `applyOptimisticWeekly` ~line 911, both path helpers from Task 3, `resetPerAccountState` ~line 473, `logout` ~line 1010)
-- Test: `Tests/CursorMeterTests/WeeklyUsageTests.swift` (`PersonalWeeklyPathTests`)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (`makeOptimisticWeeklyTask` ~line 806, `applyOptimisticWeekly` ~line 911, both path helpers from Task 3, `resetPerAccountState` ~line 473, `logout` ~line 1010)
+- Test: `Tests/GrokMeterTests/WeeklyUsageTests.swift` (`PersonalWeeklyPathTests`)
 
 **Interfaces:**
 - Consumes: Task 3's path helpers.
@@ -521,7 +521,7 @@ Expected: COMPILE FAILURE — `cachedWeeklyMode` / `WeeklyMode` don't exist yet.
 
 - [ ] **Step 3: Implement the mode cache**
 
-In `Sources/CursorMeter/UsageViewModel.swift`:
+In `Sources/GrokMeter/UsageViewModel.swift`:
 
 a) Declare the enum + cache near the other caches (next to `cachedTeamId`):
 
@@ -594,7 +594,7 @@ Expected: PASS, including the three new tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/WeeklyUsageTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/WeeklyUsageTests.swift
 git commit -m "[#103] feat: WeeklyMode cache — optimistic parallel weekly fetch for personal accounts
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -606,7 +606,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 
 **Files:**
 - Modify: `docs/API_REFERENCE.md` (`get-filtered-usage-events` section, `dashboard/teams` section, `usage-summary` section, "Known limitations")
-- Modify: `Sources/CursorMeter/WeeklyUsageModels.swift:5-7` (header comment says "enterprise team accounts")
+- Modify: `Sources/GrokMeter/WeeklyUsageModels.swift:5-7` (header comment says "enterprise team accounts")
 
 **Interfaces:** none (docs only).
 
@@ -620,22 +620,22 @@ Four edits:
 - **Personal accounts** (free verified live 2026-07-24; pro assumed): pass `teamId: 0` and omit `userId` entirely — events are scoped to the session cookie. Observed personal-plan event fields: `kind: "USAGE_EVENT_KIND_CUSTOM_SUBSCRIPTION"`, `customSubscriptionName: "free"`, fractional `requestsCosts` (e.g. 1.1), numeric `owningUser` present in each event.
 ```
 
-2. In the `POST /api/dashboard/teams` section, delete the stale line "`GET`, no body. Empty / non-200 on personal plans → CursorMeter treats the account as non-enterprise and hides the weekly chart." and replace with: "Empty / non-200 on personal plans; observed `{}` (no `teams` key) on a free account 2026-07-24. Personal accounts skip this endpoint entirely for the weekly chart (#103)."
+2. In the `POST /api/dashboard/teams` section, delete the stale line "`GET`, no body. Empty / non-200 on personal plans → GrokMeter treats the account as non-enterprise and hides the weekly chart." and replace with: "Empty / non-200 on personal plans; observed `{}` (no `teams` key) on a free account 2026-07-24. Personal accounts skip this endpoint entirely for the weekly chart (#103)."
 
 3. In the `GET /api/usage-summary` section, append the observed free-plan shape:
 
 ```markdown
-**Free plan** (observed 2026-07-24): `membershipType: "free"`, `plan: {enabled, used: 0, limit: 0, remaining: 0, breakdown: {included, bonus, total}, autoPercentUsed, apiPercentUsed, totalPercentUsed}`, `onDemand: {enabled: false, limit: null}`, `teamUsage: {}`. CursorMeter renders this via percent-only mode (`totalPercentUsed`). Note the dashboard message and the numeric fields can disagree (message "3%", `autoPercentUsed: 5`, `totalPercentUsed: 2.5`) — the app displays `totalPercentUsed`.
+**Free plan** (observed 2026-07-24): `membershipType: "free"`, `plan: {enabled, used: 0, limit: 0, remaining: 0, breakdown: {included, bonus, total}, autoPercentUsed, apiPercentUsed, totalPercentUsed}`, `onDemand: {enabled: false, limit: null}`, `teamUsage: {}`. GrokMeter renders this via percent-only mode (`totalPercentUsed`). Note the dashboard message and the numeric fields can disagree (message "3%", `autoPercentUsed: 5`, `totalPercentUsed: 2.5`) — the app displays `totalPercentUsed`.
 ```
 
 4. In "Known limitations / open questions", update the first bullet ("Personal Pro / Free plan compatibility … unverified") to: "**Personal Pro/Pro+ weekly events** — `teamId: 0` verified on free only; pro assumed identical. Failure degrades to a hidden chart."
 
 - [ ] **Step 2: Update the models header comment**
 
-`Sources/CursorMeter/WeeklyUsageModels.swift` line 5-7:
+`Sources/GrokMeter/WeeklyUsageModels.swift` line 5-7:
 
 ```swift
-/// Per-event usage stream from Cursor's dashboard backend. Used by the weekly
+/// Per-event usage stream from Grok's dashboard backend. Used by the weekly
 /// bar graph (enterprise team + personal accounts, #103). See
 /// `docs/API_REFERENCE.md` for the request shape and the Origin-header requirement.
 ```
@@ -646,7 +646,7 @@ Run: `swift build`
 Expected: success.
 
 ```bash
-git add docs/API_REFERENCE.md Sources/CursorMeter/WeeklyUsageModels.swift
+git add docs/API_REFERENCE.md Sources/GrokMeter/WeeklyUsageModels.swift
 git commit -m "[#103] docs: API reference — teamId 0 personal events, free usage-summary shape, stale teams note
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -665,14 +665,14 @@ Expected: PASS, 0 failures. Paste the summary line.
 
 - [ ] **Step 2: Reinstall and live-verify on the real free account**
 
-The dev machine's Cursor IDE is signed into a free personal account — the app connects via the IDE credential automatically. Follow CLAUDE.md reinstall sequence:
+The dev machine's IDE is signed into a free personal account — the app connects via the IDE credential automatically. Follow CLAUDE.md reinstall sequence:
 
 ```bash
-pkill -9 -x CursorMeter
-rm -rf /Applications/CursorMeter.app
+pkill -9 -x GrokMeter
+rm -rf /Applications/GrokMeter.app
 bash Scripts/package_app.sh
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 ```
 
 Then AX-verify (element paths only, never coordinates — CLAUDE.md):
@@ -680,7 +680,7 @@ Then AX-verify (element paths only, never coordinates — CLAUDE.md):
 1. Open the popover via `menu bar item 1 of menu bar 1` (retry-loop; status-item click toggles).
 2. Confirm the weekly chart renders (chart view present under the popover AX tree, height 76).
 3. Open Settings → Display tab → confirm the weekly-chart style section is visible.
-4. `/usr/bin/log show --predicate 'subsystem == "com.cursormeter" AND process == "CursorMeter"' --info --debug --last 5m` — confirm no weekly-fetch error lines.
+4. `/usr/bin/log show --predicate 'subsystem == "com.grokmeter" AND process == "GrokMeter"' --info --debug --last 5m` — confirm no weekly-fetch error lines.
 
 This is the manual observation-tracking verification the spec requires (popover re-render + Settings section on a personal account).
 

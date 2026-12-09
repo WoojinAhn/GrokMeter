@@ -1,6 +1,6 @@
 # Shared weekly usage and prepaid credit
 
-Issue: [#147](https://github.com/WoojinAhn/CursorMeter/issues/147). Source baseline: `efe90d025408b35e2d32dcd15d25bf9db7e3ec3a`. Status: dual-meter direction accepted. Live read-only Cursor DashboardService requests work with the existing Cursor authentication; the reviewed API client and models are implemented at `6f8b1a5`. Session integration is committed at `81bf6f4`; native UI integration and bounded corrections are implemented and tested. Installed-app acceptance remains pending. Cross-review coverage and limitations are recorded below and in the [native integration plan](superpowers/plans/2026-11-17-issue-147-native-integration.md).
+Issue: [#147](https://github.com/WoojinAhn/GrokMeter/issues/147). Source baseline: `efe90d025408b35e2d32dcd15d25bf9db7e3ec3a`. Status: dual-meter direction accepted. Live read-only Grok DashboardService requests work with the existing IDE/dashboard authentication; the reviewed API client and models are implemented at `6f8b1a5`. Session integration is committed at `81bf6f4`; native UI integration and bounded corrections are implemented and tested. Installed-app acceptance remains pending. Cross-review coverage and limitations are recorded below and in the [native integration plan](superpowers/plans/2026-11-17-issue-147-native-integration.md).
 
 ## Current zero-balance behavior (#150)
 
@@ -26,7 +26,7 @@ Current confirmed zero balance hides the prepaid meter, including never-funded a
 
 ## Billing semantics
 
-- Eligible first-party usage draws from weekly included usage first, then prepaid credit. Third-party Cursor models can draw from prepaid credit while included usage remains.
+- Eligible first-party usage draws from weekly included usage first, then prepaid credit. Third-party models used through the IDE can draw from prepaid credit while included usage remains.
 - The monthly additional-usage cap counts paid usage consumed, not purchased credit. It can stop paid usage with a positive wallet. Included weekly usage can remain available.
 - A top-up increases remaining credit and total purchased credit, recalculating only the prepaid meter. Weekly and monthly resets have independent periods and do not refill or erase the wallet or reset the purchase total.
 - Auto Top-up is a read-only setting. On does not prove payment success or guarantee uninterrupted usage.
@@ -36,7 +36,7 @@ Current confirmed zero balance hides the prepaid meter, including never-funded a
 
 ## Data source and coverage
 
-The native adapter uses Cursor's `api2.cursor.sh` DashboardService with the existing Cursor credential. `GetPlanInfo` identifies the shared weekly plan; `GetCurrentPeriodUsage` supplies its total percentage and matching weekly period. `GetUserPrepaidBilling` supplies the wallet and optional monthly spending, and `GetHardLimit` supplies the paid usage cap. All four read-only methods succeeded with the existing IDE credential. No separate Grok login is required. See [API Reference](API_REFERENCE.md) for the wire contracts and their limits.
+The native adapter uses the `api2.cursor.sh` DashboardService with the existing IDE/dashboard credential. `GetPlanInfo` identifies the shared weekly plan; `GetCurrentPeriodUsage` supplies its total percentage and matching weekly period. `GetUserPrepaidBilling` supplies the wallet and optional monthly spending, and `GetHardLimit` supplies the paid usage cap. All four read-only methods succeeded with the existing IDE credential. No separate consumer `grok.com` login is required. See [API Reference](API_REFERENCE.md) for the wire contracts and their limits.
 
 The prepaid top-up array is limited history. A purchased-credit ratio requires both a reconciled funded/spent/available equation and succeeded purchase records that account for the funded amount. Only the observed manual-purchase origin is recognized. Partial history, unknown origins, grants, refunds, or inconsistent amounts preserve the independently available balance but leave the ratio unavailable. Canonical protobuf Int64 strings are exact; compatibility with numeric JSON is bounded by Foundation Decimal precision.
 
@@ -62,7 +62,7 @@ Native Chrome DevTools subsequently observed a successful empty consumer-ledger 
 
 The raw ledger decoder subsequently passed 26 focused tests and full regression reached 1,165 tests with zero failures. Independent specification and Argon High/Grok XHigh quality reviews passed. The decoder preserves signed amounts, missing versus zero messages and unknown statuses, validates bounded gRPC/protobuf input, and merges repeated singular embedded messages. It is retained as an independently tested decoder, not the native adapter's authentication path.
 
-The Cursor DashboardService adapter passed independent specification and quality review. Coordinator verification ran 44 focused tests with zero failures after the final corrections. Live source verification established the existing-auth route; those network observations and fixture-based tests do not establish completed native integration.
+The Grok DashboardService adapter passed independent specification and quality review. Coordinator verification ran 44 focused tests with zero failures after the final corrections. Live source verification established the existing-auth route; those network observations and fixture-based tests do not establish completed native integration.
 
 ## References
 
@@ -75,11 +75,11 @@ The Cursor DashboardService adapter passed independent specification and quality
 
 ## Existing-login integration decision (2026-11-17)
 
-The user explicitly retained CursorMeter's existing Cursor IDE connection and
+The user explicitly retained GrokMeter's existing IDE connection and
 browser-login fallback. Read-only API2 DashboardService calls using that same
-Cursor access token returned plan detection, the shared weekly period/percentage,
-prepaid balance and succeeded top-ups, and the monthly cap. No separate Grok
-login or retained WebView is part of the implementation. The earlier direct Grok
+IDE access token returned plan detection, the shared weekly period/percentage,
+prepaid balance and succeeded top-ups, and the monthly cap. No separate consumer `grok.com`
+login or retained WebView is part of the implementation. The earlier direct consumer
 CLI bearer failure only applies to that different consumer transport.
 
 The [native integration plan](superpowers/plans/2026-11-17-issue-147-native-integration.md)
@@ -94,7 +94,7 @@ aggregate semantics do not support a purchased-credit percentage.
 
 The existing-session controller and native UI passed separate specification and quality reviews. The final full regression passed 1,247 tests with zero failures. Synthetic native AppKit captures cover the normal weekly/prepaid layout, stale/unknown values, exhaustion/cap states, no purchases, and Display/Alerts/Usage settings. Light and dark captures were visually inspected. The six committed shared-plan screenshots use synthetic identity and billing examples. These captures do not establish installed-app authentication or real-account parity.
 
-Argon High approved the full native candidate before the bounded corrections. Grok XHigh identified explicit unsupported membership transitions, the neutral no-purchase track, a missed Settings preview caller, and missing positive ring-stroke test coverage. These findings were corrected with failing-to-passing regression tests. The renderer call-site audit covers the status item, popover, Settings preview, and unchanged legacy wrapper. Both external reviews were static; neither ran tests or validated the installed app. Existing Cursor authentication remains unchanged.
+Argon High approved the full native candidate before the bounded corrections. Grok XHigh identified explicit unsupported membership transitions, the neutral no-purchase track, a missed Settings preview caller, and missing positive ring-stroke test coverage. These findings were corrected with failing-to-passing regression tests. The renderer call-site audit covers the status item, popover, Settings preview, and unchanged legacy wrapper. Both external reviews were static; neither ran tests or validated the installed app. Existing IDE/dashboard authentication remains unchanged.
 
 Before #150, the no-purchase inner meter was a solid, unfilled neutral circle, while an unknown purchase total remained dashed. The current zero-balance screenshots below reflect #150's single weekly meter; the rest of this paragraph records the original verification. Settings preview parity is tested with percentages on/off in both appearances; the empty center and ring stroke are tested at both meter sizes. Independent native specification and quality reviews cover the bounded follow-ups. Argon High correction review ended without an answer after a `read_file` permission denial; this is not counted as a pass or retried with broader permissions. The final wiring correction was validated locally; final external-model approval of that correction is not claimed.
 
@@ -109,7 +109,7 @@ Fresh authenticated API reads succeeded, but the actual membership was `premium`
 the personal-scope gate only recognized legacy plan names and prevented the
 weekly/wallet refresh. Synthetic success fixtures had used `pro`, so the previous
 tests did not cover the real new-plan trigger. The correction adds the four exact
-current membership tokens verified in the official Cursor client, retains the
+current membership tokens verified in the official Grok client, retains the
 team/unknown/owner boundaries, and uses `premium` in shared UI fixtures. The new
 regressions failed before the fix, and the full suite now passes 1,250 tests.
 The installed development build `8997357` was verified separately from tests.

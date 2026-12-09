@@ -6,7 +6,7 @@
 
 **Architecture:** UI layer reads through `UsageDisplayData` whose presentation computeds branch on a new `isOnDemandActive` stored flag. `UsageViewModel` owns the latch (`isOnDemandLatched`) plus a new `previousOnDemandUsedCents` baseline; the latch is injected into `UsageDisplayData` at construction. `JumpEvent.Mode` gains a `.onDemand` case. `NotificationManager` becomes mode-aware so threshold copy clarifies which dimension hit 80/90%. Existing `previousMode` guard auto-skips the 1-cycle transition delta; existing billing-cycle rollover detection re-arms the latch and threshold dedup set.
 
-**Tech Stack:** Swift 6 strict concurrency, AppKit, **XCTest** (confirmed: `Tests/CursorMeterTests/UsageDisplayDataTests.swift` uses `import XCTest` + `@testable import CursorMeter`), `swift test`.
+**Tech Stack:** Swift 6 strict concurrency, AppKit, **XCTest** (confirmed: `Tests/GrokMeterTests/UsageDisplayDataTests.swift` uses `import XCTest` + `@testable import GrokMeter`), `swift test`.
 
 ## Test syntax conventions (XCTest)
 
@@ -25,11 +25,11 @@ Place new tests inside the existing `final class XxxTests: XCTestCase { ... }` d
 
 ## Test-hook visibility
 
-Use `@testable import CursorMeter` (already present) + change the test-only methods from `private` to `internal`. **No `#if DEBUG` guards needed** — `@testable import` exposes `internal` symbols to tests without leaking them to release builds.
+Use `@testable import GrokMeter` (already present) + change the test-only methods from `private` to `internal`. **No `#if DEBUG` guards needed** — `@testable import` exposes `internal` symbols to tests without leaking them to release builds.
 
 **Spec:** `docs/superpowers/specs/2026-05-20-issue-36-design.md`
 
-**Post-merge release:** Tag as `v0.4.0-beta.1`, `gh release create --prerelease`. Release notes include curl one-liner: `curl -fsSL https://github.com/WoojinAhn/CursorMeter/releases/download/v0.4.0-beta.1/CursorMeter.app.zip -o /tmp/CursorMeter-beta.zip && unzip -o /tmp/CursorMeter-beta.zip -d /tmp && rm -rf /Applications/CursorMeter.app && mv /tmp/CursorMeter.app /Applications/ && open /Applications/CursorMeter.app`. `UpdateChecker` is unchanged — `/releases/latest` skips pre-releases automatically.
+**Post-merge release:** The beta release procedure is archived. Use the [current installation guide](../../../README.md#installation) rather than the obsolete one-line installer. `UpdateChecker` continues to exclude pre-releases from `/releases/latest`.
 
 ---
 
@@ -37,32 +37,32 @@ Use `@testable import CursorMeter` (already present) + change the test-only meth
 
 | File | Action | Responsibility |
 |---|---|---|
-| `Sources/CursorMeter/UsageModels.swift` | modify | Add `onDemandEnabled` plumbing, `isOnDemandActive` stored prop, new computeds, refined `hasOnDemand`, `teamUsage.onDemand` fallback in factories |
-| `Sources/CursorMeter/UsageViewModel.swift` | modify | Latch state + reset paths, `previousOnDemandUsedCents`, extended `updateJumpState`, mode-aware threshold call |
-| `Sources/CursorMeter/NotificationManager.swift` | modify | `NotificationMode` enum, mode-aware body in `checkAndNotify` |
-| `Sources/CursorMeter/MenuBarView.swift` | modify | Repurpose `onDemandRow` to generic "secondary" row driven by `secondaryUsageLabel` + `secondaryUsageValue`; red color for over-limit |
-| `Tests/CursorMeterTests/UsageDisplayDataTests.swift` | modify | Add test cases for activation/inactivation, computeds, secondary row |
-| `Tests/CursorMeterTests/UsageViewModelTests.swift` | modify | Latch logic, oscillation guard, cycle rollover, threshold mode |
-| `Tests/CursorMeterTests/UsageViewModelJumpTests.swift` | modify | `.onDemand` mode transition skip + subsequent jump |
-| `Tests/CursorMeterTests/NotificationManagerTests.swift` | modify | Mode-aware body strings |
+| `Sources/GrokMeter/UsageModels.swift` | modify | Add `onDemandEnabled` plumbing, `isOnDemandActive` stored prop, new computeds, refined `hasOnDemand`, `teamUsage.onDemand` fallback in factories |
+| `Sources/GrokMeter/UsageViewModel.swift` | modify | Latch state + reset paths, `previousOnDemandUsedCents`, extended `updateJumpState`, mode-aware threshold call |
+| `Sources/GrokMeter/NotificationManager.swift` | modify | `NotificationMode` enum, mode-aware body in `checkAndNotify` |
+| `Sources/GrokMeter/MenuBarView.swift` | modify | Repurpose `onDemandRow` to generic "secondary" row driven by `secondaryUsageLabel` + `secondaryUsageValue`; red color for over-limit |
+| `Tests/GrokMeterTests/UsageDisplayDataTests.swift` | modify | Add test cases for activation/inactivation, computeds, secondary row |
+| `Tests/GrokMeterTests/UsageViewModelTests.swift` | modify | Latch logic, oscillation guard, cycle rollover, threshold mode |
+| `Tests/GrokMeterTests/UsageViewModelJumpTests.swift` | modify | `.onDemand` mode transition skip + subsequent jump |
+| `Tests/GrokMeterTests/NotificationManagerTests.swift` | modify | Mode-aware body strings |
 
 ---
 
 ## Task 1: `OnDemandUsage.enabled` plumbing + refined `hasOnDemand`
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift:80-89` (struct already has `enabled` field), `:116-118` (UsageDisplayData stored fields), `:175-184` (hasOnDemand / onDemandText)
-- Modify: `Sources/CursorMeter/UsageModels.swift:237-288` (both factory methods)
-- Modify: `Tests/CursorMeterTests/UsageDisplayDataTests.swift` — find existing init call sites first
+- Modify: `Sources/GrokMeter/UsageModels.swift:80-89` (struct already has `enabled` field), `:116-118` (UsageDisplayData stored fields), `:175-184` (hasOnDemand / onDemandText)
+- Modify: `Sources/GrokMeter/UsageModels.swift:237-288` (both factory methods)
+- Modify: `Tests/GrokMeterTests/UsageDisplayDataTests.swift` — find existing init call sites first
 
 - [ ] **Step 1: Inspect existing test call sites for `UsageDisplayData(...)`**
 
-Run: `rg -n 'UsageDisplayData\(' Tests/CursorMeterTests/`
+Run: `rg -n 'UsageDisplayData\(' Tests/GrokMeterTests/`
 Expected: A list of constructions; note the parameter ordering used.
 
 - [ ] **Step 2: Add `onDemandEnabled` stored property to `UsageDisplayData`**
 
-In `Sources/CursorMeter/UsageModels.swift`, locate the `UsageDisplayData` struct (around line 100). Add the field next to `onDemandUsedCents` / `onDemandLimitCents`:
+In `Sources/GrokMeter/UsageModels.swift`, locate the `UsageDisplayData` struct (around line 100). Add the field next to `onDemandUsedCents` / `onDemandLimitCents`:
 
 ```swift
 let onDemandUsedCents: Int?
@@ -90,13 +90,13 @@ var hasOnDemand: Bool {
 
 - [ ] **Step 4: Update both factories to pass `onDemandEnabled`**
 
-`Sources/CursorMeter/UsageModels.swift:248-262` (summary-based factory): change to include `onDemandEnabled: onDemand?.enabled` at the same position.
+`Sources/GrokMeter/UsageModels.swift:248-262` (summary-based factory): change to include `onDemandEnabled: onDemand?.enabled` at the same position.
 
-`Sources/CursorMeter/UsageModels.swift:273-287` (legacy fallback factory): include `onDemandEnabled: nil`.
+`Sources/GrokMeter/UsageModels.swift:273-287` (legacy fallback factory): include `onDemandEnabled: nil`.
 
 - [ ] **Step 5: Write failing tests for `hasOnDemand` refinement**
 
-In `Tests/CursorMeterTests/UsageDisplayDataTests.swift`, find the existing `hasOnDemand` test block (search `hasOnDemand`). Add:
+In `Tests/GrokMeterTests/UsageDisplayDataTests.swift`, find the existing `hasOnDemand` test block (search `hasOnDemand`). Add:
 
 ```swift
 @Test func hasOnDemand_falseWhenEnabledFalse() {
@@ -116,7 +116,7 @@ In `Tests/CursorMeterTests/UsageDisplayDataTests.swift`, find the existing `hasO
 }
 ```
 
-**Important:** Look at the existing test file first (e.g. `Tests/CursorMeterTests/UsageDisplayDataTests.swift`) for the fixture/helper pattern. If there's a `makeFixture` or similar — use it. If not, copy the closest existing construction verbatim and modify only the on-demand fields.
+**Important:** Look at the existing test file first (e.g. `Tests/GrokMeterTests/UsageDisplayDataTests.swift`) for the fixture/helper pattern. If there's a `makeFixture` or similar — use it. If not, copy the closest existing construction verbatim and modify only the on-demand fields.
 
 - [ ] **Step 6: Run failing tests**
 
@@ -131,7 +131,7 @@ Expected: all pass (existing + 2 new).
 - [ ] **Step 8: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Tests/CursorMeterTests/UsageDisplayDataTests.swift
+git add Sources/GrokMeter/UsageModels.swift Tests/GrokMeterTests/UsageDisplayDataTests.swift
 git commit -m "[#36] feat: plumb OnDemandUsage.enabled into UsageDisplayData"
 ```
 
@@ -140,8 +140,8 @@ git commit -m "[#36] feat: plumb OnDemandUsage.enabled into UsageDisplayData"
 ## Task 2: `teamUsage.onDemand` fallback in summary factory
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift:237-262` (summary factory)
-- Modify: `Tests/CursorMeterTests/UsageDisplayDataTests.swift`
+- Modify: `Sources/GrokMeter/UsageModels.swift:237-262` (summary factory)
+- Modify: `Tests/GrokMeterTests/UsageDisplayDataTests.swift`
 
 - [ ] **Step 1: Write failing test for team-only on-demand**
 
@@ -181,7 +181,7 @@ Expected: FAIL — `onDemandUsedCents` is nil because current factory reads only
 
 - [ ] **Step 3: Update factory to fall back to `teamUsage.onDemand`**
 
-In `Sources/CursorMeter/UsageModels.swift:246`, change:
+In `Sources/GrokMeter/UsageModels.swift:246`, change:
 
 ```swift
 // before:
@@ -205,7 +205,7 @@ Expected: all pass (197 existing + new ones from Task 1 & 2).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Tests/CursorMeterTests/UsageDisplayDataTests.swift
+git add Sources/GrokMeter/UsageModels.swift Tests/GrokMeterTests/UsageDisplayDataTests.swift
 git commit -m "[#36] fix: fall back to teamUsage.onDemand when individualUsage absent"
 ```
 
@@ -214,8 +214,8 @@ git commit -m "[#36] fix: fall back to teamUsage.onDemand when individualUsage a
 ## Task 3: `wouldActivateOnDemand` computed property
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift` (UsageDisplayData computeds section)
-- Modify: `Tests/CursorMeterTests/UsageDisplayDataTests.swift`
+- Modify: `Sources/GrokMeter/UsageModels.swift` (UsageDisplayData computeds section)
+- Modify: `Tests/GrokMeterTests/UsageDisplayDataTests.swift`
 
 - [ ] **Step 1: Write failing tests**
 
@@ -300,7 +300,7 @@ Expected: PASS (6 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Tests/CursorMeterTests/UsageDisplayDataTests.swift
+git add Sources/GrokMeter/UsageModels.swift Tests/GrokMeterTests/UsageDisplayDataTests.swift
 git commit -m "[#36] feat: add wouldActivateOnDemand derived flag"
 ```
 
@@ -309,9 +309,9 @@ git commit -m "[#36] feat: add wouldActivateOnDemand derived flag"
 ## Task 4: `isOnDemandActive` stored property + branched presentation computeds
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift` (struct fields + computeds)
+- Modify: `Sources/GrokMeter/UsageModels.swift` (struct fields + computeds)
 - Modify: factories to pass `isOnDemandActive: false` by default
-- Modify: `Tests/CursorMeterTests/UsageDisplayDataTests.swift`
+- Modify: `Tests/GrokMeterTests/UsageDisplayDataTests.swift`
 
 - [ ] **Step 1: Add `isOnDemandActive` stored field**
 
@@ -468,7 +468,7 @@ Expected: all pass.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Tests/CursorMeterTests/UsageDisplayDataTests.swift
+git add Sources/GrokMeter/UsageModels.swift Tests/GrokMeterTests/UsageDisplayDataTests.swift
 git commit -m "[#36] feat: branch presentation computeds on isOnDemandActive"
 ```
 
@@ -477,8 +477,8 @@ git commit -m "[#36] feat: branch presentation computeds on isOnDemandActive"
 ## Task 5: Secondary row computeds
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageModels.swift`
-- Modify: `Tests/CursorMeterTests/UsageDisplayDataTests.swift`
+- Modify: `Sources/GrokMeter/UsageModels.swift`
+- Modify: `Tests/GrokMeterTests/UsageDisplayDataTests.swift`
 
 - [ ] **Step 1: Write failing tests**
 
@@ -572,7 +572,7 @@ Expected: PASS (4 tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageModels.swift Tests/CursorMeterTests/UsageDisplayDataTests.swift
+git add Sources/GrokMeter/UsageModels.swift Tests/GrokMeterTests/UsageDisplayDataTests.swift
 git commit -m "[#36] feat: add secondary row computeds for inverted display"
 ```
 
@@ -581,8 +581,8 @@ git commit -m "[#36] feat: add secondary row computeds for inverted display"
 ## Task 6: `JumpEvent.Mode.onDemand` + switch sites
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift:55-59` (enum), `:632-647` (updateJumpState switch), `:705-712` (absoluteThresholds), `:740-748` (formatJumpDelta)
-- Modify: `Tests/CursorMeterTests/UsageViewModelJumpTests.swift`
+- Modify: `Sources/GrokMeter/UsageViewModel.swift:55-59` (enum), `:632-647` (updateJumpState switch), `:705-712` (absoluteThresholds), `:740-748` (formatJumpDelta)
+- Modify: `Tests/GrokMeterTests/UsageViewModelJumpTests.swift`
 
 - [ ] **Step 1: Write failing test for formatJumpDelta**
 
@@ -657,7 +657,7 @@ Expected: all pass — the new enum case must not break existing exhaustive swit
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/UsageViewModelJumpTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/UsageViewModelJumpTests.swift
 git commit -m "[#36] feat: add JumpEvent.Mode.onDemand case + switch coverage"
 ```
 
@@ -666,8 +666,8 @@ git commit -m "[#36] feat: add JumpEvent.Mode.onDemand case + switch coverage"
 ## Task 7: `previousOnDemandUsedCents` baseline + extended `updateJumpState`
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift:137-140` (baselines), `:193-204` (resetPerAccountState), `:618-677` (updateJumpState)
-- Modify: `Tests/CursorMeterTests/UsageViewModelJumpTests.swift`
+- Modify: `Sources/GrokMeter/UsageViewModel.swift:137-140` (baselines), `:193-204` (resetPerAccountState), `:618-677` (updateJumpState)
+- Modify: `Tests/GrokMeterTests/UsageViewModelJumpTests.swift`
 
 - [ ] **Step 1: Add baseline field**
 
@@ -803,7 +803,7 @@ internal func testHook_updateJumpState(from data: UsageDisplayData) {
 #endif
 ```
 
-(If the project doesn't have a DEBUG flag set, gate on `#if canImport(XCTest) || ...` or use `@testable import CursorMeter` — verify by checking an existing test file's `@testable import` line.)
+(If the project doesn't have a DEBUG flag set, gate on `#if canImport(XCTest) || ...` or use `@testable import GrokMeter` — verify by checking an existing test file's `@testable import` line.)
 
 - [ ] **Step 6: Run failing tests**
 
@@ -818,7 +818,7 @@ Expected: all pass.
 - [ ] **Step 8: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/UsageViewModelJumpTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/UsageViewModelJumpTests.swift
 git commit -m "[#36] feat: track on-demand jump baseline + extend updateJumpState"
 ```
 
@@ -827,8 +827,8 @@ git commit -m "[#36] feat: track on-demand jump baseline + extend updateJumpStat
 ## Task 8: Sticky-latch state in `UsageViewModel`
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift:152-156` (state fields), `:193-204` (resetPerAccountState), `:242-277` (refresh — latch logic + injection)
-- Modify: `Tests/CursorMeterTests/UsageViewModelTests.swift`
+- Modify: `Sources/GrokMeter/UsageViewModel.swift:152-156` (state fields), `:193-204` (resetPerAccountState), `:242-277` (refresh — latch logic + injection)
+- Modify: `Tests/GrokMeterTests/UsageViewModelTests.swift`
 
 - [ ] **Step 1: Add latch state field**
 
@@ -893,7 +893,7 @@ if let base = baseData {
 
 - [ ] **Step 4: Write tests for latch behavior**
 
-In `Tests/CursorMeterTests/UsageViewModelTests.swift`:
+In `Tests/GrokMeterTests/UsageViewModelTests.swift`:
 
 ```swift
 @Test func latch_activatesWhenQuotaExhausted() async {
@@ -978,7 +978,7 @@ Expected: all pass.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Sources/CursorMeter/NotificationManager.swift Tests/CursorMeterTests/UsageViewModelTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Sources/GrokMeter/NotificationManager.swift Tests/GrokMeterTests/UsageViewModelTests.swift
 git commit -m "[#36] feat: sticky on-demand latch + oscillation guard"
 ```
 
@@ -988,7 +988,7 @@ git commit -m "[#36] feat: sticky on-demand latch + oscillation guard"
 
 **Files:**
 - Already implemented in Task 8 Step 2; add explicit test.
-- Modify: `Tests/CursorMeterTests/UsageViewModelTests.swift`
+- Modify: `Tests/GrokMeterTests/UsageViewModelTests.swift`
 
 - [ ] **Step 1: Write test for rollover unlatch**
 
@@ -1044,7 +1044,7 @@ Expected: PASS
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Tests/CursorMeterTests/UsageViewModelTests.swift Sources/CursorMeter/UsageViewModel.swift
+git add Tests/GrokMeterTests/UsageViewModelTests.swift Sources/GrokMeter/UsageViewModel.swift
 git commit -m "[#36] test: cycle rollover unlatches on-demand mode"
 ```
 
@@ -1053,9 +1053,9 @@ git commit -m "[#36] test: cycle rollover unlatches on-demand mode"
 ## Task 10: Mode-aware threshold notifications
 
 **Files:**
-- Modify: `Sources/CursorMeter/NotificationManager.swift:36-67` (`checkAndNotify`)
-- Modify: `Sources/CursorMeter/UsageViewModel.swift:280-287` (call site)
-- Modify: `Tests/CursorMeterTests/NotificationManagerTests.swift`
+- Modify: `Sources/GrokMeter/NotificationManager.swift:36-67` (`checkAndNotify`)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift:280-287` (call site)
+- Modify: `Tests/GrokMeterTests/NotificationManagerTests.swift`
 
 - [ ] **Step 1: Define `NotificationMode`**
 
@@ -1144,13 +1144,13 @@ func checkAndNotify(
         break
     case .warning:
         await sendNotification(
-            title: "Cursor \(mode.titleSuffix) Warning",
+            title: "Grok \(mode.titleSuffix) Warning",
             body: mode.body(forPercent: warningThreshold)
         )
         notifiedThresholds.insert(warningThreshold)
     case .critical:
         await sendNotification(
-            title: "Cursor \(mode.titleSuffix) Critical",
+            title: "Grok \(mode.titleSuffix) Critical",
             body: mode.body(forPercent: criticalThreshold)
         )
         notifiedThresholds.insert(criticalThreshold)
@@ -1195,7 +1195,7 @@ Expected: all pass. If any existing test breaks because it called the old `check
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/CursorMeter/NotificationManager.swift Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/NotificationManagerTests.swift
+git add Sources/GrokMeter/NotificationManager.swift Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/NotificationManagerTests.swift
 git commit -m "[#36] feat: mode-aware threshold notification body"
 ```
 
@@ -1204,7 +1204,7 @@ git commit -m "[#36] feat: mode-aware threshold notification body"
 ## Task 11: Popover secondary row in `MenuBarView`
 
 **Files:**
-- Modify: `Sources/CursorMeter/MenuBarView.swift:43-46` (field declarations), `:275-291` (row setup), `:447-453` (apply path)
+- Modify: `Sources/GrokMeter/MenuBarView.swift:43-46` (field declarations), `:275-291` (row setup), `:447-453` (apply path)
 
 - [ ] **Step 1: Rename instance vars semantically**
 
@@ -1274,7 +1274,7 @@ Expected: all pass.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add Sources/CursorMeter/MenuBarView.swift
+git add Sources/GrokMeter/MenuBarView.swift
 git commit -m "[#36] feat: popover secondary row driven by mode-aware data"
 ```
 
@@ -1289,14 +1289,14 @@ git commit -m "[#36] feat: popover secondary row driven by mode-aware data"
 Run: `swift build -c release`
 Expected: clean.
 
-- [ ] **Step 2: Package & install per CursorMeter convention**
+- [ ] **Step 2: Package & install per GrokMeter convention**
 
 ```bash
-pkill -9 -x CursorMeter || true
-rm -rf /Applications/CursorMeter.app
+pkill -9 -x GrokMeter || true
+rm -rf /Applications/GrokMeter.app
 bash Scripts/package_app.sh
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 ```
 
 - [ ] **Step 3: Observe menu bar & popover**
@@ -1309,7 +1309,7 @@ Local account won't be in exhausted state, so the visual change won't be visible
 
 - [ ] **Step 4: Inspect log for "On-demand mode latched" message**
 
-Run: `/usr/bin/log show --predicate 'subsystem == "com.cursormeter"' --info --debug --last 5m`
+Run: `/usr/bin/log show --predicate 'subsystem == "com.grokmeter"' --info --debug --last 5m`
 Expected: No "latched ON" message (because local account isn't exhausted). The absence confirms the latch isn't false-firing.
 
 - [ ] **Step 5: Document the smoke-test result**
@@ -1342,17 +1342,11 @@ Create `docs/release-notes-v0.4.0-beta.1.md`:
 
 ## Why beta
 
-The on-demand transition can only be exercised on accounts that actually exhaust their request quota mid-cycle. I haven't been able to capture a real exhausted-quota API response yet, so the field mapping is inferred from screenshots. If you're a tester whose account is in this state — please [open an issue](https://github.com/WoojinAhn/CursorMeter/issues/new) if anything looks wrong.
+The on-demand transition can only be exercised on accounts that actually exhaust their request quota mid-cycle. I haven't been able to capture a real exhausted-quota API response yet, so the field mapping is inferred from screenshots. If you're a tester whose account is in this state — please [open an issue](https://github.com/WoojinAhn/GrokMeter/issues/new) if anything looks wrong.
 
-## Install (curl one-liner)
+## Installation
 
-```bash
-curl -fsSL https://github.com/WoojinAhn/CursorMeter/releases/download/v0.4.0-beta.1/CursorMeter.app.zip -o /tmp/CursorMeter-beta.zip \
-  && unzip -o /tmp/CursorMeter-beta.zip -d /tmp \
-  && rm -rf /Applications/CursorMeter.app \
-  && mv /tmp/CursorMeter.app /Applications/ \
-  && open /Applications/CursorMeter.app
-```
+See the [current installation guide](../../../README.md#installation).
 
 Issue: #36
 ```
@@ -1388,22 +1382,12 @@ gh run watch
 gh release edit v0.4.0-beta.1 --prerelease --notes-file docs/release-notes-v0.4.0-beta.1.md
 ```
 
-If the workflow does NOT auto-run (or doesn't tag as pre-release), do it manually:
-
-```bash
-gh release create v0.4.0-beta.1 \
-  --prerelease \
-  --title "v0.4.0-beta.1 — On-demand mode (beta)" \
-  --notes-file docs/release-notes-v0.4.0-beta.1.md \
-  CursorMeter.app.zip
-```
-
-(Confirm `release.yml` behavior first; this is a one-shot operation.)
+The historical manual-publication fallback is superseded by the current release verification workflow.
 
 - [ ] **Step 5: Close issue #36 with reference to the pre-release**
 
 ```bash
-gh issue close 36 -c "Shipped in pre-release v0.4.0-beta.1 — https://github.com/WoojinAhn/CursorMeter/releases/tag/v0.4.0-beta.1
+gh issue close 36 -c "Shipped in pre-release v0.4.0-beta.1 — https://github.com/WoojinAhn/GrokMeter/releases/tag/v0.4.0-beta.1
 Promotion to stable v0.4.0 will follow once a beta tester confirms the exhausted-quota behavior matches the mockup."
 ```
 
@@ -1413,7 +1397,7 @@ Promotion to stable v0.4.0 will follow once a beta tester confirms the exhausted
 gh issue list --state open
 ```
 
-Show remaining open issues to the user per CursorMeter convention.
+Show remaining open issues to the user per GrokMeter convention.
 
 ---
 
@@ -1426,4 +1410,4 @@ Show remaining open issues to the user per CursorMeter convention.
 - ✅ All new tests have concrete code, not placeholders.
 - ✅ Naming consistent across tasks: `secondaryUsageLabel/Value/IsOverLimit`, `isOnDemandActive`, `wouldActivateOnDemand`, `isOnDemandLatched`, `previousOnDemandUsedCents`, `JumpEvent.Mode.onDemand`, `NotificationMode`.
 - ✅ Test framework: XCTest — translation rules listed at top of plan.
-- ✅ Test hooks: `@testable import CursorMeter` is already in use; mark hook methods as `internal` (drop the `#if DEBUG`).
+- ✅ Test hooks: `@testable import GrokMeter` is already in use; mark hook methods as `internal` (drop the `#if DEBUG`).

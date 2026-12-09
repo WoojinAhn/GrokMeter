@@ -29,7 +29,7 @@ thresholds mean. Vertical footprint ~92pt → ~76pt (incl. ticks + legend).
 
 ## Component
 
-New file `Sources/CursorMeter/ThresholdRangeSlider.swift` — custom `NSView`
+New file `Sources/GrokMeter/ThresholdRangeSlider.swift` — custom `NSView`
 (AppKit has no native range slider).
 
 API (thin, value-only):

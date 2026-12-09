@@ -27,33 +27,33 @@ If you discover a security vulnerability in GrokMeter, **please do not open a pu
 
 ## Threat Model
 
-GrokMeter is a menu bar app that calls undocumented Cursor API endpoints using cookie-based session credentials. The protected assets are:
+GrokMeter is a menu bar app that calls undocumented usage API endpoints at `cursor.com` and `api2.cursor.sh` using cookie-based session credentials. The protected assets are:
 
-- **Cursor session cookies** (Keychain-stored), reusable for the lifetime of the session token
+- **Primary IDE/dashboard session cookies** (Keychain-stored), reusable for the lifetime of the session token
 - **Cursor Safe Storage derived key** (memory only), used to decrypt the IDE access token with macOS-granted access
 - **Account email / name**, derived from `/api/auth/me`
 - **Recent usage snapshot**, containing up to 30 bounded display entries and their original retrieval time
 
-The login WebView is the only place GrokMeter loads third-party origins. Cursor usage API requests, including `/api/usage-summary`, `/api/usage`, `/api/auth/me`, and the dashboard event endpoint, go directly to `cursor.com` over HTTPS using `URLSessionConfiguration.ephemeral`. HTTP responses are not cached to disk; the bounded snapshot below is separate.
+The login WebView is the only place GrokMeter loads third-party origins. Usage API requests, including `/api/usage-summary`, `/api/usage`, `/api/auth/me`, and the dashboard event endpoint, go directly to `cursor.com` over HTTPS using `URLSessionConfiguration.ephemeral`. HTTP responses are not cached to disk; the bounded snapshot below is separate.
 
 Shared weekly plans also use read-only DashboardService RPCs at the fixed
 `https://api2.cursor.sh` origin. The client extracts the access JWT from the same
-selected Cursor session credential and sends it as Bearer authorization; it does
+selected IDE/dashboard session credential and sends it as Bearer authorization; it does
 not send the Cookie header to this host. It rejects redirects, disables disk and
 cookie caches, limits response bytes and request duration, and does not log tokens
-or raw billing responses. This does not add a Grok login, read refresh tokens, or
+or raw billing responses. This does not add a consumer `grok.com` login, read refresh tokens, or
 change the existing IDE/browser authentication or Keychain storage. Shared billing
-reads cannot delete the primary Cursor credential merely because an RPC fails.
+reads cannot delete the primary IDE/dashboard credential merely because an RPC fails.
 
 
-## Cursor IDE Credential Reuse (#54)
+## IDE Credential Reuse (#54)
 
-When a Cursor IDE installation is signed in on the same Mac, GrokMeter derives its session from the IDE instead of asking the user to log in again:
+When an IDE installation is signed in on the same Mac, GrokMeter derives its session from the IDE instead of asking the user to log in again:
 
 - **What is read:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`, a single key — `cursorAuth/accessToken`.
 - **How:** a read-only SQLite connection (`SQLITE_OPEN_READONLY`, 250 ms busy timeout), opened and closed within each read. The IDE's store is never written or locked.
 - **Encrypted tokens (#149):** recognize the bounded `cursor-safe-storage:v1:` envelope and Chromium `v10` ciphertext. The exact `Cursor Safe Storage` Keychain service and current `Cursor Key` account (or legacy `Cursor`) supply the decryption secret. Derived keys stay in process memory; secrets and decrypted tokens are never logged or written to a new credential file. Identity/expiry validation still applies after decryption.
-- **Authorization:** automatic reads and availability probes are noninteractive. Only explicit IDE reconnect can request a bounded macOS authorization; denial does not create an automatic prompt loop. GrokMeter never changes the item access controls, trust settings, or Cursor encryption setting. A changed local signing identity can require a fresh macOS grant; see [local development signing](docs/LOCAL_SIGNING.md).
+- **Authorization:** automatic reads and availability probes are noninteractive. Only explicit IDE reconnect can request a bounded macOS authorization; denial does not create an automatic prompt loop. GrokMeter never changes the item access controls, trust settings, or IDE encryption setting. A changed local signing identity can require a fresh macOS grant; see [local development signing](docs/LOCAL_SIGNING.md).
 - **What is never read from the IDE database:** `cursorAuth/refreshToken` or any other key. GrokMeter never performs token refresh itself — it only reuses the access token the IDE already maintains.
 - **Logging:** the synthesized session header is treated like every other credential — never logged (see LogRedactor policy).
 - **Threat model:** this is the user's own credential on the user's own machine, inside the same trust boundary as the Keychain-stored cookie GrokMeter already holds. Access to Cursor Safe Storage is a separate macOS permission from GrokMeter’s saved session cookie. The browser-login (WebView) path remains available and is used as fallback.
@@ -87,10 +87,10 @@ Used for parents with broad attack surface where suffix matching could let a sub
 
 | Host | Reason |
 |---|---|
-| `cursor.com`, `www.cursor.com`, `authenticator.cursor.sh`, `authenticate.cursor.sh` | Cursor primary |
+| `cursor.com`, `www.cursor.com`, `authenticator.cursor.sh`, `authenticate.cursor.sh` | Primary IDE/dashboard service |
 | `accounts.google.com`, `oauth2.googleapis.com` | Google OAuth (well-known endpoints only) |
 | `github.com`, `api.github.com` | GitHub OAuth (no `pages.github.com` / `gist.github.com`) |
-| `js.stripe.com`, `m.stripe.network` | Cursor dashboard payment widgets |
+| `js.stripe.com`, `m.stripe.network` | Primary dashboard payment widgets |
 | `api.workos.com` | WorkOS non-tenant API |
 | `login.microsoftonline.com` | Azure AD entry |
 
@@ -104,7 +104,7 @@ Background: Google announced in April 2025 that it is phasing out ccTLDs in favo
 
 ### Tier 2 — suffix match
 
-Used only where exact enumeration is impractical (internal Cursor service segmentation, tenant-scoped SSO).
+Used only where exact enumeration is impractical (internal primary-service segmentation, tenant-scoped SSO).
 
 | Suffix | Reason |
 |---|---|
@@ -126,7 +126,7 @@ Before persisting cookies to Keychain, `captureAndComplete` verifies that all na
 
 ### Accepted residual risk
 
-Subdomain takeover of an entity under one of the Tier 2 suffix providers (e.g. an unmaintained `*.workos.com` tenant) could in principle reach the login WebView. The blast radius is limited to a single Cursor login session; we accept this risk in exchange for supporting tenant-scoped SSO without an unbounded enumeration burden.
+Subdomain takeover of an entity under one of the Tier 2 suffix providers (e.g. an unmaintained `*.workos.com` tenant) could in principle reach the login WebView. The blast radius is limited to a single primary-dashboard login session; we accept this risk in exchange for supporting tenant-scoped SSO without an unbounded enumeration burden.
 
 ### Authentication features unsupported in WebView
 
@@ -139,6 +139,6 @@ Affected users should fall back to password + 2FA, an emailed verification code,
 
 ## Out of Scope
 
-- Vulnerabilities in upstream dependencies (Cursor, Apple SDKs, OAuth providers) — please report to the respective vendor
+- Vulnerabilities in upstream dependencies (the IDE service, Apple SDKs, OAuth providers) — please report to the respective vendor
 - Issues that require physical access to an unlocked Mac
 - Speculative timing attacks against the local Keychain

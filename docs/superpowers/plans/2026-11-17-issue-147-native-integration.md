@@ -2,9 +2,9 @@
 
 > **For agentic workers:** Use superpowers:subagent-driven-development task by task, with specification review before quality review. Coordinator owns shared documentation and commits.
 
-**Goal:** Show shared weekly usage and prepaid consumption in the existing dual meter using CursorMeter's existing Cursor authentication, and verify a local development app.
+**Goal:** Show shared weekly usage and prepaid consumption in the existing dual meter using GrokMeter's existing IDE authentication, and verify a local development app.
 
-**Architecture:** Keep Cursor IDE connection, captured browser login, Keychain storage, credential fallback and session ownership unchanged. Read the official Cursor DashboardService with the same selected credential. Detect the shared weekly regime from GetPlanInfo, keep shared values distinct from legacy monthly values, and reuse the existing outer ring/inner fill presentation. No Grok login, browser-cookie extraction, CLI authentication dependency, or model inference is introduced.
+**Architecture:** Keep IDE connection, captured browser login, Keychain storage, credential fallback and session ownership unchanged. Read the official DashboardService at `api2.cursor.sh` with the same selected credential. Detect the shared weekly regime from GetPlanInfo, keep shared values distinct from legacy monthly values, and reuse the existing outer ring/inner fill presentation. No consumer `grok.com` login, browser-cookie extraction, CLI authentication dependency, or model inference is introduced.
 
 **Tech Stack:** Swift 6, Foundation URLSession, AppKit, XCTest; no external dependencies.
 
@@ -12,17 +12,17 @@
 
 ## Verified transport and boundaries
 
-Read-only requests using the existing IDE access token returned HTTP 200 on the four required official bundled Cursor CLI methods at `https://api2.cursor.sh/aiserver.v1.DashboardService/`: GetPlanInfo with `{}`, GetCurrentPeriodUsage with `{"personalScope":true}`, GetUserPrepaidBilling with `{}`, and GetHardLimit with `{"personalScope":true}`. A separate GetMonthlyBillingCycle request with `{}` also succeeded for research. Use Bearer authorization, application/json and Connect-Protocol-Version: 1. No team header is supplied for this personal scope. The existing cursor.com auth/me and usage-summary calls also still succeed.
+Read-only requests using the existing IDE access token returned HTTP 200 on the four required methods used by the IDE’s bundled CLI at `https://api2.cursor.sh/aiserver.v1.DashboardService/`: GetPlanInfo with `{}`, GetCurrentPeriodUsage with `{"personalScope":true}`, GetUserPrepaidBilling with `{}`, and GetHardLimit with `{"personalScope":true}`. A separate GetMonthlyBillingCycle request with `{}` also succeeded for research. Use Bearer authorization, application/json and Connect-Protocol-Version: 1. No team header is supplied for this personal scope. The existing cursor.com auth/me and usage-summary calls also still succeed.
 
 GetPlanInfo returned isMerged true and planInfo.includedUsagePeriod INCLUDED_USAGE_PERIOD_WEEKLY. Current-period planUsage.totalPercentUsed and billingCycleStart/End match the weekly period; includedUsageResetsAt agrees. Do not use the legacy summary's monthly percentages for this regime. GetMonthlyBillingCycle is the subscription billing cycle and is NOT the calendar month of spentThisMonthCents.
 
 Prepaid returns billingMode, eligible, availableCents, fundedCents, spentCents, optional spentThisMonthCents, optional autoTopUp, and topUps. Int64 protobuf JSON values are decimal strings; nonoptional proto3 zeros can be omitted. Top-up amounts here are positive, unlike the raw Grok ledger. Read only; never call a payment mutation. Confirmed charge pricing can be sub-cent while the balance remains integer cents; never calculate a replacement server balance by subtracting event prices.
 
-Personal scope only. Unsupported merged scopes must remain explicit, and cannot silently fall back to legacy percentages. Account/credential generation gates own every accepted snapshot. RPC failure is not an authority to erase otherwise valid Cursor credentials. Existing browser login remains available; unsupported cookie formats only make this enrichment unavailable.
+Personal scope only. Unsupported merged scopes must remain explicit, and cannot silently fall back to legacy percentages. Account/credential generation gates own every accepted snapshot. RPC failure is not an authority to erase otherwise valid primary IDE/dashboard credentials. Existing browser login remains available; unsupported cookie formats only make this enrichment unavailable.
 
 ## Task 1: Dashboard wire models and client
 
-Files: new CursorSharedAPIClient.swift and CursorSharedUsageModels.swift; new corresponding test files; minimal CurrentPeriodPlanUsage.totalPercentUsed addition in SplitUsageModels.swift if reused.
+Files: new GrokSharedAPIClient.swift and GrokSharedUsageModels.swift; new corresponding test files; minimal CurrentPeriodPlanUsage.totalPercentUsed addition in SplitUsageModels.swift if reused.
 
 - [x] Write failing tests for existing-cookie Bearer extraction, exact RPC URL/body/headers, redirect rejection, bounded response, invalid credentials without a request, and 401/403/network/decode distinctions.
 - [x] Implement a separate ephemeral URLSession client with fixed read-only RPC paths. Extract exactly one WorkosCursorSessionToken, decode its value once, validate the user-prefix/JWT shape, and send only the JWT to api2.cursor.sh. Never forward cookies or authorization on redirects and never log credentials or response bodies.
@@ -49,7 +49,7 @@ Task 2 completed at `81bf6f4` after independent specification and quality review
 
 ## Task 3: Existing dual-meter presentation
 
-Files: MenuBarView.swift, CircularProgressIcon.swift, CursorMeterApp.swift and narrowly affected Settings controllers; shared UI/integration tests.
+Files: MenuBarView.swift, CircularProgressIcon.swift, GrokMeterApp.swift and narrowly affected Settings controllers; shared UI/integration tests.
 
 - [x] Reuse 300 pt popover, 112 pt outer ring/inner fill and right-side readings. Weekly always outside; prepaid consumption always inside. Keep neutral unknown/no-purchase/exhausted states distinct.
 - [x] Preserve existing user/auth header and connection actions. Show remaining credit and verified purchased total; compact monthly spend/cap and auto-top-up metadata may show unavailable. Dashboard/manage-credit destinations open official pages without submitting billing changes.
@@ -61,14 +61,14 @@ Task 3 passed independent specification and quality review. Final UI copy correc
 ## Task 4: Integrated verification and local delivery
 
 - [x] Run swift test and release build, then focused fixes/retests only when justified.
-- [x] Obtain Argon High / Grok XHigh review through the already-requested rescue workflow; do not use prepaid Cursor inference for reviews. Record correction-review limits separately below.
+- [x] Obtain Argon High / Grok XHigh review through the already-requested rescue workflow; do not use prepaid Grok inference for reviews. Record correction-review limits separately below.
 - [x] Update API/design/security documentation and paired localized shared content together where affected. Preserve private billing evidence outside tracked files.
 - [x] Inspect package/signing/install effects, preserve any explicitly selected signing identity, and package a dev app after remote freshness check. Back up an installed bundle before replacing it if installation is authorized.
 - [ ] Verify the local app with the existing IDE login, fresh API values, visible native dual meter, refresh and account lifecycle. Capture affected screenshots with synthetic identity or cropped user information. Report source/test/build/installed-app evidence separately; keep unresolved cap/coverage semantics explicit.
 
 2026-11-18 follow-up: the actual `premium` membership exposed a legacy-only
 personal-scope allowlist that all earlier `pro` fixtures missed. The four current
-individual wire tokens were verified in the official Cursor client and added
+individual wire tokens were verified in the official Grok client and added
 without changing authentication or layout. The regressions failed before the fix;
 full regression passed 1,250 tests, release build passed, and independent spec plus
 fresh Argon High/Grok XHigh inline quality reviews approved the correction.
@@ -79,4 +79,4 @@ native Refresh usage reported Updated. This closes the core personal-account
 display/refresh gap. The broader checkbox remains open for interactive account
 switching and keyboard-focus checks; those are not claimed from fixture tests.
 
-Development candidates were packaged and installed with verified backups and matching executable hashes. The unchanged startup Keychain read is waiting for a macOS access grant, so native acceptance is still pending. Argon High approved the initial native candidate. Grok XHigh's initial and correction reviews identified unsupported membership transitions, the no-purchase track, a missing Settings preview flag, and ring-stroke test coverage. These were corrected with RED/GREEN tests and independent native specification/quality reviews. The final full regression passed 1,247 tests. Argon correction review ended without an answer after a file-read permission denial and is not counted as a pass. The final one-line Settings wiring correction has local review/test evidence, without a further external-model approval claim. No additional paid Cursor inference was used.
+Development candidates were packaged and installed with verified backups and matching executable hashes. The unchanged startup Keychain read is waiting for a macOS access grant, so native acceptance is still pending. Argon High approved the initial native candidate. Grok XHigh's initial and correction reviews identified unsupported membership transitions, the no-purchase track, a missing Settings preview flag, and ring-stroke test coverage. These were corrected with RED/GREEN tests and independent native specification/quality reviews. The final full regression passed 1,247 tests. Argon correction review ended without an answer after a file-read permission denial and is not counted as a pass. The final one-line Settings wiring correction has local review/test evidence, without a further external-model approval claim. No additional paid Grok inference was used.

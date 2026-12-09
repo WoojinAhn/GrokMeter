@@ -155,7 +155,7 @@ def validate_completion(path, scenario, run_id):
             or type(result.get("completedCollections")) is not int
             or result["completedCollections"] != 2):
         raise GateError("Completion has wrong schema, nonce, scenario, status, or refresh/collection count")
-    for field, expected in (("todayCursorPercent", 10), ("todayOtherPercent", 20)):
+    for field, expected in (("todayGrokPercent", 10), ("todayOtherPercent", 20)):
         value = result.get(field)
         if not (type(value) in (int, float) and value == expected and math.isfinite(value)):
             raise GateError(f"Completion has wrong {field}")
@@ -168,7 +168,7 @@ def run_scenario(executable, scenario, timeout):
         "scenario": scenario, "runID": run_id, "timeoutSeconds": timeout,
         "status": "failed", "exitCode": None, "timedOut": False,
     }
-    with tempfile.TemporaryDirectory(prefix=f"cursormeter-{scenario}-") as directory:
+    with tempfile.TemporaryDirectory(prefix=f"grokmeter-{scenario}-") as directory:
         root = Path(directory).resolve()
         home, temp = root / "home", root / "tmp"
         home.mkdir()
@@ -242,7 +242,7 @@ def verify_archive(archive, expected_arch, expected_version, timeout, negative_c
     try:
         report["osBuild"] = checked_command(["/usr/bin/sw_vers", "--buildVersion"])
         report["archive"]["sha256"] = sha256(archive)
-        with tempfile.TemporaryDirectory(prefix="cursormeter-release-") as directory:
+        with tempfile.TemporaryDirectory(prefix="grokmeter-release-") as directory:
             bundle = extract_archive(archive, Path(directory) / "extracted")
             executable, report["executable"] = inspect_bundle(
                 bundle, expected_arch, expected_version

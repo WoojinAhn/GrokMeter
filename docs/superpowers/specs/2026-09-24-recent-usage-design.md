@@ -3,7 +3,7 @@
 Date: 2026-09-24  
 Status: Finalized after independent Grok 4.7, Muse Spark 1.3, and Opus 5.5 review
 Baseline: `origin/main` at `303a11c`  
-Implementation issue: [#118](https://github.com/WoojinAhn/CursorMeter/issues/118).
+Implementation issue: [#118](https://github.com/WoojinAhn/GrokMeter/issues/118).
 
 ## Outcome and Boundaries
 
@@ -13,8 +13,8 @@ one bounded snapshot so a restart can show saved data and its original timestamp
 The existing popover refresh arrow and the new Settings refresh button share
 request coordination and a minimum three-second guard.
 
-Cursor remains the source of truth for full history and billing. This is a recent
-snapshot with an Open Cursor link, not a historical ledger. There is no load-more
+Grok remains the source of truth for full history and billing. This is a recent
+snapshot with an Open Dashboard link, not a historical ledger. There is no load-more
 control, date search, export, accumulated archive, or new polling loop. The list
 limit is a product boundary; existing weekly retrieval still fetches more rows
 when required for the chart.
@@ -28,13 +28,13 @@ Do not redesign unrelated settings, notifications, updates, or billing logic.
 - `UsageViewModel.refresh()` fetches the summary, request counts, and user info,
   and also retrieves weekly events. A running refresh currently drops another
   refresh through `isRefreshing`; it has no three-second manual guard.
-- `CursorAPIClient.fetchWeeklyUsage` calls
+- `GrokAPIClient.fetchWeeklyUsage` calls
   `POST /api/dashboard/get-filtered-usage-events`. Personal requests use
   `teamId: 0` and omit `userId`; team requests include resolved team and user IDs.
 - The collector requests 100 rows per page, up to five pages, newest first, with
   the existing seven-day stopping rule. Turning off the weekly chart only hides
   the chart; it currently does not disable these requests.
-- The default periodic interval is five minutes. Cursor activity uses a local
+- The default periodic interval is five minutes. Grok activity uses a local
   file-change signal, a five-second debounce, and a 60-second activity throttle.
   The signal does not contain usage data and does not observe other computers.
 - A read-only live check confirmed that included events can still contain
@@ -45,8 +45,8 @@ Do not redesign unrelated settings, notifications, updates, or billing logic.
   page fails. Its optimistic path also starts before account verification, so
   first-page publication must use the same account validation as other results.
 
-References: `docs/API_REFERENCE.md`, `Sources/CursorMeter/UsageViewModel.swift`,
-`WeeklyUsageModels.swift`, `CursorAPIClient.swift`, and `CursorActivityWatcher.swift`.
+References: `docs/API_REFERENCE.md`, `Sources/GrokMeter/UsageViewModel.swift`,
+`WeeklyUsageModels.swift`, `GrokAPIClient.swift`, and `GrokActivityWatcher.swift`.
 
 ## Settings and Display Contract
 
@@ -92,7 +92,7 @@ The Local/UTC control defaults to Local and remembers the selected mode on this
 Mac. Local follows the system time zone, including changes while the app runs.
 Apply the selection to both event timestamps and the snapshot timestamp. Store
 absolute instants, never preformatted strings. A mode change only reformats the
-snapshot: it neither contacts Cursor nor updates the saved timestamp or ordering.
+snapshot: it neither contacts Grok nor updates the saved timestamp or ordering.
 Show the active time-zone abbreviation/offset compactly; expose its full identifier
 in help. Event dates may omit the year for the current year; snapshot dates include
 the year so an old restored snapshot cannot appear to have been saved today.
@@ -160,7 +160,7 @@ later page, the same shape retains the weekly collector's existing stop semantic
 Unrelated/malformed shapes such as `{}`, `{error: ...}`, or nonempty all-invalid
 event rows are unavailable, not a successful empty snapshot.
 
-This adds zero automatic Cursor requests relative to the existing refresh
+This adds zero automatic Grok requests relative to the existing refresh
 pipeline. Existing 100-row weekly pages, stopping conditions, and five-page cap
 remain unchanged even when the chart is hidden. A first page with fewer than 30
 usable rows remains shorter; never fill the list from page two.
@@ -266,7 +266,7 @@ set before the initial network authentication completes. Apply these rules:
 The early-restore check trades some cache hits for account isolation: a rotated
 credential may require identity validation before saved rows can be displayed.
 It does not add authentication calls; it uses the existing chain. Do not expand
-the app's authentication permissions or read Cursor refresh tokens.
+the app's authentication permissions or read Grok refresh tokens.
 
 ## Shared Refresh and Feedback
 
@@ -358,7 +358,7 @@ the successful meter refresh time.
 
 ## Multiple Devices
 
-The source is Cursor's account-scoped event response. Each Mac keeps its own
+The source is Grok's account-scoped event response. Each Mac keeps its own
 bounded cache, refresh schedule, and guard. Local file activity is only an early
 refresh trigger; interval refresh remains active without local activity so usage
 from another device can become visible. No device-to-device synchronization or
@@ -374,7 +374,7 @@ two-device propagation latency have not been measured; this is not realtime.
 | Shared refresh timing helper | Monotonic admission/feedback deadlines and deterministic test clock; no independent polling |
 | `UsageViewModel.swift` | Wire both consumers to existing retrieval, validate session/scope, expose observable state and actions |
 | `SettingsUsageTabViewController.swift` | Native compact list, states, timestamps, Local/UTC selector, Refresh, and dashboard link |
-| `SettingsTabViewController.swift` and `CursorMeterApp.swift` | Register tab, preferred-size changes, observation re-arming for all new visible state |
+| `SettingsTabViewController.swift` and `GrokMeterApp.swift` | Register tab, preferred-size changes, observation re-arming for all new visible state |
 | `MenuBarView.swift` | Route existing arrow through shared state and render its truthful meter outcome |
 
 Keep new persistence, formatting, and timing logic in focused files rather than
@@ -387,7 +387,7 @@ or independent synchronization service is required.
 Select tests before implementation and add logic and integration tests with the
 feature. Tests must use MockURLProtocol, temporary directories, injected clocks,
 and existing notification/keychain seams. Never use real credentials, the real
-Keychain, live Cursor requests, or UNUserNotificationCenter in the test host.
+Keychain, live Grok requests, or UNUserNotificationCenter in the test host.
 
 1. Opening/reopening Usage or changing Local/UTC issues zero HTTP requests.
 2. One admitted existing refresh feeds both event consumers with zero added
@@ -431,7 +431,7 @@ Keychain, live Cursor requests, or UNUserNotificationCenter in the test host.
 ## Review and Delivery
 
 The user authorized autonomous design choices, issue creation after spec review,
-implementation, and independent Cursor reviews at important checkpoints using
+implementation, and independent Grok reviews at important checkpoints using
 the latest available Grok, Muse, and Opus 5.5. No further routine selection or
 implementation approval is needed. Release/deployment is outside this task.
 

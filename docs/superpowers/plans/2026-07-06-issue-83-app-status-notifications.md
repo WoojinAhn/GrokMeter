@@ -12,7 +12,7 @@
 
 - Tests must never call `UNUserNotificationCenter.current()` or touch the real Keychain (CLAUDE.md).
 - `UsageViewModel` is `@Observable`; seams carry `@ObservationIgnored`. No new UI-read observable state → no `withObservationTracking` changes.
-- Notification copy (exact): title `"CursorMeter update available"`, body `"v<version> is out — click to see what's new."`; title `"Cursor connection trouble"`, body `"Usage refresh has failed 5 times in a row. Data may be stale."`
+- Notification copy (exact): title `"GrokMeter update available"`, body `"v<version> is out — click to see what's new."`; title `"Grok connection trouble"`, body `"Usage refresh has failed 5 times in a row. Data may be stale."`
 - Identifiers (exact): `"update-available"`, `"refresh-failing"`; userInfo key `"releaseURL"` (String value).
 - Settings toggle label (exact): `"App status notifications (new version · connection errors)"`, default ON.
 - Commit format: `[#83] <type>: description`.
@@ -23,19 +23,19 @@
 ### Task 1: Decision logic + settings persistence (UsageViewModel)
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (SettingsKey enum ~line 12; Settings vars ~line 137; setters ~line 734; `loadSettings` ~line 801)
-- Test: `Tests/CursorMeterTests/AppStatusNotificationTests.swift` (create)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (SettingsKey enum ~line 12; Settings vars ~line 137; setters ~line 734; `loadSettings` ~line 801)
+- Test: `Tests/GrokMeterTests/AppStatusNotificationTests.swift` (create)
 
 **Interfaces:**
 - Produces: `UsageViewModel.shouldNotifyUpdate(version:lastNotified:enabled:) -> Bool`, `UsageViewModel.shouldNotifyRefreshFailing(failureCount:enabled:) -> Bool` (both `nonisolated static`), `var appStatusNotificationEnabled: Bool` (default true), `func setAppStatusNotificationEnabled(_:)`, SettingsKey cases `.appStatusNotificationEnabled` / `.lastNotifiedUpdateVersion`.
 
 - [ ] **Step 1: Write the failing tests**
 
-Create `Tests/CursorMeterTests/AppStatusNotificationTests.swift`:
+Create `Tests/GrokMeterTests/AppStatusNotificationTests.swift`:
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 /// Tests for #83 app-status notifications: release-available and
 /// refresh-failing decision logic, dedup, and settings persistence.
@@ -114,7 +114,7 @@ Expected: compile FAILURE — `shouldNotifyUpdate`, `shouldNotifyRefreshFailing`
 
 - [ ] **Step 3: Implement**
 
-In `Sources/CursorMeter/UsageViewModel.swift`:
+In `Sources/GrokMeter/UsageViewModel.swift`:
 
 Add to `SettingsKey` (after `case weeklyChartStyle`):
 
@@ -171,7 +171,7 @@ Expected: all listed tests PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/AppStatusNotificationTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/AppStatusNotificationTests.swift
 git commit -m "[#83] feat: app-status notification decision logic + unified toggle persistence
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -182,9 +182,9 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 2: NotificationManager — notify methods + enum click router
 
 **Files:**
-- Modify: `Sources/CursorMeter/NotificationManager.swift` (`sendNotification` ~line 176; Click Routing section ~line 219)
-- Modify: `Sources/CursorMeter/CursorMeterApp.swift:271` (only the `opensLoginWindow` call site — full delegate rework is Task 4, but the build must stay green when the boolean router is removed)
-- Test: `Tests/CursorMeterTests/NotificationManagerTests.swift` (~line 200: replace the three `opensLoginWindow` tests)
+- Modify: `Sources/GrokMeter/NotificationManager.swift` (`sendNotification` ~line 176; Click Routing section ~line 219)
+- Modify: `Sources/GrokMeter/GrokMeterApp.swift:271` (only the `opensLoginWindow` call site — full delegate rework is Task 4, but the build must stay green when the boolean router is removed)
+- Test: `Tests/GrokMeterTests/NotificationManagerTests.swift` (~line 200: replace the three `opensLoginWindow` tests)
 
 **Interfaces:**
 - Produces: `NotificationClickAction` enum (`.openLoginWindow` / `.openReleaseURL(URL)` / `.openPopover` / `.none`), `NotificationManager.clickAction(forNotificationIdentifier:userInfo:)`, `NotificationManager.updateAvailableIdentifier`, `.refreshFailingIdentifier`, `.releaseURLUserInfoKey`, `makeUpdateAvailableBody(version:)`, `func notifyUpdateAvailable(version:releaseURL:)`, `func notifyRefreshFailing()`.
@@ -192,7 +192,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 
 - [ ] **Step 1: Write the failing tests**
 
-In `Tests/CursorMeterTests/NotificationManagerTests.swift`, DELETE the three tests that call `NotificationManager.opensLoginWindow` (around lines 205–230) and add:
+In `Tests/GrokMeterTests/NotificationManagerTests.swift`, DELETE the three tests that call `NotificationManager.opensLoginWindow` (around lines 205–230) and add:
 
 ```swift
     // MARK: - Click routing (#79, #83)
@@ -219,11 +219,11 @@ In `Tests/CursorMeterTests/NotificationManagerTests.swift`, DELETE the three tes
     func testClickActionUpdateAvailableParsesReleaseURL() {
         let action = NotificationManager.clickAction(
             forNotificationIdentifier: NotificationManager.updateAvailableIdentifier,
-            userInfo: [NotificationManager.releaseURLUserInfoKey: "https://github.com/WoojinAhn/CursorMeter/releases/tag/v0.8.0"]
+            userInfo: [NotificationManager.releaseURLUserInfoKey: "https://github.com/WoojinAhn/GrokMeter/releases/tag/v0.8.0"]
         )
         XCTAssertEqual(
             action,
-            .openReleaseURL(URL(string: "https://github.com/WoojinAhn/CursorMeter/releases/tag/v0.8.0")!)
+            .openReleaseURL(URL(string: "https://github.com/WoojinAhn/GrokMeter/releases/tag/v0.8.0")!)
         )
     }
 
@@ -280,7 +280,7 @@ Expected: compile FAILURE — `clickAction`, `NotificationClickAction`, new iden
 
 - [ ] **Step 3: Implement**
 
-In `Sources/CursorMeter/NotificationManager.swift`:
+In `Sources/GrokMeter/NotificationManager.swift`:
 
 Add `userInfo` to `sendNotification` (existing call sites unaffected by the default):
 
@@ -336,7 +336,7 @@ Add a new section before `// MARK: - Notification Click Routing (#79)`:
 
     func notifyUpdateAvailable(version: String, releaseURL: String) async {
         await sendNotification(
-            title: "CursorMeter update available",
+            title: "GrokMeter update available",
             body: Self.makeUpdateAvailableBody(version: version),
             identifier: Self.updateAvailableIdentifier,
             userInfo: [Self.releaseURLUserInfoKey: releaseURL]
@@ -345,7 +345,7 @@ Add a new section before `// MARK: - Notification Click Routing (#79)`:
 
     func notifyRefreshFailing() async {
         await sendNotification(
-            title: "Cursor connection trouble",
+            title: "Grok connection trouble",
             body: "Usage refresh has failed \(UsageViewModel.staleThreshold) times in a row. Data may be stale.",
             identifier: Self.refreshFailingIdentifier
         )
@@ -394,7 +394,7 @@ enum NotificationClickAction: Sendable, Equatable {
 }
 ```
 
-In `Sources/CursorMeter/CursorMeterApp.swift:271`, keep the build green by migrating the call site minimally (full switch lands in Task 4):
+In `Sources/GrokMeter/GrokMeterApp.swift:271`, keep the build green by migrating the call site minimally (full switch lands in Task 4):
 
 ```swift
         if NotificationManager.clickAction(
@@ -411,7 +411,7 @@ Expected: PASS (including migrated routing tests).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/NotificationManager.swift Sources/CursorMeter/CursorMeterApp.swift Tests/CursorMeterTests/NotificationManagerTests.swift
+git add Sources/GrokMeter/NotificationManager.swift Sources/GrokMeter/GrokMeterApp.swift Tests/GrokMeterTests/NotificationManagerTests.swift
 git commit -m "[#83] feat: update-available/refresh-failing notifications + enum click router
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -422,8 +422,8 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 3: UsageViewModel — update-check funnel, seams, failure trigger
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (init ~line 220; refresh success path ~line 398; forbidden/generic catch ~lines 469/472; seams near `sessionExpiredNotifier` ~line 180; `checkForUpdate` ~line 779)
-- Test: `Tests/CursorMeterTests/AppStatusNotificationTests.swift` (extend)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (init ~line 220; refresh success path ~line 398; forbidden/generic catch ~lines 469/472; seams near `sessionExpiredNotifier` ~line 180; `checkForUpdate` ~line 779)
+- Test: `Tests/GrokMeterTests/AppStatusNotificationTests.swift` (extend)
 
 **Interfaces:**
 - Consumes: Task 1's `shouldNotifyUpdate`/`shouldNotifyRefreshFailing`, Task 1's SettingsKey cases.
@@ -438,7 +438,7 @@ Append to `AppStatusNotificationTests.swift` (inside the class). Reuse the `Stal
 
     private static let release = UpdateChecker.Release(
         tagName: "v9.9.9",
-        htmlURL: "https://github.com/WoojinAhn/CursorMeter/releases/tag/v9.9.9",
+        htmlURL: "https://github.com/WoojinAhn/GrokMeter/releases/tag/v9.9.9",
         version: "9.9.9"
     )
 
@@ -504,7 +504,7 @@ Append to `AppStatusNotificationTests.swift` (inside the class). Reuse the `Stal
     private func makeFailingViewModel(spy: Spy) -> UsageViewModel {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let vm = UsageViewModel(apiClient: CursorAPIClient(configuration: config))
+        let vm = UsageViewModel(apiClient: GrokAPIClient(configuration: config))
         vm.keychainDeleteHandler = {}
         vm.sessionExpiredNotifier = { spy.sessionExpiredCount += 1 }
         vm.refreshFailingNotifier = { spy.refreshFailingCount += 1 }
@@ -583,7 +583,7 @@ Re-arm-after-recovery is covered by the existing counter-reset behavior (`consec
     }
 ```
 
-(`successHandler` is the static fixture from `Tests/CursorMeterTests/StaleDataTests.swift:41-70` — copy it whole, comment included, so percent-used stays low and no threshold notification path is reachable.)
+(`successHandler` is the static fixture from `Tests/GrokMeterTests/StaleDataTests.swift:41-70` — copy it whole, comment included, so percent-used stays low and no threshold notification path is reachable.)
 
 - [ ] **Step 2: Run tests to verify they fail**
 
@@ -592,14 +592,14 @@ Expected: compile FAILURE — `recordUpdateCheckResult`, `UpdateCheckSource`, `u
 
 - [ ] **Step 3: Implement**
 
-In `Sources/CursorMeter/UsageViewModel.swift`:
+In `Sources/GrokMeter/UsageViewModel.swift`:
 
 Add after the `sessionExpiredNotifier` declaration (~line 180):
 
 ```swift
     /// App-status notification hooks (#83), injectable for tests. Unlike
     /// `sessionExpiredNotifier` these have NO real fallback: nil → skip.
-    /// Production wires them in CursorMeterApp; a nil seam must never reach
+    /// Production wires them in GrokMeterApp; a nil seam must never reach
     /// UNUserNotificationCenter (SPM test host crash) or queue work.
     @ObservationIgnored internal var updateAvailableNotifier: (@MainActor (_ version: String, _ releaseURL: String) async -> Void)?
     @ObservationIgnored internal var refreshFailingNotifier: (@MainActor () async -> Void)?
@@ -697,7 +697,7 @@ Expected: ALL tests pass (StaleDataTests and SessionExpiryTests must stay green 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/AppStatusNotificationTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/AppStatusNotificationTests.swift
 git commit -m "[#83] feat: update-check funnel + refresh-failing trigger with notifier seams
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -708,7 +708,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 4: AppDelegate — click-action switch + notifier wiring
 
 **Files:**
-- Modify: `Sources/CursorMeter/CursorMeterApp.swift` (`applicationDidFinishLaunching` ~line 33; `userNotificationCenter(_:didReceive:)` ~line 265)
+- Modify: `Sources/GrokMeter/GrokMeterApp.swift` (`applicationDidFinishLaunching` ~line 33; `userNotificationCenter(_:didReceive:)` ~line 265)
 
 **Interfaces:**
 - Consumes: `NotificationManager.clickAction(forNotificationIdentifier:userInfo:)`, `NotificationClickAction`, `notifyUpdateAvailable(version:releaseURL:)`, `notifyRefreshFailing()`, `ExternalURL.openGitHub(_:)`, existing `showPopover()` / `showLogin()`.
@@ -780,7 +780,7 @@ Expected: build succeeds, all tests pass.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add Sources/CursorMeter/CursorMeterApp.swift
+git add Sources/GrokMeter/GrokMeterApp.swift
 git commit -m "[#83] feat: route notification clicks via enum router; wire app-status notifiers
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -791,7 +791,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 5: Settings toggle UI
 
 **Files:**
-- Modify: `Sources/CursorMeter/SettingsViewController.swift` (property list ~line 16; `updateUI()` ~line 156; `makeNotificationsSection()` ~line 222; actions ~line 472)
+- Modify: `Sources/GrokMeter/SettingsViewController.swift` (property list ~line 16; `updateUI()` ~line 156; `makeNotificationsSection()` ~line 222; actions ~line 472)
 
 **Interfaces:**
 - Consumes: `viewModel.appStatusNotificationEnabled`, `viewModel.setAppStatusNotificationEnabled(_:)` (Task 1).
@@ -839,7 +839,7 @@ Expected: build succeeds, all tests pass.
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Sources/CursorMeter/SettingsViewController.swift
+git add Sources/GrokMeter/SettingsViewController.swift
 git commit -m "[#83] feat: unified app-status notifications toggle in settings
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -865,20 +865,20 @@ git checkout main && git merge --no-ff feature/83-app-status-notifications -m "M
 - [ ] **Step 3: Reinstall the local app** (CLAUDE.md sequence)
 
 ```bash
-pkill -9 -x CursorMeter
-rm -rf /Applications/CursorMeter.app CursorMeter.app
+pkill -9 -x GrokMeter
+rm -rf /Applications/GrokMeter.app GrokMeter.app
 bash Scripts/package_app.sh
-cp -r CursorMeter.app /Applications/
-open /Applications/CursorMeter.app
+cp -r GrokMeter.app /Applications/
+open /Applications/GrokMeter.app
 ```
 
 - [ ] **Step 4: Verify via unified log** (local build stamps 0.1.0 → the release notification should fire once for the current latest GitHub version)
 
 ```bash
-sleep 20 && /usr/bin/log show --predicate 'subsystem == "com.cursormeter"' --info --debug --last 2m | grep -i "notification\|update"
+sleep 20 && /usr/bin/log show --predicate 'subsystem == "com.grokmeter"' --info --debug --last 2m | grep -i "notification\|update"
 ```
 
-Expected: `Update available: 0.1.0 → <latest>` and `Notification sent: CursorMeter update available` (first run only; relaunching must NOT re-send — dedup via `lastNotifiedUpdateVersion`).
+Expected: `Update available: 0.1.0 → <latest>` and `Notification sent: GrokMeter update available` (first run only; relaunching must NOT re-send — dedup via `lastNotifiedUpdateVersion`).
 
 - [ ] **Step 5: Close the issue**
 

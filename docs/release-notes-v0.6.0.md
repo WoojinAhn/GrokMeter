@@ -1,42 +1,10 @@
-## Install
+## Installation
 
-### Quick Install (recommended)
-
-Downloads, unzips, removes quarantine, and moves to `/Applications` automatically. ([view script](https://github.com/WoojinAhn/CursorMeter/blob/main/Scripts/install.sh))
-
-```bash
-curl -sL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/main/Scripts/install.sh | bash
-```
-
-### Manual Install
-1. Download **CursorMeter-0.6.0.zip** below
-2. Unzip the archive
-3. Remove quarantine: `xattr -cr CursorMeter.app`
-4. If upgrading, quit the running app first (menu bar → Quit)
-5. Move `CursorMeter.app` to `/Applications`
-6. Launch from Applications or Spotlight
-
----
+This archived release note is historical. Use the [current installation guide](../README.md#installation) for supported downloads and upgrade steps.
 
 ## 설치
 
-### 빠른 설치 (권장)
-
-다운로드, 압축 해제, 격리 해제, `/Applications` 이동을 자동으로 수행합니다. ([스크립트 보기](https://github.com/WoojinAhn/CursorMeter/blob/main/Scripts/install.sh))
-
-```bash
-curl -sL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/main/Scripts/install.sh | bash
-```
-
-### 수동 설치
-1. 아래에서 **CursorMeter-0.6.0.zip** 다운로드
-2. 압축 해제
-3. 격리 해제: `xattr -cr CursorMeter.app`
-4. 업그레이드 시, 실행 중인 앱 먼저 종료 (메뉴바 → Quit)
-5. `CursorMeter.app`을 `/Applications`로 이동
-6. Applications 또는 Spotlight에서 실행
-
----
+이 문서는 과거 릴리스 기록입니다. 지원되는 다운로드와 업그레이드 방법은 [현재 설치 안내](../README.ko.md#설치)를 확인하세요.
 
 ## ✨ What's New
 
@@ -62,7 +30,7 @@ The selection persists across launches; tier classification and intensity are un
 - **Percent-only enterprise plans** still don't engage the on-demand latch (carried over from v0.4.0).
 - **Passkey / WebAuthn login still not supported.** Same Apple Developer Program entitlement constraint as before — fall back to password + 2FA, an email code, or sign in with GitHub.
 
-**Full Changelog**: https://github.com/WoojinAhn/CursorMeter/compare/v0.5.0...v0.6.0
+**Full Changelog**: https://github.com/WoojinAhn/GrokMeter/compare/v0.5.0...v0.6.0
 
 ---
 
@@ -86,6 +54,6 @@ Settings → Usage Jump 에 **Style** 행이 추가되어, 메뉴바 점프 이�
 
 ## ⚠️ 알려진 한계
 
-- **주간 차트는 엔터프라이즈 팀 계정 전용.** 개인 Pro / Free 플랜에서는 차트가 표시되지 않습니다 — 데이터 소스(Cursor 대시보드 엔드포인트)가 팀 계정 외에는 빈 응답을 반환하기 때문.
+- **주간 차트는 엔터프라이즈 팀 계정 전용.** 개인 Pro / Free 플랜에서는 차트가 표시되지 않습니다 — 데이터 소스(Grok 대시보드 엔드포인트)가 팀 계정 외에는 빈 응답을 반환하기 때문.
 - **퍼센트 전용 엔터프라이즈 플랜**에서는 여전히 on-demand latch가 작동하지 않습니다 (v0.4.0에서 이어진 한계).
 - **Passkey / WebAuthn 로그인은 여전히 지원되지 않습니다.** 동일한 Apple Developer Program entitlement 제약 — 비밀번호 + 2FA, 이메일 인증 코드, 또는 GitHub 로그인으로 대체해주세요.

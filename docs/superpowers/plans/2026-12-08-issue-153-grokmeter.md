@@ -2,9 +2,9 @@
 
 > **For agentic workers:** Use superpowers:subagent-driven-development to implement and review each task before starting its dependent task.
 
-**Goal:** Ship GrokMeter with the authorized shared-usage changes while preserving existing CursorMeter users' authentication, preferences, and update path.
+**Goal:** Ship GrokMeter with the authorized shared-usage changes while preserving existing GrokMeter users' authentication, preferences, and update path.
 
-**Architecture:** Rename the public package/product, app bundle, executable, and distribution contracts. Keep the internal Swift module and persistent identities stable. The installer validates a new archive before touching either installed name, backs up displaced bundles, and restores them on failed replacement.
+**Architecture:** Rename the public package/product, app bundle, executable, and distribution contracts. This public-name phase retained the prior internal module and persistent identities. Issue #157 subsequently renames owned modules and source paths while retaining only required compatibility contracts. The installer validates a new archive before touching either installed name, backs up displaced bundles, and restores them on failed replacement.
 
 **Tech Stack:** Swift 6/AppKit, SwiftPM, Bash, Python unittest, GitHub Actions.
 
@@ -13,7 +13,7 @@
 - Issue: #153. Starting revision: `3649d6efe99ced1c62cd5160858298ff9f683fe0`.
 - Reuse the clean isolated PR worktree; preserve unrelated root-checkout changes.
 - Public name: `GrokMeter`. Preserve `com.woojin.CursorMeter`, `com.cursormeter.session`, `cursor-cookie-header`, `Application Support/CursorMeter`, and existing `CM_*` build contracts.
-- Keep `Sources/CursorMeter`, `Tests/CursorMeterTests`, module names, upstream Cursor APIs/IDE names, and `com.cursormeter` logging subsystem unchanged.
+- The original scope deferred internal naming. Issue #157 supersedes that decision: current source/test paths and the logging subsystem now use Grok names, while actual external API/IDE contracts remain stable.
 - The user confirmed both app and GitHub repository rename. Canonical repository URLs use `WoojinAhn/GrokMeter`; local checkout/worktree paths remain unchanged.
 - Publish canonical GrokMeter archives only. Do not indefinitely duplicate legacy app layouts. The new installer handles old release assets during rollout. Previously copied, tag-pinned installers cannot migrate the new layout; document replacement commands and update current installation guidance.
 - Do not promise preserved login-item registration merely from an unchanged bundle ID. Inspect the actual upgraded registration and report limitations.
@@ -21,17 +21,11 @@
 
 ## Task 1: Public product and artifact contract
 
-**Files:** `Package.swift`, `Scripts/package_app.sh`, `Scripts/release_artifacts.py`, `Scripts/test_release_app.py`, related `Scripts/tests/`, `Sources/CursorMeter/CursorMeterApp.swift`, `SharedUsagePresentation.swift`, `Tests/CursorMeterTests/SharedUsageUITests.swift`.
+**Files:** `Package.swift`, `Scripts/package_app.sh`, `Scripts/release_artifacts.py`, `Scripts/test_release_app.py`, related `Scripts/tests/`, `Sources/GrokMeter/GrokMeterApp.swift`, `SharedUsagePresentation.swift`, `Tests/GrokMeterTests/SharedUsageUITests.swift`.
 
 - [x] Add failing packaging assertions for GrokMeter display name, executable, and preserved bundle ID/designated requirement; update artifact fixtures to require the new layout.
 - [x] Run the affected Python suites and record the naming failures.
-- [x] Add an explicit SwiftPM public product while retaining the existing testable module:
-
-```swift
-name: "GrokMeter",
-platforms: [.macOS(.v14)],
-products: [.executable(name: "GrokMeter", targets: ["CursorMeter"])],
-```
+- [x] Add the explicit GrokMeter SwiftPM public product. The initially retained testable module is renamed by #157; see the current `Package.swift` for its mapping.
 
 - [x] Set the package script's `APP_NAME="GrokMeter"`; use `${APP_NAME}` for the three display/executable plist values while preserving the literal bundle ID and signing requirement.
 - [x] Update only the app-brand tooltip/AX labels and artifact names/paths. Reject an archive whose internal bundle/executable does not match the declared GrokMeter contract.

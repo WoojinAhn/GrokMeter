@@ -9,12 +9,12 @@ Date: 2026-10-03.
 Baseline: `origin/main` at `8c71cbb5159c9a73b6c4c73fe00b6e5a3dcb4c30`.
 Owner-approved layout: A, two stacked percentages to the right of the existing circle.
 Local visual reference: `docs/mockup-132.html` (not a committed release asset).
-Implementation issue: https://github.com/WoojinAhn/CursorMeter/issues/132.
+Implementation issue: https://github.com/WoojinAhn/GrokMeter/issues/132.
 
 ## 1. Intent and authority
 
 Make both split-pool percentages readable without hovering or opening the popover,
-while keeping CursorMeter's circle and limiting menu-bar width. The owner rejected
+while keeping GrokMeter's circle and limiting menu-bar width. The owner rejected
 a horizontal pair and selected layout A, then explicitly required control from
 Settings. Existing hover content may remain unchanged.
 
@@ -108,7 +108,7 @@ formatter supplies one.
 
 - Upper row = the pool assigned to the **outer ring**.
 - Lower row = the pool assigned to the **center**.
-- Default placement therefore displays Other Models above Cursor Models.
+- Default placement therefore displays Other Models above Grok Models.
 - Changing **Outer ring** swaps both the circle assignment and the numeric order
   in the same rendering update. No independent row-order preference is introduced.
 - Align the rows on their trailing edge. Use monospaced digits in the system font,
@@ -229,7 +229,7 @@ this new block is not authorization to change legacy/base-image or tooltip polic
 ## 7. Rendering and jump ownership
 
 Current implementation draws status text into images. `JumpEffectCoordinator`
-temporarily replaces `button.image`, while `CursorMeterApp.updateStatusItem()`
+temporarily replaces `button.image`, while `GrokMeterApp.updateStatusItem()`
 skips image updates during that swap. Simply appending two rows to the normal image
 would lose or freeze them during a jump.
 
@@ -265,10 +265,10 @@ a general jump/coordinator refactor.
 ## 8. Observation and accessibility
 
 Add the persisted Boolean and any new presentation dependencies to the relevant
-`CursorMeterApp` Observation tracking blocks and Settings updates. Preserve the
+`GrokMeterApp` Observation tracking blocks and Settings updates. Preserve the
 existing `withObservationTracking` + MainActor re-arm pattern.
 
-Keep tooltip content and the existing `CursorMeter usage` accessibility label and
+Keep tooltip content and the existing `GrokMeter usage` accessibility label and
 pool-named accessibility value. Do not expose two ambiguous, unlabeled AX numbers,
 duplicate the existing spoken percentages, or let the glyph replacement alter the
 meaning read by VoiceOver. Plain tooltip/AX text continues to name pools and
@@ -289,7 +289,7 @@ Expected areas, subject to narrow extraction if a pure helper improves testabili
 | `UsageViewModel.swift` | Persist the independent Boolean using existing patterns. |
 | `SplitUsagePresentation.swift` / a small pure menu-bar presentation helper | Reuse ordered pool percentage strings and derive effective visibility; no new ownership rules. |
 | `CircularProgressIcon.swift` / a small compositor beside it | Measure and draw icon + two lines, optionally substituting a jump glyph. |
-| `CursorMeterApp.swift` | Observation, presentation selection, and current-state image wiring. |
+| `GrokMeterApp.swift` | Observation, presentation selection, and current-state image wiring. |
 | `JumpEffectCoordinator.swift` | Narrow active-glyph/composition integration only. |
 | `SettingsAppearanceTabViewController.swift` | Switch, split-only visibility, and proportional preview. |
 | Relevant tests and paired documentation | Critical state/persistence/integration regressions and user-facing option documentation. |
@@ -352,7 +352,7 @@ already run for this documentation task.
 ## 11. Review and completion
 
 Review this whole contract against the current source, not just the visual mockup.
-Request independent Cursor reviews from live-roster Grok, Gemini, and Opus 5.5
+Request independent Grok reviews from live-roster Grok, Gemini, and Opus 5.5
 variants; record exact requested/reported model IDs and job receipts locally.
 
 The coordinator adjudicates findings against the code and owner decisions,

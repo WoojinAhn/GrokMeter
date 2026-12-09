@@ -8,7 +8,7 @@ Developer ID signing and notarization are tracked separately in [#31](https://gi
 
 The GrokMeter rename retains the `com.woojin.CursorMeter` bundle identifier and
 designated requirement. Keep the same selected identity when replacing a local
-CursorMeter build; changing the app name does not require a new certificate.
+GrokMeter build; changing the app name does not require a new certificate.
 
 ## One-time setup
 
@@ -79,7 +79,7 @@ Never remove an existing credential or relax its access controls to bypass a pro
 
 Measured on macOS 26.6.2 (Apple Silicon): the isolated read/update and negative
 controls passed, cleanup succeeded, and search/default preferences were unchanged.
-Two packaged CursorMeter apps also passed strict signature checks with identical
+Two packaged GrokMeter apps also passed strict signature checks with identical
 requirements and different CDHashes; neither app was installed or used to read
 existing credentials.
 

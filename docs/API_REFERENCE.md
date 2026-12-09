@@ -1,17 +1,17 @@
-# Cursor API — Reference
+# Usage API — Reference
 
-Internal reference for the (undocumented) Cursor API surface used by CursorMeter. Sources include the `cursor.com/dashboard` web client and official bundled Cursor IDE/CLI clients.
+Internal reference for the (undocumented) usage API surface used by GrokMeter. Sources include the `cursor.com/dashboard` web client and official bundled IDE/CLI clients.
 
 > **Status disclaimer**: every endpoint listed here is undocumented and not part of any public contract. Schemas, paths, query parameters, and authentication mechanics can change without notice. Treat as best-effort observation, not as a stable API.
 
 ## Authentication
 
-- **Session credential** derived from the signed-in Cursor IDE, or a cookie captured by `LoginWindow` after web-based login (`https://www.cursor.com/dashboard`).
+- **Session credential** derived from the signed-in IDE, or a cookie captured by `LoginWindow` after web-based login (`https://www.cursor.com/dashboard`).
 - The auth-bearing cookie is `WorkosCursorSessionToken` (current as of 2026-05). See `LoginWindow.requiredCookieNames`.
 - Legacy `cursor.com` endpoints are GETs/POSTs with cookies attached. The shared-plan DashboardService methods below use the access JWT from the same selected credential as Bearer authorization, without a Cookie header.
 - **Bearer-token Admin API** at `api.cursor.com/teams/*` is a separate surface (team admin only) and is **not used by this app**.
 
-## Endpoints used by CursorMeter (production code)
+## Endpoints used by GrokMeter (production code)
 
 ### `GET /api/auth/me`
 
@@ -33,13 +33,13 @@ Response shape consumed by `UsageDisplayData.from(summary:)` (see `UsageModels.s
 - `serverPercentUsed` (Double) — for percent-only plans
 - `membershipType`, `isPercentOnly`, `isCreditBased`
 
-The `teamId` variant is observed when an enterprise team is active. CursorMeter currently calls the un-suffixed form; this is sufficient on personal accounts. (Confirmed 2026-06: on a token-based enterprise member account the `?teamId=` response is byte-identical to the plain call.)
+The `teamId` variant is observed when an enterprise team is active. GrokMeter currently calls the un-suffixed form; this is sufficient on personal accounts. (Confirmed 2026-06: on a token-based enterprise member account the `?teamId=` response is byte-identical to the plain call.)
 
-**Token-based enterprise contracts** (`/api/dashboard/teams` → `pricingStrategy: "tokens"`, `adminOnlyUsagePricing: true`) ship **no `plan` object** in `usage-summary`: spend is in `individualUsage.overall.used` (cents, `limit: null`) and the per-seat limit comes from `get-hard-limit` (see below). CursorMeter folds those into the credit-based display (`$used / $limit`, mirroring the dashboard). When the hard limit is unavailable (first refresh before `teamId` is cached, or non-usage-based plans) it falls back to parsing the percentage from `autoModelSelectedDisplayMessage` (e.g. `"You've used 0% of your included total usage"`) into `serverPercentUsed` → percent-only, instead of `0 / 0`. On-demand spend still comes from `teamUsage.onDemand`. See issue #71.
+**Token-based enterprise contracts** (`/api/dashboard/teams` → `pricingStrategy: "tokens"`, `adminOnlyUsagePricing: true`) ship **no `plan` object** in `usage-summary`: spend is in `individualUsage.overall.used` (cents, `limit: null`) and the per-seat limit comes from `get-hard-limit` (see below). GrokMeter folds those into the credit-based display (`$used / $limit`, mirroring the dashboard). When the hard limit is unavailable (first refresh before `teamId` is cached, or non-usage-based plans) it falls back to parsing the percentage from `autoModelSelectedDisplayMessage` (e.g. `"You've used 0% of your included total usage"`) into `serverPercentUsed` → percent-only, instead of `0 / 0`. On-demand spend still comes from `teamUsage.onDemand`. See issue #71.
 
-**Free plan** (observed 2026-07-24): `membershipType: "free"`, `plan: {enabled, used: 0, limit: 0, remaining: 0, breakdown: {included, bonus, total}, autoPercentUsed, apiPercentUsed, totalPercentUsed}`, `onDemand: {enabled: false, limit: null}`, `teamUsage: {}`. CursorMeter renders this via percent-only mode (`totalPercentUsed`). Note the dashboard message and the numeric fields can disagree (message "3%", `autoPercentUsed: 5`, `totalPercentUsed: 2.5`) — the app displays `totalPercentUsed`.
+**Free plan** (observed 2026-07-24): `membershipType: "free"`, `plan: {enabled, used: 0, limit: 0, remaining: 0, breakdown: {included, bonus, total}, autoPercentUsed, apiPercentUsed, totalPercentUsed}`, `onDemand: {enabled: false, limit: null}`, `teamUsage: {}`. GrokMeter renders this via percent-only mode (`totalPercentUsed`). Note the dashboard message and the numeric fields can disagree (message "3%", `autoPercentUsed: 5`, `totalPercentUsed: 2.5`) — the app displays `totalPercentUsed`.
 
-**Personal paid split quotas** (observed 2026-09-24/25; #121): summary `individualUsage.plan.autoPercentUsed` maps to **Cursor Models**, and `apiPercentUsed` to **Other Models**. These authoritative percentages are independent of the legacy `plan.used / plan.limit` monetary ratio. Missing/invalid optional percentages remain unavailable. Activate only with a positive plan limit, at least one valid pool field, and a successfully decoded current request-usage response without a request limit. Free, team/enterprise/business, overall-only, and known enterprise request scopes keep their legacy path. Empty `teamUsage: {}` is not a team signal.
+**Personal paid split quotas** (observed 2026-09-24/25; #121): summary `individualUsage.plan.autoPercentUsed` maps to **Grok Models**, and `apiPercentUsed` to **Other Models**. These authoritative percentages are independent of the legacy `plan.used / plan.limit` monetary ratio. Missing/invalid optional percentages remain unavailable. Activate only with a positive plan limit, at least one valid pool field, and a successfully decoded current request-usage response without a request limit. Free, team/enterprise/business, overall-only, and known enterprise request scopes keep their legacy path. Empty `teamUsage: {}` is not a team signal.
 
 `plan.used` and `plan.limit` are integer **USD cents**. The legacy limit is neither a per-pool inferred limit nor a sum of the split quotas. Included usage value is not additional spending. Separate summary on-demand `used`, `limit`, and `enabled` fields retain paid-budget meaning; no cap means no budget percentage. A latched split scope keeps its last dated snapshot on a summary failure instead of publishing a usage-only legacy fallback.
 
@@ -57,7 +57,7 @@ The endpoint is fetched during bounded cycle enrichment or a missing-field fill 
 
 ### `GET /api/usage?user=<sub>`
 
-Per-model request counts for the current billing cycle. Dynamic-key payload — model names appear as top-level keys and CursorMeter parses with `Codable` dictionary handling (`UsageModels.swift`).
+Per-model request counts for the current billing cycle. Dynamic-key payload — model names appear as top-level keys and GrokMeter parses with `Codable` dictionary handling (`UsageModels.swift`).
 
 Response (excerpt):
 ```json
@@ -74,7 +74,7 @@ The `?user=<sub>` query parameter takes the `sub` returned by `/api/auth/me`.
 
 ### `POST /api/dashboard/teams`
 
-Sole source of `teamId` for the analytics endpoints. Used by `CursorAPIClient.fetchTeams` to discover the active team once per session (cached afterwards). GET support was dropped server-side ~2026-07-18 (405) — requires POST with an empty JSON body and `Origin: https://cursor.com` like the other dashboard endpoints (#89). Response:
+Sole source of `teamId` for the analytics endpoints. Used by `GrokAPIClient.fetchTeams` to discover the active team once per session (cached afterwards). GET support was dropped server-side ~2026-07-18 (405) — requires POST with an empty JSON body and `Origin: https://cursor.com` like the other dashboard endpoints (#89). Response:
 
 ```json
 { "teams": [{ "id": 13403082, "name": "..." }] }
@@ -90,7 +90,7 @@ Member-facing monthly spend limit for token-based enterprise contracts. **Requir
 { "hardLimit": 3000, "hardLimitPerUser": 200, "perUserMonthlyLimitDollars": 100 }
 ```
 
-`perUserMonthlyLimitDollars` is in **whole dollars**; combined with `individualUsage.overall.used` (cents) it yields the dashboard's "Your monthly usage $0.17 / $100". `CursorAPIClient.fetchHardLimit` fetches it optimistically (parallel, gated on a prior-refresh `teamId`); `UsageDisplayData.from` folds it into the credit-based display. See issue #71.
+`perUserMonthlyLimitDollars` is in **whole dollars**; combined with `individualUsage.overall.used` (cents) it yields the dashboard's "Your monthly usage $0.17 / $100". `GrokAPIClient.fetchHardLimit` fetches it optimistically (parallel, gated on a prior-refresh `teamId`); `UsageDisplayData.from` folds it into the credit-based display. See issue #71.
 
 ### `POST /api/dashboard/get-filtered-usage-events`
 
@@ -137,7 +137,7 @@ Response shape (truncated):
 Important shape notes:
 
 - **`timestamp` is a string of UTC epoch milliseconds.** Validate it as finite before converting to `Date` using seconds (`milliseconds / 1000`). Recent usage skips invalid decoded timestamps without changing the existing structural decoding contract.
-- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. Cursor's plan limit (e.g. 2000) is denominated in this same unit.
+- **`requestsCosts` is the weighted billing unit** — light auto-complete calls weigh 1–2, Max-mode Opus calls can weigh 100+. Grok's plan limit (e.g. 2000) is denominated in this same unit.
 - **Events are returned newest-first by timestamp** within a page. Pagination walks backwards in time; stop when the oldest event in the latest page is older than your window or the collected count reaches `totalUsageEventsCount`.
 - **Empty pages can omit `usageEventsDisplay`** (Ultra verified 2026-09-10). Weekly pagination treats this as an empty page even with a nonzero total, preserving #108 behavior after a successful first page. For the recent snapshot, a missing first-page array with a positive or absent total is ambiguous and keeps the previous snapshot. An explicit empty array, or a missing array with total zero, is a successful empty snapshot.
 - `chargedCents` is a value in USD cents; divide by 100 for dollars. Included events represent plan-covered usage value, not additional charges. Ratio `chargedCents / requestsCosts` is usually 4 (= $0.04/unit) but some models (gpt-5.5-medium, claude-opus-4-7-high) use 2, and errored / non-chargeable events use 0.
@@ -162,11 +162,11 @@ For the popover's estimated today highlight, eligible demand keeps a 60-second s
 
 The demand identity includes the source summary, KST day, and current refresh's admitted history content revision (or an explicit per-refresh fallback when no revision is available). This reuses the weekly/recent response as a change signal, not as a complete cycle denominator. Only the newest pending demand is retained. Existing failure backoffs and automatic budgets still apply; states that cannot support an overlay retain legacy successful-cost cadence. Complete-but-unreconciled today demand remains an unstable failure even under that cadence, including when the source included total is missing. The existing two-equal-summary early retry rule can therefore increase collection frequency, within the automatic page budget. An explicit stopped-cost retry cannot fulfill today demand. See the [today-highlight contract](superpowers/specs/2026-10-02-issue-130-today-usage-highlight-design.md) and [original cycle-collection specification](superpowers/specs/2026-09-26-issue-121-split-usage-design.md).
 
-Today's optional aggregate uses server event timestamps within `[KST midnight, next KST midnight)` and the billing cycle, with the same included-cost classification as the cycle total. The highlighted percentage points are `reported pool percentage × today included cost / cycle included cost`; they are an estimate, not a daily percentage from Cursor. Matched source values, validated coverage/attribution and current-session demand are required. Missing or inconsistent evidence withholds only the optional highlight; either pool at 100% or a positive percentage with zero family cost withholds both. Official total percentages and alert calculations are unchanged.
+Today's optional aggregate uses server event timestamps within `[KST midnight, next KST midnight)` and the billing cycle, with the same included-cost classification as the cycle total. The highlighted percentage points are `reported pool percentage × today included cost / cycle included cost`; they are an estimate, not a daily percentage from Grok. Matched source values, validated coverage/attribution and current-session demand are required. Missing or inconsistent evidence withholds only the optional highlight; either pool at 100% or a positive percentage with zero family cost withholds both. Official total percentages and alert calculations are unchanged.
 
 Classification version 2 applies explicit `grok-bot-` exclusion before normalized server membership, then bounded Grok 4.5/4.6/4.7 and Composer 2.5 family corrections. Every remaining nonblank model name is provisionally Other; missing or blank names remain unresolved. This does not classify unknown cost-bearing kinds as included. Bot, paid and unresolved amounts stay separate. Version-1 snapshots are discarded and recollected.
 
-Reconcile included family totals with summary included cents, or with the validated included-plus-bonus receipt's total under the capped-bonus conditions described above. Preserve the one-cent tolerance; an unvalidated period `totalSpend` is not a fallback. Unresolved costs, contradictions, incomplete coverage and spillover suppress inferred limits. An unavailable or empty optional server catalog alone does not block estimates when the fallback classifier and all other checks pass; an unrecognized Cursor alias can still be provisionally misattributed to Other. Observed percentage precision is tracked separately per pool/source/scope; inferred limits require matching sources, at most 5% relative rounding uncertainty, and a percentage at least 0.1 and below 100. Do not use a fixed Ultra multiplier or $400 fallback.
+Reconcile included family totals with summary included cents, or with the validated included-plus-bonus receipt's total under the capped-bonus conditions described above. Preserve the one-cent tolerance; an unvalidated period `totalSpend` is not a fallback. Unresolved costs, contradictions, incomplete coverage and spillover suppress inferred limits. An unavailable or empty optional server catalog alone does not block estimates when the fallback classifier and all other checks pass; an unrecognized Grok alias can still be provisionally misattributed to Other. Observed percentage precision is tracked separately per pool/source/scope; inferred limits require matching sources, at most 5% relative rounding uncertainty, and a percentage at least 0.1 and below 100. Do not use a fixed Ultra multiplier or $400 fallback.
 
 ## Endpoints observed (not yet used)
 
@@ -210,12 +210,12 @@ Many `/api/dashboard/*` POST endpoints exist (e.g. `get-team-spend`, `get-curren
 4. Update this file if names, query params, or schema have drifted.
 
 
-## Shared weekly plans: existing Cursor authentication
+## Shared weekly plans: existing IDE authentication
 
-For personal accounts on the merged weekly plan, CursorMeter keeps the same IDE
-connection or saved Cursor browser session. It does not require a Grok login or
-read Grok CLI credentials. The DashboardService path below was verified with the
-same IDE access token used by the existing Cursor authentication path.
+For personal accounts on the merged weekly plan, GrokMeter keeps the same IDE
+connection or saved primary dashboard session. It does not require a consumer `grok.com` login or
+read consumer CLI credentials. The DashboardService path below was verified with the
+same IDE access token used by the existing IDE authentication path.
 
 All methods are read-only POST requests under
 `https://api2.cursor.sh/aiserver.v1.DashboardService/`, using JSON and
@@ -246,7 +246,7 @@ fresh wallet request. Logout and account/credential changes discard late results
 
 The current individual subscription membership tokens are `plus`, `premium`,
 `super`, and `unified_ultra`, in addition to the existing recognized personal
-memberships. The installed official Cursor 3.30.14 membership enum and unified
+memberships. The installed official IDE 3.30.14 membership enum and unified
 tier set verify these exact strings (2026-11-18). In particular, `unified_ultra`
 is distinct from legacy `ultra`, and `plus` is distinct from `pro_plus`.
 The [official plan documentation](https://cursor.com/docs/models-and-pricing)
@@ -261,7 +261,7 @@ Canonical Int64 strings retain exact source values; numeric JSON compatibility
 is bounded by Foundation Decimal precision rather than an arbitrary-precision
 JSON parser. Nonoptional proto3 scalar zero may be omitted only in a recognized eligible
 prepaid response. Optional `spentThisMonthCents` remains unknown when absent.
-`topUps` is bounded display history: the installed Cursor IDE requests `limit:1`.
+`topUps` is bounded display history: the installed IDE requests `limit:1`.
 Never use a truncated history sum as the total purchased amount. A purchased-credit
 ratio requires valid aggregate arithmetic and purchase-record reconciliation;
 unknown origins, grants, refunds, conflicting rows or incomplete coverage leave
@@ -273,7 +273,7 @@ Grok ledger's automatic-purchase enum does not establish an API2 origin value.
 Auto Top-up settings remain independently readable even when a purchase origin
 cannot be recognized.
 
-The official Cursor commerce bridge maps an explicit `noUsageBasedAllowed` or a
+The official IDE commerce bridge maps an explicit `noUsageBasedAllowed` or a
 nonpositive `hardLimit` to a zero cap, the valid Int32 maximum 2147483647 to no cap,
 and other valid Int32 values from whole dollars to cents. Missing/malformed values remain
 unknown. `autoTopUp.monthlyCapCents` limits purchases and is not this consumption
@@ -289,7 +289,7 @@ row cost is the exact charge.
 
 ### Current shared activity and monthly period (#148)
 
-Verified on 2026-11-19 using the existing IDE-derived Cursor session cookie and
+Verified on 2026-11-19 using the existing IDE-derived primary session cookie and
 the same authenticated primary profile. All three reads returned HTTP 200 at
 `https://cursor.com`; redirects were refused. No extra login, inference, or
 billing mutation was required. These are read-only dashboard queries even when
@@ -302,9 +302,9 @@ the HTTP method is POST.
 | POST `/api/dashboard/v2/query-daily-usage` | `scope:"user"`, ISO `startTime`/`endTime`, `groupBy:["usageType"]`, `filters:{}`, `topN:20` | range, `series[]`, `other`, totals and daily `points[]` |
 
 The official web source supplies these relative paths through its same-origin
-JSON fetch wrapper. The observed Cursor host accepts the existing cookie; the
-Grok-hosted dashboard uses its own `/dashboard` mount. Do not transfer Grok
-cookies to Cursor or introduce a separate account binding for these queries.
+JSON fetch wrapper. The observed `cursor.com` host accepts the existing primary cookie; the
+`grok.com` dashboard uses its own `/dashboard` mount. Do not transfer primary
+`cursor.com` cookies to `grok.com` or introduce a separate account binding for these queries.
 The old `GetFilteredUsageEvents` RPC returned historical events but no events
 for the recent seven-day window; HTTP success alone does not make that old
 ledger a current shared-activity source.
@@ -364,7 +364,7 @@ billing dates. `creditsUsedCents` is not evidence of a wallet decrement and must
 not be subtracted from the prepaid balance. `identity_unlinked` and malformed
 responses are unavailable data, not zero usage or primary authentication failure.
 
-The installed official Cursor commerce bridge also clarifies Auto Top-up:
+The installed official IDE commerce bridge also clarifies Auto Top-up:
 for an eligible prepaid response, an omitted `autoTopUp` maps to `null`, which
 the UI renders as Off / Set Auto Top-Up. Apply that meaning only to a verified
 eligible prepaid response; a failed or malformed read remains unavailable.
@@ -373,7 +373,7 @@ Source evidence: official dashboard
 [`2lep6thelp200.js`](https://grok.com/dashboard/_next/static/immutable/chunks/2lep6thelp200.js)
 and [`2x5blx2ii_ux0.js`](https://grok.com/dashboard/_next/static/immutable/chunks/2x5blx2ii_ux0.js),
 inspected from the already authenticated browser's loaded public source; installed
-Cursor `workbench.xai-commerce-prepaid.js` (`cursorSettingsFromReads` and
+IDE `workbench.xai-commerce-prepaid.js` (the upstream settings mapper and
 `CreditsCardView`). Only contract details are retained here, not live account data.
 
 ### Shared included-zero display (#148 follow-up)
