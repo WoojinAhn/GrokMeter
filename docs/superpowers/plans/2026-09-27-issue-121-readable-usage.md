@@ -33,7 +33,7 @@ Recent history says Updated with its original timestamp, not a new time after ca
 - Playwright verified typical, small-positive and around-100% HTML scenarios;
   inspected full-page captures are retained locally under `output/playwright/`.
 - Source/UI stale-copy sweep and `git diff --check` passed.
-- [ARM and Intel CI passed](https://github.com/WoojinAhn/CursorMeter/actions/runs/36323114672)
+- [ARM and Intel CI passed](https://github.com/WoojinAhn/GrokMeter/actions/runs/36323114672)
   for source `755eb69`.
 - Release packaging passed in 8.17 seconds; strict ad-hoc signature verification and
   installed/source SHA-256 comparison passed. Authorized local replacement preserved
@@ -67,7 +67,7 @@ review found and resolved two accidentally changed legacy expectations; a remain
 AX selector was updated after removal of position labels. Native dark/light captures
 and the expanded HTML comparison were inspected; documented screenshots refreshed.
 
-Final follow-up source `dfc0694` passed [ARM/Intel CI](https://github.com/WoojinAhn/CursorMeter/actions/runs/36324057613).
+Final follow-up source `dfc0694` passed [ARM/Intel CI](https://github.com/WoojinAhn/GrokMeter/actions/runs/36324057613).
 Release packaging and installed/source checksum plus strict signature verification
 passed. Live menu-bar help/AX showed one fixed decimal and no positional parentheses;
 Display preview matched. The real Recent window was visually inspected with the

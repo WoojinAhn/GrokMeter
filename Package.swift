@@ -6,17 +6,17 @@ let package = Package(
     name: "GrokMeter",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "GrokMeter", targets: ["CursorMeter"]),
+        .executable(name: "GrokMeter", targets: ["GrokMeter"]),
     ],
     targets: [
         .executableTarget(
-            name: "CursorMeter",
-            path: "Sources/CursorMeter"
+            name: "GrokMeter",
+            path: "Sources/GrokMeter"
         ),
         .testTarget(
-            name: "CursorMeterTests",
-            dependencies: ["CursorMeter"],
-            path: "Tests/CursorMeterTests"
+            name: "GrokMeterTests",
+            dependencies: ["GrokMeter"],
+            path: "Tests/GrokMeterTests"
         ),
     ]
 )

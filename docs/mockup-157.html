@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok naming transition</title>
+<style>
+  :root { color-scheme: dark; font: 15px -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { margin: 0; padding: 48px 28px; background: #1e1e22; color: #efeff3; }
+  main { max-width: 820px; margin: auto; }
+  h1 { font-size: 28px; margin: 0 0 10px; }
+  p { color: #b6b6c0; line-height: 1.5; }
+  .comparison { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 32px; }
+  article { border: 1px solid #51515b; border-radius: 14px; overflow: hidden; background: #2a2a30; }
+  h2 { margin: 0; padding: 16px 20px; font-size: 14px; color: #b6b6c0; border-bottom: 1px solid #51515b; }
+  .surface { padding: 22px 20px; }
+  strong { display: block; font-size: 20px; margin-bottom: 20px; }
+  .row { margin: 18px 0; padding-bottom: 16px; border-bottom: 1px solid #45454e; }
+  .row span { display: block; margin-top: 5px; color: #b6b6c0; font-size: 13px; }
+  .button { background: #46464f; border-radius: 7px; padding: 9px 14px; display: inline-block; }
+  .note { margin-top: 26px; font-size: 13px; }
+  @media (max-width: 650px) { .comparison { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <h1>from Cursor to Grok</h1>
+  <p>Naming transition for issue #157. Existing layouts, meters and controls stay in place.</p>
+  <section class="comparison" aria-label="Before and after naming comparison">
+    <article><h2>Before · historical wording</h2><div class="surface">
+      <strong>GrokMeter</strong>
+      <div class="row">Cursor Models<span>25% used</span></div>
+      <div class="row">Refresh on Cursor activity<span>Interval remains the fallback.</span></div>
+      <div class="button">Connect Cursor IDE</div>
+    </div></article>
+    <article><h2>After · localized installed name</h2><div class="surface">
+      <strong>GrokMeter</strong>
+      <div class="row">Grok Models<span>25% used</span></div>
+      <div class="row">Refresh on Grok Build activity<span>Interval remains the fallback.</span></div>
+      <div class="button">Connect Grok Build</div>
+    </div></article>
+  </section>
+  <p class="note">The installed 3.33.38 bundle is Grok Build.app and its localized name is Grok Build; its raw plist and user-data folder retain Cursor. Connection controls use the localized app name. Missing metadata defaults to Grok Build, except for the known legacy app path, which retains its original name. Server, operating-system and stored-data identifiers retain their exact values where compatibility requires it. This document records the naming change; native AppKit captures provide the implementation evidence.</p>
+</main>
+</html>

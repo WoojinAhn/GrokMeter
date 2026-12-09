@@ -1,7 +1,7 @@
 # Weekly Chart on Personal Accounts (#103) — Design
 
 Date: 2026-07-24
-Issue: https://github.com/WoojinAhn/CursorMeter/issues/103
+Issue: https://github.com/WoojinAhn/GrokMeter/issues/103
 Approach: A (membershipType branch) — approved 2026-07-24
 
 ## Problem
@@ -38,7 +38,7 @@ membershipType values take the personal path by design (user-approved: "모든
 
 ## Design
 
-### 1. API layer — `CursorAPIClient.fetchWeeklyUsage`
+### 1. API layer — `GrokAPIClient.fetchWeeklyUsage`
 
 `userId: Int` → `userId: Int?`. When nil, omit the key from the JSON body
 entirely (verified working). Enterprise call sites keep passing the resolved id.
@@ -75,9 +75,9 @@ three consumers:
   today: the section appears only after a weekly fetch has succeeded, so it is
   briefly hidden between launch and first success — pre-existing behavior,
   documented, not a regression.
-- `CursorMeterApp.observePopover` tracking read (must keep tracking the renamed
+- `GrokMeterApp.observePopover` tracking read (must keep tracking the renamed
   property — silent-update rule in CLAUDE.md)
-- `CursorMeterApp.observeSettings` currently tracks only `activeAuthSource`, so
+- `GrokMeterApp.observeSettings` currently tracks only `activeAuthSource`, so
   an open Settings window never reacts when availability flips (Codex review).
   Add `_ = viewModel.weeklyChartAvailable` to its tracking block.
 

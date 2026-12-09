@@ -57,7 +57,7 @@ each zone hands off smoothly to the next ("1h" → … → "59m" → … → "<1
 It is evaluated on every `MenuBarView.updateUI()`. **`showPopover()` today
 does not call `updateUI()`** (updates are observation- and timer-driven
 only), so freshness-on-open requires adding one `updateUI()` call in
-`CursorMeterApp.showPopover()` — part of this change (rev 2, Codex review).
+`GrokMeterApp.showPopover()` — part of this change (rev 2, Codex review).
 No live tick while the popover stays open (decided: popover is a transient
 surface). Accepted consequence: with the popover held open near a boundary,
 the label can lag until the next refresh or reopen.

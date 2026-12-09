@@ -1,4 +1,4 @@
-# CursorMeter split usage implementation report
+# GrokMeter split usage implementation report
 
 **Historical checkpoint: the first implementation handoff on 2026-09-26.**
 
@@ -9,16 +9,16 @@ see the [design contract](../specs/2026-09-26-issue-121-split-usage-design.md),
 [usability review](../reviews/2026-09-26-issue-121-usability-review.md) and
 [whole-branch review](../reviews/2026-09-27-issue-121-full-branch.md).
 
-CursorMeter now represents Cursor Models and Other Models independently in its menu bar, hover details, popover, settings and alerts. The legacy included-dollar limit no longer defines a combined split-plan percentage. Dollar activity is retained with source time, coverage and conditional estimates. Included-dollar jump messages remain aggregate; per-pool dollar attribution for individual polling intervals is deferred.
+GrokMeter now represents Grok Models and Other Models independently in its menu bar, hover details, popover, settings and alerts. The legacy included-dollar limit no longer defines a combined split-plan percentage. Dollar activity is retained with source time, coverage and conditional estimates. Included-dollar jump messages remain aggregate; per-pool dollar attribution for individual polling intervals is deferred.
 
 - Branch: `feature/121-split-usage`
-- Issue: [#121](https://github.com/WoojinAhn/CursorMeter/issues/121)
-- Draft PR: [#122](https://github.com/WoojinAhn/CursorMeter/pull/122)
+- Issue: [#121](https://github.com/WoojinAhn/GrokMeter/issues/121)
+- Draft PR: [#122](https://github.com/WoojinAhn/GrokMeter/pull/122)
 - Contract: [design](../specs/2026-09-26-issue-121-split-usage-design.md), [source evidence](../specs/2026-09-26-issue-121-source-contract.md)
 
 ## Behavior
 
-The default C icon puts Other Models in the outer ring and Cursor Models in the center. Placement is configurable without changing identity, thresholds or notification history. Split usage remains icon-only, preserving the saved single-pool text preference for legacy plans. Both percentages, unavailable/stale state and dated amount details are available on native hover and through the popover.
+The default C icon puts Other Models in the outer ring and Grok Models in the center. Placement is configurable without changing identity, thresholds or notification history. Split usage remains icon-only, preserving the saved single-pool text preference for legacy plans. Both percentages, unavailable/stale state and dated amount details are available on native hover and through the popover.
 
 The amount collector is independent of the primary refresh. It uses exact Decimal cents, bounded traversal, source rechecks and included-total reconciliation. Model-family attribution stays provisional. Unknown data, ambiguous history, spillover and insufficient percentage precision prevent confident limit estimates. Bot activity and paid history stay separate; no fixed Ultra multiplier or $400 replacement is introduced. Coherent period-only percentages retain their own source time and are display-only; threshold/jump events use primary summary measurements.
 
@@ -41,7 +41,7 @@ Exact requested configurations: `muse-spark-1.3-max` (Muse Spark 1.3 300K Max), 
 - Baseline after the separate Swift 6.4 entry-point compatibility fix: 642 existing tests passed; initial draft-PR ARM and Intel CI passed.
 - Combined core checkpoint: 753 tests passed; debug build passed.
 - After all review and CI corrections: `swift test` — **838 tests, 0 failures** (11.519 seconds), with no compiler warnings.
-- CI exposed a formatter compatibility issue and Display overflow on a small screen. The corrected Display scrolls within available space; a 681 pt screen fixture verifies top/bottom access and dynamic visibility. Both ARM/Intel passed [run 36174991247](https://github.com/WoojinAhn/CursorMeter/actions/runs/36174991247) for `24335fb`. Both architectures also passed [final code run 36177344104](https://github.com/WoojinAhn/CursorMeter/actions/runs/36177344104) for `9287e0a`.
+- CI exposed a formatter compatibility issue and Display overflow on a small screen. The corrected Display scrolls within available space; a 681 pt screen fixture verifies top/bottom access and dynamic visibility. Both ARM/Intel passed [run 36174991247](https://github.com/WoojinAhn/GrokMeter/actions/runs/36174991247) for `24335fb`. Both architectures also passed [final code run 36177344104](https://github.com/WoojinAhn/GrokMeter/actions/runs/36177344104) for `9287e0a`.
 - `swift build` passed (0.23 seconds); the final dev bundle release build passed (9.15 seconds), followed by strict ad-hoc signature verification.
 - Installer checks: **12 tests, OK** (9.787 seconds). Compiler: Apple Swift 6.4.
 - Synthetic offscreen AppKit fixtures covered Display, Alerts, Summary and the split popover, including missing values, placement, partial cached details, bounded scrolling and reset dates. Additional Summary captures verify automatic-pause and sleeping captions fit at 440 × 498 pt with the correct retry-button state.
@@ -53,7 +53,7 @@ Gate C corrections cover delayed coherent period values across equal revisions, 
 
 ## Development bundle
 
-The local arm64 candidate is `output/issue121-dev-9287e0a/CursorMeter.app`.
+The local arm64 candidate is `output/issue121-dev-9287e0a/GrokMeter.app`.
 It is version `0.1.0`, with Settings marker **`9287e0a-dirty`** and automatic release
 checks disabled. The marker's dirty suffix comes from preserved unrelated local
 files; all tracked app build inputs matched source commit
@@ -68,4 +68,4 @@ Earlier candidate directories are superseded by this one.
 
 Follow [the native verification checklist](../plans/2026-09-26-issue-121-manual-verification.md). It covers percentages against the same-cycle dashboard, both emoji styles, ordinary dollar-sensitive Bold, target independence, disabled/no-cap paid spending, placement, wake/reconnect, cached/partial states and legacy preference restoration.
 
-Cursor endpoints remain undocumented. A stable traversal is evidence of consistency, not a server-side atomic snapshot guarantee. Model membership is not proof of the historical charged quota. Dollar estimates are conditional observations, not guaranteed subscription entitlements. Caches and ledgers are local and bounded; there is no device synchronization. This branch is not automatically merged or released.
+Grok endpoints remain undocumented. A stable traversal is evidence of consistency, not a server-side atomic snapshot guarantee. Model membership is not proof of the historical charged quota. Dollar estimates are conditional observations, not guaranteed subscription entitlements. Caches and ledgers are local and bounded; there is no device synchronization. This branch is not automatically merged or released.

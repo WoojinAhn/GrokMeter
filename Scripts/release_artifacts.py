@@ -82,7 +82,7 @@ def verify_publication(root, version, commit, ref=None):
                         and completion["scenario"] == scenario["scenario"]
                         and exact_int(completion["completedRefreshes"], 2)
                         and exact_int(completion.get("completedCollections"), 2)
-                        and exact_number(completion.get("todayCursorPercent"), 10)
+                        and exact_number(completion.get("todayGrokPercent"), 10)
                         and exact_number(completion.get("todayOtherPercent"), 20),
                         f"Refresh did not complete: {runner}/{scenario['scenario']}")
             controls = report["negativeControls"]

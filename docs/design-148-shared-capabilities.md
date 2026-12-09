@@ -31,9 +31,9 @@ shared allowance budget.
 
 ## Data boundaries
 
-The existing selected Cursor credential and authenticated primary identity own
+The existing selected IDE/dashboard credential and authenticated primary identity own
 all readings. Current dashboard-v2 routes at `cursor.com` returned HTTP 200 in
-the same session; no separate Grok login is required. The old filtered-events
+the same session; no separate consumer `grok.com` login is required. The old filtered-events
 RPC returned historical records but no recent-window events and must not feed
 the current shared chart. See [API_REFERENCE.md](API_REFERENCE.md) for the
 verified request/response contract.

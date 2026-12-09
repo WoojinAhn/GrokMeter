@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>CursorMeter — Usage spacing comparison</title>
+  <title>GrokMeter — Usage spacing comparison</title>
   <style>
     :root { color-scheme:dark; --page:#171717; --window:#202020; --card:#252525; --list:#202020; --line:#3e3e3e; --text:#dedede; --secondary:#999; --muted:#707070; --button:#363636; --blue:#0a84ff; --warning:#e3a65e; }
     body.light { color-scheme:light; --page:#f1f2f4; --window:#fff; --card:#f7f7f7; --list:#fff; --line:#dedede; --text:#282828; --secondary:#808080; --muted:#999; --button:#e5e5e5; --blue:#007aff; --warning:#956124; }
@@ -96,7 +96,7 @@
         <p class="notes"><strong>40pt narrower, 80pt shorter.</strong><br>44pt rows. Progress stays in the button; failure stays beside the cache time.</p>
       </section>
     </div>
-    <p class="footer-note">Layout mockup with synthetic example data. No Cursor requests are made. Native geometry and text fit will be verified during implementation. The proposed width matches General, Alerts, and Display.</p>
+    <p class="footer-note">Layout mockup with synthetic example data. No Grok requests are made. Native geometry and text fit will be verified during implementation. The proposed width matches General, Alerts, and Display.</p>
   </main>
   <script>
     const icons = {
@@ -127,8 +127,8 @@
           const j=i%6;
           return '<div class="row"><div class="model"><div class="model-name" title="'+models[j]+'">'+models[j]+'</div><div class="detail">Sep 24, '+String(11-Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'09':'39')+' · '+(j===2?'Free':j===1?'On-demand':'Included')+'</div></div><div class="tokens">'+tokens[j]+'</div><div class="amount">'+costs[j]+'</div></div>';
         }).join('');
-        const empty='<div class="placeholder">'+(state==='initial'?'Unable to load recent usage.':'No recent usage')+'<small>'+(state==='initial'?(compact?'Try again later.':''):'New requests appear after Cursor reports them.')+'</small></div>';
-        document.getElementById(id).innerHTML=chrome+'<div class="body"><div class="card"><div class="card-header"><div class="header-copy"><div class="heading">Recent usage</div><div class="cached">'+cache+'</div></div><button class="refresh '+(updating?'updating':'')+'" '+(updating||state==='updated'?'disabled':'')+' type="button">'+arrow+'<span>'+label+'</span></button></div><div class="status">'+status+'</div><div class="list" tabindex="0" aria-label="'+(compact?'Proposed':'Existing')+' recent requests">'+(hasRows?rows:empty)+'</div><div class="meta"><span>'+(hasCache?(hasRows?'Latest 30 requests':'0 requests'):'')+'</span><div class="zone"><small>GMT+9</small><div class="segments"><span class="active">Local</span><span>UTC</span></div></div></div><div class="included">Included amounts show usage value covered by your plan.</div><div class="footer"><span>Full history and billing</span><span class="link">Open Cursor ↗</span></div></div></div>';
+        const empty='<div class="placeholder">'+(state==='initial'?'Unable to load recent usage.':'No recent usage')+'<small>'+(state==='initial'?(compact?'Try again later.':''):'New requests appear after the provider reports them.')+'</small></div>';
+        document.getElementById(id).innerHTML=chrome+'<div class="body"><div class="card"><div class="card-header"><div class="header-copy"><div class="heading">Recent usage</div><div class="cached">'+cache+'</div></div><button class="refresh '+(updating?'updating':'')+'" '+(updating||state==='updated'?'disabled':'')+' type="button">'+arrow+'<span>'+label+'</span></button></div><div class="status">'+status+'</div><div class="list" tabindex="0" aria-label="'+(compact?'Proposed':'Existing')+' recent requests">'+(hasRows?rows:empty)+'</div><div class="meta"><span>'+(hasCache?(hasRows?'Latest 30 requests':'0 requests'):'')+'</span><div class="zone"><small>GMT+9</small><div class="segments"><span class="active">Local</span><span>UTC</span></div></div></div><div class="included">Included amounts show usage value covered by your plan.</div><div class="footer"><span>Full history and billing</span><span class="link">Open Dashboard ↗</span></div></div></div>';
         document.querySelector('#'+id+' .list').scrollTop=scrollPositions[id];
       }
       document.querySelectorAll('.refresh:not(:disabled)').forEach(button=>button.addEventListener('click',()=>{

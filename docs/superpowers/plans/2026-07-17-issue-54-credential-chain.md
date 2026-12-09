@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Re-source credentials per refresh from the Cursor IDE's `state.vscdb` (primary) with the existing WebView-captured cookie as fallback, per spec `docs/superpowers/specs/2026-07-16-issue-54-credential-chain-design.md` (rev 2, issue #54).
+**Goal:** Re-source credentials per refresh from the IDE's `state.vscdb` (primary) with the existing WebView-captured cookie as fallback, per spec `docs/superpowers/specs/2026-07-16-issue-54-credential-chain-design.md` (rev 2, issue #54).
 
-**Architecture:** New `CursorAppAuthReader` (read-only SQLite + JWT decode, pure helpers). `UsageViewModel.refresh()` splits into a chain resolver + non-recursive `runRefreshAttempt(cookieHeader:)`; IDE 401 falls through to the captured cookie once; logout persists an `ideAuthSuppressed` flag; account switches trigger a full per-account reset. Production wires the reader in `CursorMeterApp` (nil-default seam, #83 pattern).
+**Architecture:** New `GrokAppAuthReader` (read-only SQLite + JWT decode, pure helpers). `UsageViewModel.refresh()` splits into a chain resolver + non-recursive `runRefreshAttempt(cookieHeader:)`; IDE 401 falls through to the captured cookie once; logout persists an `ideAuthSuppressed` flag; account switches trigger a full per-account reset. Production wires the reader in `GrokMeterApp` (nil-default seam, #83 pattern).
 
 **Tech Stack:** Swift 6, AppKit, SQLite3 (macOS SDK), XCTest + MockURLProtocol. Zero external dependencies.
 
 ## Global Constraints
 
-- Copy (exact): status line `"Sign in to the Cursor IDE to connect automatically."`; buttons `"Connect Cursor IDE"` (primary) / `"Log in with Browser"` (secondary); settings line `Auth: Cursor IDE` / `Auth: Browser login` / `Auth: —`.
+- Copy (exact): status line `"Sign in to Cursor to connect automatically."`; buttons `"Connect Cursor"` (primary) / `"Log in with Browser"` (secondary); settings line `Auth: Cursor` / `Auth: Browser login` / `Auth: —`.
 - Reader: `SQLITE_OPEN_READONLY`, `busy_timeout` 250ms, no stored handle, key `cursorAuth/accessToken` only, never `refreshToken`; validity gate `exp > now + 60s`; invoked off MainActor via `Task.detached`.
 - Seam default nil: `ideCredentialProvider: (@Sendable () -> IDECredential?)? = nil`; production wiring in `applicationDidFinishLaunching` BEFORE `checkExistingSession()`.
 - Tests: no real Keychain / UNUserNotificationCenter / real `state.vscdb`. Fixture DBs in per-test temp dirs.
@@ -19,23 +19,23 @@
 
 ---
 
-### Task 1: `CursorAppAuthReader` — pure helpers + fixture-DB reader
+### Task 1: `GrokAppAuthReader` — pure helpers + fixture-DB reader
 
 **Files:**
-- Create: `Sources/CursorMeter/CursorAppAuthReader.swift`
-- Test: `Tests/CursorMeterTests/CursorAppAuthReaderTests.swift` (create)
+- Create: `Sources/GrokMeter/GrokAppAuthReader.swift`
+- Test: `Tests/GrokMeterTests/GrokAppAuthReaderTests.swift` (create)
 
 **Interfaces:**
-- Produces: `struct IDECredential: Sendable, Equatable { let cookieHeader: String; let expiresAt: Date }`; `struct CursorAppAuthReader: Sendable { let dbPath: String; init(dbPath: String = <real path>); func read(now: Date = Date()) -> IDECredential? }`; `nonisolated static` helpers `parseJWTClaims(_:) -> (sub: String, exp: Date)?`, `userID(fromSub:) -> String?`, `makeCookieHeader(userID:jwt:) -> String`.
+- Produces: `struct IDECredential: Sendable, Equatable { let cookieHeader: String; let expiresAt: Date }`; `struct GrokAppAuthReader: Sendable { let dbPath: String; init(dbPath: String = <real path>); func read(now: Date = Date()) -> IDECredential? }`; `nonisolated static` helpers `parseJWTClaims(_:) -> (sub: String, exp: Date)?`, `userID(fromSub:) -> String?`, `makeCookieHeader(userID:jwt:) -> String`.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```swift
 import XCTest
 import SQLite3
-@testable import CursorMeter
+@testable import GrokMeter
 
-final class CursorAppAuthReaderTests: XCTestCase {
+final class GrokAppAuthReaderTests: XCTestCase {
 
     // MARK: - Fixtures
 
@@ -76,27 +76,27 @@ final class CursorAppAuthReaderTests: XCTestCase {
 
     func testParseJWTClaimsValid() {
         let jwt = makeJWT(sub: "auth0|user_42", exp: now.timeIntervalSince1970 + 3600)
-        let claims = CursorAppAuthReader.parseJWTClaims(jwt)
+        let claims = GrokAppAuthReader.parseJWTClaims(jwt)
         XCTAssertEqual(claims?.sub, "auth0|user_42")
         XCTAssertEqual(claims?.exp.timeIntervalSince1970 ?? 0,
                        now.timeIntervalSince1970 + 3600, accuracy: 1)
     }
 
     func testParseJWTClaimsMalformed() {
-        XCTAssertNil(CursorAppAuthReader.parseJWTClaims(""))
-        XCTAssertNil(CursorAppAuthReader.parseJWTClaims("only.two"))
-        XCTAssertNil(CursorAppAuthReader.parseJWTClaims("a.!!!notbase64!!!.c"))
+        XCTAssertNil(GrokAppAuthReader.parseJWTClaims(""))
+        XCTAssertNil(GrokAppAuthReader.parseJWTClaims("only.two"))
+        XCTAssertNil(GrokAppAuthReader.parseJWTClaims("a.!!!notbase64!!!.c"))
     }
 
     func testUserIDFromSub() {
-        XCTAssertEqual(CursorAppAuthReader.userID(fromSub: "auth0|user_42"), "user_42")
-        XCTAssertEqual(CursorAppAuthReader.userID(fromSub: "a|b|user_9"), "user_9")
-        XCTAssertNil(CursorAppAuthReader.userID(fromSub: "nopipe"))
+        XCTAssertEqual(GrokAppAuthReader.userID(fromSub: "auth0|user_42"), "user_42")
+        XCTAssertEqual(GrokAppAuthReader.userID(fromSub: "a|b|user_9"), "user_9")
+        XCTAssertNil(GrokAppAuthReader.userID(fromSub: "nopipe"))
     }
 
     func testMakeCookieHeader() {
         XCTAssertEqual(
-            CursorAppAuthReader.makeCookieHeader(userID: "user_42", jwt: "J.W.T"),
+            GrokAppAuthReader.makeCookieHeader(userID: "user_42", jwt: "J.W.T"),
             "WorkosCursorSessionToken=user_42%3A%3AJ.W.T"
         )
     }
@@ -105,7 +105,7 @@ final class CursorAppAuthReaderTests: XCTestCase {
 
     func testReadValidToken() {
         let jwt = makeJWT(exp: now.timeIntervalSince1970 + 7200)
-        let reader = CursorAppAuthReader(dbPath: makeFixtureDB(token: jwt))
+        let reader = GrokAppAuthReader(dbPath: makeFixtureDB(token: jwt))
         let cred = reader.read(now: now)
         XCTAssertEqual(cred?.cookieHeader, "WorkosCursorSessionToken=user_01ABC%3A%3A\(jwt)")
         XCTAssertEqual(cred?.expiresAt.timeIntervalSince1970 ?? 0,
@@ -114,42 +114,42 @@ final class CursorAppAuthReaderTests: XCTestCase {
 
     func testReadRejectsNearExpiredToken() {
         let jwt = makeJWT(exp: now.timeIntervalSince1970 + 30)  // < 60s guard
-        let reader = CursorAppAuthReader(dbPath: makeFixtureDB(token: jwt))
+        let reader = GrokAppAuthReader(dbPath: makeFixtureDB(token: jwt))
         XCTAssertNil(reader.read(now: now))
     }
 
     func testReadMissingKey() {
-        XCTAssertNil(CursorAppAuthReader(dbPath: makeFixtureDB(token: nil)).read(now: now))
+        XCTAssertNil(GrokAppAuthReader(dbPath: makeFixtureDB(token: nil)).read(now: now))
     }
 
     func testReadMissingFile() {
-        XCTAssertNil(CursorAppAuthReader(dbPath: "/nonexistent/state.vscdb").read(now: now))
+        XCTAssertNil(GrokAppAuthReader(dbPath: "/nonexistent/state.vscdb").read(now: now))
     }
 
     func testReadMalformedToken() {
-        XCTAssertNil(CursorAppAuthReader(dbPath: makeFixtureDB(token: "not-a-jwt")).read(now: now))
+        XCTAssertNil(GrokAppAuthReader(dbPath: makeFixtureDB(token: "not-a-jwt")).read(now: now))
     }
 }
 ```
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `swift test --filter CursorAppAuthReaderTests 2>&1 | grep -m2 "error:"`
-Expected: compile error — `CursorAppAuthReader` not found.
+Run: `swift test --filter GrokAppAuthReaderTests 2>&1 | grep -m2 "error:"`
+Expected: compile error — `GrokAppAuthReader` not found.
 
-- [ ] **Step 3: Implement `Sources/CursorMeter/CursorAppAuthReader.swift`**
+- [ ] **Step 3: Implement `Sources/GrokMeter/GrokAppAuthReader.swift`**
 
 ```swift
 import Foundation
 import SQLite3
 
-/// Credential synthesized from the Cursor IDE's own auth state (#54).
+/// Credential synthesized from the IDE's own auth state (#54).
 struct IDECredential: Sendable, Equatable {
     let cookieHeader: String   // "WorkosCursorSessionToken=<id>%3A%3A<jwt>"
     let expiresAt: Date
 }
 
-/// Reads the Cursor IDE's access token from its local state DB and synthesizes
+/// Reads the IDE's access token from its local state DB and synthesizes
 /// the dashboard cookie header (CodexBar's production-proven pattern). The IDE
 /// refreshes this token itself, so re-reading per refresh yields a credential
 /// that tracks the IDE's live session. Read-only; never touches refreshToken.
@@ -157,7 +157,7 @@ struct IDECredential: Sendable, Equatable {
 /// Concurrency: no stored sqlite3 handle — open/query/close within a single
 /// read() call, so plain Sendable holds. busy_timeout can block ~250ms;
 /// callers invoke off the MainActor.
-struct CursorAppAuthReader: Sendable {
+struct GrokAppAuthReader: Sendable {
     let dbPath: String
 
     init(dbPath: String = NSHomeDirectory()
@@ -232,14 +232,14 @@ struct CursorAppAuthReader: Sendable {
 
 - [ ] **Step 4: Run to verify pass**
 
-Run: `swift test --filter CursorAppAuthReaderTests 2>&1 | grep -E "Executed .* tests, with"`
+Run: `swift test --filter GrokAppAuthReaderTests 2>&1 | grep -E "Executed .* tests, with"`
 Expected: 9 tests, 0 failures.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/CursorAppAuthReader.swift Tests/CursorMeterTests/CursorAppAuthReaderTests.swift
-git commit -m "[#54] feat: CursorAppAuthReader — IDE token from state.vscdb (read-only)
+git add Sources/GrokMeter/GrokAppAuthReader.swift Tests/GrokMeterTests/GrokAppAuthReaderTests.swift
+git commit -m "[#54] feat: GrokAppAuthReader — IDE token from state.vscdb (read-only)
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ```
@@ -249,7 +249,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 2: Behavior-preserving refactor — extract `runRefreshAttempt`
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift:329-496` (`refresh()`)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift:329-496` (`refresh()`)
 
 **Interfaces:**
 - Produces: `private func runRefreshAttempt(cookieHeader: String) async throws` — the entire current `do`-block body of `refresh()` (the batch, success processing, threshold notifications) moved verbatim; throws instead of catching. `private func handleCapturedCookieExpiry() async` — the current `catch APIError.unauthorized` block body verbatim. `private func handleRefreshError(_ error: Error) async` — the current `catch APIError.forbidden` + generic `catch` bodies merged with an `if case APIError.forbidden` split, preserving exact behavior (errorMessage strings, `consecutiveFailureCount`, `maybeNotifyRefreshFailing`, network-retry scheduling).
@@ -286,7 +286,7 @@ Expected: same test count as before task, 0 failures (pure refactor).
 - [ ] **Step 3: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift
+git add Sources/GrokMeter/UsageViewModel.swift
 git commit -m "[#54] refactor: extract runRefreshAttempt/error handlers from refresh()
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -297,18 +297,18 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 3: Credential chain + seam + `activeAuthSource` + 401 fallthrough
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (refresh() from Task 2; seams near `sessionExpiredNotifier`; observables near `authState`)
-- Test: `Tests/CursorMeterTests/CredentialChainTests.swift` (create)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (refresh() from Task 2; seams near `sessionExpiredNotifier`; observables near `authState`)
+- Test: `Tests/GrokMeterTests/CredentialChainTests.swift` (create)
 
 **Interfaces:**
 - Consumes: `IDECredential` (Task 1), `runRefreshAttempt`/handlers (Task 2).
 - Produces:
 
 ```swift
-enum AuthSource: Sendable, Equatable { case cursorIDE, browserLogin }
+enum AuthSource: Sendable, Equatable { case ide, browserLogin }
 // observable:
 var activeAuthSource: AuthSource?          // nil when logged out
-// seam (nil default; production wires in CursorMeterApp):
+// seam (nil default; production wires in GrokMeterApp):
 @ObservationIgnored internal var ideCredentialProvider: (@Sendable () -> IDECredential?)?
 ```
 
@@ -316,7 +316,7 @@ var activeAuthSource: AuthSource?          // nil when logged out
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 /// #54 credential chain: IDE-first resolution, 401 fallthrough to the captured
 /// cookie, all-sources-exhausted expiry, and activeAuthSource reporting.
@@ -331,7 +331,7 @@ final class CredentialChainTests: XCTestCase {
     private func makeViewModel() -> UsageViewModel {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
-        let vm = UsageViewModel(apiClient: CursorAPIClient(configuration: config))
+        let vm = UsageViewModel(apiClient: GrokAPIClient(configuration: config))
         vm.updateCheckRunner = { .upToDate }
         vm.keychainDeleteHandler = {}
         vm.sessionExpiredNotifier = {}
@@ -384,7 +384,7 @@ final class CredentialChainTests: XCTestCase {
 
         await vm.refresh()
 
-        XCTAssertEqual(vm.activeAuthSource, .cursorIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
         XCTAssertEqual(vm.authState, .loggedIn)
         XCTAssertNotNil(vm.usageData)
         XCTAssertTrue(box.all.allSatisfy { $0 == Self.ideCredential.cookieHeader })
@@ -488,7 +488,7 @@ Add file-scope (near `AuthState`):
 ```swift
 /// Credential origin for the active session (#54).
 enum AuthSource: Sendable, Equatable {
-    case cursorIDE
+    case ide
     case browserLogin
 }
 ```
@@ -498,7 +498,7 @@ Add seam (after `refreshFailingNotifier`):
 ```swift
     /// IDE credential source (#54), nil by default so the SPM test host can
     /// never read the developer's real state.vscdb; production wires the real
-    /// CursorAppAuthReader in CursorMeterApp (same pattern as the #83 seams).
+    /// GrokAppAuthReader in GrokMeterApp (same pattern as the #83 seams).
     @ObservationIgnored internal var ideCredentialProvider: (@Sendable () -> IDECredential?)?
 ```
 
@@ -521,7 +521,7 @@ Replace `refresh()` (from Task 2) with the chain version:
             do {
                 try await runRefreshAttempt(cookieHeader: ide.cookieHeader)
                 authState = .loggedIn
-                activeAuthSource = .cursorIDE
+                activeAuthSource = .ide
                 return
             } catch APIError.unauthorized {
                 // Fall through to the captured cookie. The IDE credential is
@@ -568,7 +568,7 @@ Expected: all green, including SessionExpiryTests/StaleDataTests (provider nil �
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/CredentialChainTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/CredentialChainTests.swift
 git commit -m "[#54] feat: IDE-first credential chain with single 401 fallthrough
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -579,8 +579,8 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 4: Logout suppression, `connectViaIDE`, launch path, account-switch reset
 
 **Files:**
-- Modify: `Sources/CursorMeter/UsageViewModel.swift` (SettingsKey; `loadSettings`; `logout()`; `onLoginSuccess`; `checkExistingSession`; `runRefreshAttempt` account check)
-- Test: `Tests/CursorMeterTests/CredentialChainTests.swift` (extend)
+- Modify: `Sources/GrokMeter/UsageViewModel.swift` (SettingsKey; `loadSettings`; `logout()`; `onLoginSuccess`; `checkExistingSession`; `runRefreshAttempt` account check)
+- Test: `Tests/GrokMeterTests/CredentialChainTests.swift` (extend)
 
 **Interfaces:**
 - Consumes: chain from Task 3.
@@ -622,7 +622,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
         XCTAssertFalse(vm.ideAuthSuppressed)
         // connectViaIDE triggers an async refresh via startSession; drive one directly:
         await vm.refresh()
-        XCTAssertEqual(vm.activeAuthSource, .cursorIDE)
+        XCTAssertEqual(vm.activeAuthSource, .ide)
     }
 
     func testBrowserLoginClearsSuppression() {
@@ -683,7 +683,7 @@ SettingsKey: add `case ideAuthSuppressed`. Replace Task 3's stub with:
 
 ```swift
     /// True after an explicit Log Out — the IDE source stays disabled until
-    /// the user reconnects (Connect Cursor IDE / browser login), otherwise
+    /// the user reconnects (Connect Cursor / browser login), otherwise
     /// logout would silently resurrect on the next refresh (#54).
     private(set) var ideAuthSuppressed: Bool = false
 ```
@@ -779,7 +779,7 @@ Expected: all green.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/UsageViewModel.swift Tests/CursorMeterTests/CredentialChainTests.swift
+git add Sources/GrokMeter/UsageViewModel.swift Tests/GrokMeterTests/CredentialChainTests.swift
 git commit -m "[#54] feat: logout suppression, connectViaIDE, account-switch reset
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -790,12 +790,12 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 ### Task 5: UI — popover status/buttons, settings auth line, app wiring
 
 **Files:**
-- Modify: `Sources/CursorMeter/MenuBarView.swift` (`applyStatus` ~528, `applyLoginRequiredStatus` ~566, `rebuildAuthButton` ~394)
-- Modify: `Sources/CursorMeter/SettingsViewController.swift` (property, `updateUI`, `makeUpdatesSection`)
-- Modify: `Sources/CursorMeter/CursorMeterApp.swift` (`applicationDidFinishLaunching`, observation blocks)
+- Modify: `Sources/GrokMeter/MenuBarView.swift` (`applyStatus` ~528, `applyLoginRequiredStatus` ~566, `rebuildAuthButton` ~394)
+- Modify: `Sources/GrokMeter/SettingsViewController.swift` (property, `updateUI`, `makeUpdatesSection`)
+- Modify: `Sources/GrokMeter/GrokMeterApp.swift` (`applicationDidFinishLaunching`, observation blocks)
 
 **Interfaces:**
-- Consumes: `viewModel.activeAuthSource`, `viewModel.connectViaIDE()`, `CursorAppAuthReader`.
+- Consumes: `viewModel.activeAuthSource`, `viewModel.connectViaIDE()`, `GrokAppAuthReader`.
 - No new unit tests (thin AppKit glue over tested view-model methods); verified by build + live check in Task 7.
 
 - [ ] **Step 1: MenuBarView** — `applyLoginRequiredStatus()` becomes the chain-aware guidance (also reused for `.loggedOut`):
@@ -812,14 +812,14 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
             viewModel.authState == .loginRequired ? "⚠️ Session expired" : "Not connected")
         title.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
-        let body = NSTextField(wrappingLabelWithString: "Sign in to the Cursor IDE to connect automatically.")
+        let body = NSTextField(wrappingLabelWithString: "Sign in to Cursor to connect automatically.")
         body.font      = NSFont.systemFont(ofSize: 11)
         body.textColor = NSColor.secondaryLabelColor
         body.alignment = .center
         body.preferredMaxLayoutWidth = 220
 
         let connectButton = NSButton(
-            title: "Connect Cursor IDE",
+            title: "Connect Cursor",
             target: self,
             action: #selector(connectIDETapped))
         connectButton.bezelStyle    = .rounded
@@ -861,19 +861,19 @@ In `rebuildAuthButton()`, relabel the logged-out row: `title = "Log in with Brow
 ```swift
         authSourceLabel.stringValue = {
             switch viewModel.activeAuthSource {
-            case .cursorIDE:    return "Auth: Cursor IDE"
+            case .ide:    return "Auth: Cursor"
             case .browserLogin: return "Auth: Browser login"
             case nil:           return "Auth: —"
             }
         }()
 ```
 
-- [ ] **Step 3: CursorMeterApp** — in `applicationDidFinishLaunching`, immediately after the #83 notifier wiring (and before `viewModel.checkExistingSession()`):
+- [ ] **Step 3: GrokMeterApp** — in `applicationDidFinishLaunching`, immediately after the #83 notifier wiring (and before `viewModel.checkExistingSession()`):
 
 ```swift
         // #54: IDE credential source. Wired here (nil default in the view
         // model) so the SPM test host can never read the real state.vscdb.
-        let authReader = CursorAppAuthReader()
+        let authReader = GrokAppAuthReader()
         viewModel.ideCredentialProvider = { authReader.read() }
 ```
 
@@ -902,7 +902,7 @@ Expected: build succeeds, all tests green.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add Sources/CursorMeter/MenuBarView.swift Sources/CursorMeter/SettingsViewController.swift Sources/CursorMeter/CursorMeterApp.swift
+git add Sources/GrokMeter/MenuBarView.swift Sources/GrokMeter/SettingsViewController.swift Sources/GrokMeter/GrokMeterApp.swift
 git commit -m "[#54] feat: IDE-first login UX, settings auth line, reader wiring
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
@@ -915,8 +915,8 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `SECURITY.md` (new section), `README.md` (onboarding section)
 
-- [ ] **Step 1: SECURITY.md** — append a section titled `## Cursor IDE credential reuse (#54)` stating exactly: what is read (`~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`, single key `cursorAuth/accessToken`), how (read-only SQLite connection, 250ms busy timeout, opened and closed per read), what is never read (`cursorAuth/refreshToken` or any other key), that the synthesized header is never logged (LogRedactor policy), and the threat model note (the user's own credential on the user's own machine — same trust boundary as the existing Keychain-stored cookie).
-- [ ] **Step 2: README.md** — rewrite the login/onboarding paragraph: primary path "Cursor IDE에 로그인되어 있으면 자동 연결" (README is Korean per project language rules — check existing README language and match), secondary "브라우저 로그인". Mention logout semantics (로그아웃하면 IDE 자동 연결도 중지, 다시 연결 버튼으로 재개).
+- [ ] **Step 1: SECURITY.md** — append a section titled `## IDE credential reuse (#54)` stating exactly: what is read (`~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`, single key `cursorAuth/accessToken`), how (read-only SQLite connection, 250ms busy timeout, opened and closed per read), what is never read (`cursorAuth/refreshToken` or any other key), that the synthesized header is never logged (LogRedactor policy), and the threat model note (the user's own credential on the user's own machine — same trust boundary as the existing Keychain-stored cookie).
+- [ ] **Step 2: README.md** — rewrite the login/onboarding paragraph: primary path "IDE에 로그인되어 있으면 자동 연결" (README is Korean per project language rules — check existing README language and match), secondary "브라우저 로그인". Mention logout semantics (로그아웃하면 IDE 자동 연결도 중지, 다시 연결 버튼으로 재개).
 - [ ] **Step 3: Commit**
 
 ```bash
@@ -936,5 +936,5 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - [ ] **Step 2: code-reviewer agent** on the branch diff (feature-dev:code-reviewer, prompt includes: chain fallthrough correctness vs isRefreshing, suppression persistence, account-switch reset completeness, observation re-arm, SQLite API misuse, Swift 6 Sendable). Apply valid findings, commit.
 - [ ] **Step 3: Merge + push** — `git checkout main && git merge --no-ff feature/54-ide-credential-chain -m "Merge feature/54-ide-credential-chain (#54)" && git push origin main`.
 - [ ] **Step 4: Monitoring build** — rebase `debug/87-instrumentation` onto main, run `swift test`, then CLAUDE.md reinstall sequence (pkill / rm / package / cp / open), return to main. (Do NOT install plain main — #87 monitoring must stay active, per project memory.)
-- [ ] **Step 5: Live verification** — with Cursor IDE signed in: app should reach data WITHOUT any login window. Check `defaults read com.woojin.CursorMeter ideAuthSuppressed` absent/false; unified log shows refreshes; Settings shows `Auth: Cursor IDE`. Then in the popover: Log Out → status shows the two-button guidance; Connect Cursor IDE → data returns without WebView. Report actual observed states.
+- [ ] **Step 5: Live verification** — with IDE signed in: app should reach data WITHOUT any login window. Check `defaults read com.woojin.CursorMeter ideAuthSuppressed` absent/false; unified log shows refreshes; Settings shows `Auth: Cursor`. Then in the popover: Log Out → status shows the two-button guidance; Connect Cursor → data returns without WebView. Report actual observed states.
 - [ ] **Step 6: Close** — `gh issue close 54 --comment "..."` summarizing shipped behavior + `gh issue list --state open`.

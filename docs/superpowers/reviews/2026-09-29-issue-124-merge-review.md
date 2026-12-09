@@ -8,7 +8,7 @@ All four reviewed the same frozen candidate, `e8c8462c026a26202faa78b3d8cf680d15
 which includes parent split-usage head `5477ddbd8e039fcc53877ede9fc36dfd4d96c44a`.
 These are source/test reviews, not native macOS visual verification.
 
-## Independent Cursor review outcomes
+## Independent external review outcomes
 
 | Requested configuration | Reported model | Outcome |
 |---|---|---|
@@ -18,7 +18,7 @@ These are source/test reviews, not native macOS visual verification.
 | `muse-spark-1.3-max` | Muse Spark 1.3 300K Max | No P0/P1/P2; native/system behavior and preserved legacy policies noted. |
 
 Every job completed. Expiry of a worker's 15-minute observation window did not
-mean its detached Cursor job failed: results were retrieved from the same jobs,
+mean its detached tracked review job failed: results were retrieved from the same jobs,
 without restarting inference. This successful Muse review is distinct from the
 historical failed Muse attempts recorded during #121. Model conclusions are
 review evidence, not proof that every execution or OS layout is covered.
@@ -26,7 +26,7 @@ review evidence, not proof that every execution or OS layout is covered.
 ## Accepted corrections
 
 1. **Keep a newer threshold and Bold together.** With warning 50 and critical
-   100, Cursor 40→55 opens authorization; 55→70 arrives before permission is
+   100, Grok 40→55 opens authorization; 55→70 arrives before permission is
    granted. The old active batch previously consumed the 70% warning, causing
    the matching 55→70 increase to arrive in a second banner. A queued batch now
    uses only its own observation revision's threshold. The latest batch sends
@@ -62,7 +62,7 @@ its contents stayed unchanged during follow-up review and validation.
 - Final full Swift suite: **926 tests, 0 failures**.
 - Installer suite: **12 tests, OK**; installer source did not change afterward.
 - Final release build: **Build complete**.
-- The original candidate passed [ARM/Intel CI](https://github.com/WoojinAhn/CursorMeter/actions/runs/36439801651).
+- The original candidate passed [ARM/Intel CI](https://github.com/WoojinAhn/GrokMeter/actions/runs/36439801651).
   Corrected-head and final main CI are checked during integration and linked in
   the PR/issue completion records.
 

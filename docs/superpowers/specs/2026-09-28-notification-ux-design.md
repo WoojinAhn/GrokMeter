@@ -17,7 +17,7 @@ increases, and app status. Put the relevant scope, actual value and severity
 first; keep the body short and preserve the meaning of costs and percentages.
 Representative payloads and acceptance criteria below define the chosen behavior.
 
-The coordinator selected this policy after independent Cursor rescue reviews by
+The coordinator selected this policy after independent external rescue reviews by
 Fable 5.1 Max Thinking, Grok 4.7 Extra High, Gemini 3.1 Pro and Muse Spark 1.3 Max.
 This is an adjudicated recommendation, not a claim of unanimous agreement.
 
@@ -28,7 +28,7 @@ All four jobs completed. File-read success alone is not proof of visual access.
 
 ## Vocabulary and units
 
-- Preserve `Cursor Models`, `Other Models`, `Included usage`, `Paid budget`, and
+- Preserve `Grok Models`, `Other Models`, `Included usage`, `Paid budget`, and
   `Paid spending`. Budget means a configured spending cap; spending means an
   additional charge; included usage means allowance consumption.
 - `Warning` and `Critical` match the setting controls. Neither word asserts that
@@ -50,7 +50,7 @@ All four jobs completed. File-read success alone is not proof of visual access.
 
 1. Only already-eligible, not-yet-delivered threshold events enter composition.
 2. Rank Critical before Warning. Within a level, use the stable order Paid budget,
-   Other Models, Cursor Models. Additional charges come first; the two included
+   Other Models, Grok Models. Additional charges come first; the two included
    families follow the app's default display order. This is a tie-break policy,
    not a claim that dollars and percentage points are comparable.
 3. Title: `<Scope> <actual percentage> · <Level>`.
@@ -69,7 +69,7 @@ All four jobs completed. File-read success alone is not proof of visual access.
    positive companion. Paid includes both absolute and positive-cap-relative
    eligibility. Do not compare or normalize dollars against percentage points.
 2. Only individually Tier-2-qualified signals appear in an OS increase summary.
-   Order: Paid spending, Other Models, Cursor Models, Included usage.
+   Order: Paid spending, Other Models, Grok Models, Included usage.
 3. With no threshold event, title: `<first qualifying scope> increased`.
 4. First row: that signal's value change with its true comparison basis. Additional
    qualifying signals follow in the fixed order, within the row budget.
@@ -126,8 +126,8 @@ are not displaced, and real additional spending takes precedence among increases
   under its existing contract. Do not silently redesign the legacy ledger here.
 - New release: `Update available: <version>` / `See what’s new on GitHub.`
   Substitute the validated release version; do not hardcode an example version.
-- Failure: `Can’t refresh Cursor usage` / `5 refreshes failed in a row.\nData may be out of date.`
-- Expiry: `Cursor session expired` / `Reconnect to resume usage updates.`
+- Failure: `Can’t refresh usage` / `5 refreshes failed in a row.\nData may be out of date.`
+- Expiry: `Session expired` / `Reconnect to resume usage updates.`
 - Status events remain separate from usage batches. Existing update opt-out,
   fifth-awake-failure behavior, session-expiry exception and click destinations
   remain unchanged. Do not promise a login window in every reconnect path.
@@ -176,7 +176,7 @@ No new historical event store, notification settings or estimated-limit logic.
   threshold ties, Paid without cap, Paid relative-only Tier 2, and over-100 usage.
 - Every eligible threshold is represented, even when Bold also fires. A lower
   severity never becomes the title ahead of a higher severity.
-- `+$0.01` Included cannot headline an independently qualifying Cursor increase.
+- `+$0.01` Included cannot headline an independently qualifying Grok increase.
 - Percent arrows use the event's exact previous/peak/current sample, and current
   display values cannot race the async notification permission wait.
 - No amount is derived from estimated limits for notifications. No omitted
@@ -202,30 +202,30 @@ line. Body line breaks are intentional; the OS may wrap them further.
 
 ### S01
 
-Cursor usage is 82.0%; its undelivered Warning is configured at 80%; no Bold increase.
+Grok usage is 82.0%; its undelivered Warning is configured at 80%; no Bold increase.
 
 ```text
-Cursor Models 82.0% · Warning
+Grok Models 82.0% · Warning
 
 Your warning level is 80%.
 ```
 
 ### S18
 
-Cursor rises from 10.0% to 25.0% and independently qualifies for Tier 2. Included cost rises by only $0.01 and does not qualify.
+Grok rises from 10.0% to 25.0% and independently qualifies for Tier 2. Included cost rises by only $0.01 and does not qualify.
 
 ```text
-Cursor Models increased
+Grok Models increased
 
 Last refresh 10.0% → now 25.0%
 ```
 
 ### S13
 
-Cursor readings are 50.0%, 40.0%, then 65.0%; the qualifying increase is above the previous peak of 50.0%.
+Grok readings are 50.0%, 40.0%, then 65.0%; the qualifying increase is above the previous peak of 50.0%.
 
 ```text
-Cursor Models increased
+Grok Models increased
 
 Previous peak 50.0% → now 65.0%
 ```
@@ -242,13 +242,13 @@ Included usage increased
 
 ### S17
 
-Paid is $9.30 of a $10.00 cap and Cursor is 93.0%, both with undelivered Critical at 90%. Other is 82.0% with undelivered Warning at 80%. All four increases also qualify; the three mandatory threshold rows leave no room for them.
+Paid is $9.30 of a $10.00 cap and Grok is 93.0%, both with undelivered Critical at 90%. Other is 82.0% with undelivered Warning at 80%. All four increases also qualify; the three mandatory threshold rows leave no room for them.
 
 ```text
 Paid budget 93.0% · Critical
 
 $9.30 of $10.00 · alert at 90%
-Cursor Models 93.0% · Critical
+Grok Models 93.0% · Critical
 Other Models 82.0% · Warning
 ```
 
@@ -275,22 +275,22 @@ Paid spending increased
 
 ### D02
 
-Paid +$0.30, Other 20.0% to 35.0%, Cursor 10.0% to 25.0%, and Included +$0.40 all independently qualify for Tier 2. No threshold alert. Omit Included under the three-row limit.
+Paid +$0.30, Other 20.0% to 35.0%, Grok 10.0% to 25.0%, and Included +$0.40 all independently qualify for Tier 2. No threshold alert. Omit Included under the three-row limit.
 
 ```text
 Paid spending increased
 
 +$0.30 since last refresh
 Other Models: 20.0% → 35.0%
-Cursor Models: 10.0% → 25.0%
+Grok Models: 10.0% → 25.0%
 ```
 
 ### D03
 
-Cursor 65.0% to 82.0% creates a pending Bold event. During authorization, a different observation revision supplies a Warning at 86.0%. Omit the old Bold event.
+Grok 65.0% to 82.0% creates a pending Bold event. During authorization, a different observation revision supplies a Warning at 86.0%. Omit the old Bold event.
 
 ```text
-Cursor Models 86.0% · Warning
+Grok Models 86.0% · Warning
 
 Your warning level is 80%.
 ```
@@ -300,7 +300,7 @@ Your warning level is 80%.
 The app can no longer authenticate and transitions to a session-expired state. Preserve its existing independent delivery gate and reconnect destination.
 
 ```text
-Cursor session expired
+Session expired
 
 Reconnect to resume usage updates.
 ```
@@ -316,4 +316,4 @@ These cases do not disable independently eligible app-status events.
 ## References
 
 [Apple notifications guidance](https://developer.apple.com/design/human-interface-guidelines/notifications/),
-[Cursor image-file tools](https://cursor.com/docs/agent/overview).
+[IDE agent image-file tools](https://cursor.com/docs/agent/overview).

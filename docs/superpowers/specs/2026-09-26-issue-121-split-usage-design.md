@@ -1,4 +1,4 @@
-# CursorMeter split usage reform — issue 121
+# GrokMeter split usage reform — issue 121
 
 Status: implemented and integrated into main through #122 and notification follow-up
 #125, after the owner's usability revisions and four-model review. See the
@@ -6,7 +6,7 @@ Status: implemented and integrated into main through #122 and notification follo
 Earlier installation evidence and review history remain in
 [the prior review record](../reviews/2026-09-27-issue-121-full-branch.md).
 Baseline: `origin/main` at `c0225f7`; branch: `feature/121-split-usage`.
-Issue: https://github.com/WoojinAhn/CursorMeter/issues/121
+Issue: https://github.com/WoojinAhn/GrokMeter/issues/121
 
 The user authorized implementation, parallel development, repeated three-model review,
 and automated validation on 2026-09-26, initially reserving native installation for a
@@ -23,13 +23,13 @@ mocks show synthetic scenarios, not native pixel parity or guaranteed plan allow
 
 ## 1. Problem and selected product behavior
 
-The single `plan.used / plan.limit` meter can imply one allowance where Cursor exposes
+The single `plan.used / plan.limit` meter can imply one allowance where Grok exposes
 two independent consumption percentages. Included model usage, paid spending, and
 historical event costs are different measurements. Neither `$400` nor an inferred sum
 of pool allowances is a valid denominator for both model pools.
 
 - Use one 18-point C icon: a central filled pie and an outer progress ring, each encoding
-  its own authoritative percentage. Default outer = Other Models, center = Cursor
+  its own authoritative percentage. Default outer = Other Models, center = Grok
   Models. A persisted placement preference swaps identities; never reorder by usage.
 - Split accounts use icon-only menu-bar presentation regardless of stored text mode;
   never overwrite the stored None/Ratio/Percent value, which resumes for unsplit plans. A read-only native tooltip and
@@ -65,7 +65,7 @@ unavailable, never zero.
 
 | Source | Fields | Authority |
 | --- | --- | --- |
-| GET `/api/usage-summary` | `billingCycleStart`, `billingCycleEnd`; `individualUsage.plan.autoPercentUsed`, `apiPercentUsed`, `used`, `limit` | Primary Cursor / Other percentages; included total cents; legacy monetary limit only |
+| GET `/api/usage-summary` | `billingCycleStart`, `billingCycleEnd`; `individualUsage.plan.autoPercentUsed`, `apiPercentUsed`, `used`, `limit` | Primary Grok / Other percentages; included total cents; legacy monetary limit only |
 | POST `/api/dashboard/get-current-period-usage`, `{}`, existing Origin header | root cycle dates; `planUsage.autoPercentUsed`, `apiPercentUsed`, `includedSpend`; root `autoBucketModels` | Coherent supplementary percentages and model membership; cents and dates checked against summary |
 | Existing filtered events POST | `teamId`, optional non-null `userId`, `page` starting at 1, `pageSize:100` | Historical event cost, model and kind; complete-cycle aggregate only after coverage checks |
 | Existing summary on-demand fields | enabled, used cents, cap cents | Paid spending; positive cap permits budget percentage |
@@ -120,7 +120,7 @@ Team usage retains existing scoped behavior; never attach personal `{}` metadata
 team usage. Future split support for free/request/team plans requires separate source
 validation, rather than silently interpreting their old auto/api fields as paid pools.
 
-Use value types for `UsagePoolID` (cursor/other), `SplitUsageSnapshot`,
+Use value types for `UsagePoolID` (grok/other), `SplitUsageSnapshot`,
 `UsageRevisionIdentity`, `CycleAmountSnapshot`, amount status/attribution, and alert
 scope. Do not overload legacy `percentUsed` with max/sum/average. Optional additions to
 `UsageDisplayData` must have compatibility defaults for existing initializers/tests.
@@ -256,26 +256,26 @@ error behavior stays intact.
 
 ### Classification version 2
 
-Revised after the usability review: the model-family partition is Cursor vs Other,
+Revised after the usability review: the model-family partition is Grok vs Other,
 with explicit Bot activity separated. Do not maintain an Other-provider allowlist.
 
 Order matters:
 1. Missing or blank model names remain unresolved; they cannot establish a family.
 2. Explicit `grok-bot-` names are Bot cycle activity, regardless of server membership.
-3. Exact normalized membership in current `autoBucketModels` is server Cursor evidence.
-4. A bounded table of observed names/variants for Composer 2.5 and Cursor Grok 4.5,
+3. Exact normalized membership in current `autoBucketModels` is server Grok evidence.
+4. A bounded table of observed names/variants for Composer 2.5 and Grok 4.5,
    4.6, 4.7 supplies a **provisional correction** where metadata lags. Unit tests
    enumerate accepted actual spellings and ensure future versions/substring traps
-   do not acquire Cursor status through this correction alone.
+   do not acquire Grok status through this correction alone.
 5. Every remaining nonblank model is provisionally Other, including newly observed
-   providers. Record `nonCursorRemainder` provenance rather than claiming a known provider.
+   providers. Record `nonGrokRemainder` provenance rather than claiming a known provider.
 
 Version-1 snapshots must be discarded in full and recollected: their family subtotals,
 not only their estimated limits, can be wrong. Preserve the legacy provenance enum
 value only to decode and reject those snapshots. Regression tests cover Muse, GLM,
 Kimi, a future provider, server-list precedence, Bot precedence, blank model names,
-and separate included/paid/billing-error handling. A missing or lagging Cursor catalog
-can still misattribute an unrecognized Cursor alias to Other; these remain provisional
+and separate included/paid/billing-error handling. A missing or lagging Grok catalog
+can still misattribute an unrecognized Grok alias to Other; these remain provisional
 model-family amounts rather than confirmed charged-pool amounts.
 
 Classification reports both family and provenance. The exact monthly kind allowlist and chargeability rules in the source-contract
@@ -350,7 +350,7 @@ server model lists do not count as usable membership evidence.
 At zero/tiny/insufficiently precise percentage, show amount if otherwise eligible, no
 inferred denominator.
 An absent, empty, failed or incoherent server model list does not by itself block
-opt-in limit inference. Use the same version-2 bounded Cursor correction and Other
+opt-in limit inference. Use the same version-2 bounded Grok correction and Other
 remainder classification used for pool costs; valid server membership still takes
 precedence. Full collection, source coherence, reconciliation, resolved records,
 percentage precision and spillover checks remain mandatory. Hide attributed pool costs when unresolved records or reconciliation failures prevent
@@ -412,7 +412,7 @@ never inject `isOnDemandActive:true` or call legacy single-ratio `checkAndNotify
 `wouldActivateOnDemand` cannot replace either pool. Paid is a separate row and scope;
 legacy unsplit latch behavior remains unchanged.
 
-Keep the existing master and app-status settings. Each Cursor/Other card has its own
+Keep the existing master and app-status settings. Each Grok/Other card has its own
 enabled state and warning/critical pair. Initialize new pairs from the saved shared
 values, preserving user customization; untouched defaults remain 80/90. Keep a
 separate paid-budget card only when spending is enabled with a positive cap. The
@@ -455,7 +455,7 @@ reset. Only removal of the unsupported Max-mode cause and injectable submission 
 shared changes.
 
 Included total delta uses fresh `plan.used`, never divided by `plan.limit`. Independently
-measure Cursor and Other percentage-point deltas and enabled actual paid-dollar deltas.
+measure Grok and Other percentage-point deltas and enabled actual paid-dollar deltas.
 A tier is the maximum of eligible signals: tier 1 >=5 cents OR >=5 pp; tier 2 >=30 cents
 OR >=15 pp. Included aggregate `.20 + .20 = .40` still yields tier 2. A positive paid
 cap additionally allows the existing 5%/15% cap-relative signal. Missing cap does not
@@ -529,7 +529,7 @@ The implemented surfaces also follow the readable-value polish in
 - **Hover/AX:** use native `NSStatusBarButton.toolTip` with structured multiline plain
   text and equivalent accessibility value. Hover never fetches or takes focus; opening
   the popover dismisses it. Include both named pools in saved spatial order, without
-  parenthesized position labels (`Other Models: 26.7%`, `Cursor Models: 2.0%`). Describe
+  parenthesized position labels (`Other Models: 26.7%`, `Grok Models: 2.0%`). Describe
   actual stale/pending/unavailable conditions briefly without dumping collection timestamps.
 - **Popover:** use 300 pt width for split, existing width for legacy. Enlarge the same
   central-pie/outer-ring geometry used in the menu bar. The review mock proposes 112 px;
@@ -605,7 +605,7 @@ Select tests before code and preserve existing fixtures. Required suites:
    walkthrough, hover positioning, screenshot refresh and VoiceOver are explicitly
    handed to user for tomorrow morning, not silently marked passed.
 
-Review gates use exact prior Cursor models, fresh read-only sessions:
+Review gates use exact prior review models, fresh read-only sessions:
 `muse-spark-1.3-max`, `grok-4.7-xhigh`, `claude-opus-5-5-max`.
 Gate A: this specification and compatibility commitments. Reconcile all material
 findings before implementation. Gate B: data/notification core before final integration.
@@ -666,7 +666,7 @@ safety, classification-v2, notification deduplication and authentication contrac
 - Dollars represent recorded model costs, not subscription payments or invoices.
   Inferred denominators require opt-in and all existing data gates. Never seed them
   from published/community plan amounts. No fixed request-count warmup is required.
-- Separate warning/critical pairs per Cursor Models, Other Models and eligible paid
+- Separate warning/critical pairs per Grok Models, Other Models and eligible paid
   budget. Copy normalized existing shared thresholds only when a scope has no saved
   pair; retain existing enabled-target preferences. Later shared-setting changes do
   not overwrite explicit per-scope choices. Use the existing ThresholdRangeSlider
@@ -686,7 +686,7 @@ See `../reviews/2026-09-26-issue-121-copy-audit.md` for exact copy dispositions.
 
 ### Gate A contract clarifications
 
-- View-model migration materializes and persists all missing cursor/other/onDemand
+- View-model migration materializes and persists all missing grok/other/onDemand
   threshold pairs from the normalized legacy shared pair once, while preserving saved
   pairs and enabled targets. The engine's empty-map fallback exists for legacy callers
   and tests, not for the migrated view-model policy. Scope edits never write shared
@@ -711,7 +711,7 @@ See `../reviews/2026-09-26-issue-121-copy-audit.md` for exact copy dispositions.
 
 ### Integrated usability review clarifications
 
-- The accepted threshold migration is eager: first load materializes missing Cursor,
+- The accepted threshold migration is eager: first load materializes missing Grok,
   Other and paid pairs from normalized shared values. Existing pairs survive, and later
   legacy edits do not change them. Preference tests restore every key they write.
 - Removing Summary does not remove recovery. Popover and Recent user refresh first run

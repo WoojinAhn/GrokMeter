@@ -12,25 +12,15 @@
 
 ## Why beta
 
-The on-demand transition only triggers on accounts whose request quota is actually exhausted mid-cycle. I haven't captured a real exhausted-quota API response yet — the field mapping is inferred from screenshots. If you're hitting this state, please [open an issue](https://github.com/WoojinAhn/CursorMeter/issues/new) if anything looks off.
+The on-demand transition only triggers on accounts whose request quota is actually exhausted mid-cycle. I haven't captured a real exhausted-quota API response yet — the field mapping is inferred from screenshots. If you're hitting this state, please [open an issue](https://github.com/WoojinAhn/GrokMeter/issues/new) if anything looks off.
 
 Known limitations:
 - Percent-only enterprise plans (no fixed request or credit limit) don't engage the latch — see follow-up issue.
 - The latch is in-memory; an app restart while latched will re-arm threshold notifications once.
 
-## Install (beta channel — does not affect existing v0.3.0 install)
+## Installation
 
-```bash
-curl -fsSL https://github.com/WoojinAhn/CursorMeter/releases/download/v0.4.0-beta.1/CursorMeter-0.4.0-beta.1.zip -o /tmp/CursorMeter-beta.zip \
-  && ditto -xk /tmp/CursorMeter-beta.zip /tmp/ \
-  && xattr -cr /tmp/CursorMeter.app \
-  && pkill -x CursorMeter 2>/dev/null || true \
-  && rm -rf /Applications/CursorMeter.app \
-  && mv /tmp/CursorMeter.app /Applications/ \
-  && open /Applications/CursorMeter.app
-```
-
-Once a non-beta v0.4.0 is published as `latest`, your existing install script (`Scripts/install.sh`) will pick it up normally.
+This beta installation recipe is archived. Use the [current installation guide](../README.md#installation) for supported downloads and upgrades.
 
 ---
 
@@ -46,6 +36,8 @@ Once a non-beta v0.4.0 is published as `latest`, your existing install script (`
 - **Jump effect (⚡ / 🚀)** on-demand 모드에서도 동작 (cents 단위 delta).
 - **버그 수정.** `teamUsage.onDemand`로만 데이터가 내려오던 일부 Enterprise 팀 계정에서 on-demand 행이 누락되던 문제 수정.
 
-### 베타 설치 (위 영어 섹션의 curl 명령 동일)
+### 설치
+
+현재 지원되는 설치 방법은 [설치 안내](../README.ko.md#설치)를 확인하세요.
 
 이슈: #36

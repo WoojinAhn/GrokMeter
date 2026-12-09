@@ -1,13 +1,13 @@
-# Encrypted Cursor IDE Login Recovery
+# Encrypted IDE Login Recovery
 
 ## Objective and evidence
 
-Restore the existing IDE login when Cursor stores its access token as a `cursor-safe-storage:v1:` envelope. Cursor 3.31.15's installed codec and a live metadata-only check establish the format mismatch. CursorMeter 604b2c2 currently treats the ciphertext as JWT and reports no session.
+Restore the existing IDE login when the IDE stores its access token as a `cursor-safe-storage:v1:` envelope. IDE 3.31.15's installed codec and a live metadata-only check establish the format mismatch. GrokMeter 604b2c2 currently treats the ciphertext as JWT and reports no session.
 
 ## Implementation contract
 
 - Keep the read-only SQLite access-token source and plaintext compatibility. Decode only the verified bounded v1/v10 format using macOS CommonCrypto and Cursor Safe Storage. Validate identity and expiry after decoding.
-- Query exact service `Cursor Safe Storage`, current account `Cursor Key`, then legacy `Cursor` only when appropriate. Never change access controls or modify Cursor's database. Retain a derived key in memory only; do not create a plaintext credential file.
+- Query exact service `Cursor Safe Storage`, current account `Cursor Key`, then legacy `Cursor` only when appropriate. Never change access controls or modify the IDE's database. Retain a derived key in memory only; do not create a plaintext credential file.
 - Startup, automatic refresh and availability checks cannot request authentication UI. A user-initiated Connect action may request one bounded authorization, remains responsive and ignores results retired by logout/session replacement.
 - Distinguish encrypted credentials requiring authorization from an absent IDE session. Preserve the existing layout and reconnect action. Automatic availability polling cannot call an interactive path.
 - Preserve browser fallback, logout suppression, account isolation and weekly/prepaid display contracts.

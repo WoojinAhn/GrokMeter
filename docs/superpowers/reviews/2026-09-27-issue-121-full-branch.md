@@ -12,9 +12,9 @@ The diff contains 26 production files (+3,114/-195 lines), 22 test files
 ## Review jobs
 
 Each model receives the full branch scope and current design contract in an independent,
-fresh, read-only Cursor session. Requested configurations match the earlier review.
+fresh, read-only external review session. Requested configurations match the earlier review.
 
-| Model | Requested ID | Cursor job | Status |
+| Model | Requested ID | tracked review job | Status |
 | --- | --- | --- | --- |
 | Muse | `muse-spark-1.3-max` | `job-mujvveu8-2t0u` | Failed: CLI exit code 1, no findings returned |
 | Grok | `grok-4.7-xhigh` | `job-mujvvwz9-iwn5` | Completed; findings triaged below |
@@ -32,7 +32,7 @@ fresh, read-only Cursor session. Requested configurations match the earlier revi
 
 ## Existing evidence
 
-`dfc0694`: 876 local Swift tests pass; [ARM/Intel CI](https://github.com/WoojinAhn/CursorMeter/actions/runs/36324057613)
+`dfc0694`: 876 local Swift tests pass; [ARM/Intel CI](https://github.com/WoojinAhn/GrokMeter/actions/runs/36324057613)
 passes. Release packaging, strict ad-hoc signature and installed/source hash checks
 pass. Synthetic dark/light renders and actual native help/Display/Recent were inspected
 for fixed decimals, concise pool labels and row inset. The installed dev build is
@@ -82,7 +82,7 @@ added.
 
 Accepted documentation defect. The appendix still described version-1 unknown-provider
 handling and treated an unavailable catalog as a blanket inference blocker. Updated it
-to the approved version-2 Cursor evidence / nonblank Other remainder policy, retained
+to the approved version-2 Grok evidence / nonblank Other remainder policy, retained
 Bot and blank-model exceptions, and documented fallback eligibility plus its alias
 misattribution risk. Coverage, reconciliation, precision and spillover checks still apply.
 The main design's endpoint section had the same outdated restriction. It now describes
@@ -151,7 +151,7 @@ documentation-only `14f923a` run; the draft PR triggers CI for branch pushes.
 - `swift build -c release`: succeeded in 9.79 seconds; no compiler warnings in these logs.
 - Independent code review of the corrective diff: no further findings.
 - Corrective commits `5517746` and `bf92581` are pushed to `feature/121-split-usage`.
-  [ARM/Intel CI passed](https://github.com/WoojinAhn/CursorMeter/actions/runs/36331633192)
+  [ARM/Intel CI passed](https://github.com/WoojinAhn/GrokMeter/actions/runs/36331633192)
   for `bf92581`.
 - Synthetic native legacy Alerts rendered and visually inspected in light/dark;
   neutral Usage label and the existing dual-thumb gauge fit. The corresponding HTML
@@ -175,7 +175,7 @@ the server completed an answer that never reached the CLI. The logs demonstrate
 model/tool execution, but do not independently establish a billed amount or the
 specific exhausted resource.
 
-The result reader does have a separate diagnostic defect in Cursor plugin
+The result reader does have a separate diagnostic defect in review plugin
 `0.2.0+codex.20260921155854`: `adapter.mjs:65` recognizes plaintext `Error:` but drops
 `RetriableError:`, and its nonzero-exit branch returns only a generic exit-code message.
 Two independent read-only checks, including a synthetic parser replay, confirmed the

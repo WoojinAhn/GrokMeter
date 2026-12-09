@@ -1,7 +1,7 @@
 # Issue #99 — Settings Window: Toolbar Tabs + Card Rows
 
 **Date:** 2026-07-20
-**Issue:** [#99](https://github.com/WoojinAhn/CursorMeter/issues/99)
+**Issue:** [#99](https://github.com/WoojinAhn/GrokMeter/issues/99)
 **Mockup:** `docs/mockup-issue-99.html` (Option A agreed)
 
 ## Problem
@@ -19,9 +19,9 @@ Menu-bar utilities split by section count, not by "modernity":
 - Toolbar tabs: Rectangle, Itsycal, MonitorControl (4–6 sections)
 - Sidebar: Ice, Stats, iStat Menus (10+ categories)
 
-CursorMeter has 7 thin sections → 3 tabs. A sidebar is scale-mismatched
+GrokMeter has 7 thin sections → 3 tabs. A sidebar is scale-mismatched
 and expensive in pure AppKit. Chosen direction: **toolbar tabs for
-structure + Cursor-IDE-style card rows for visuals** (Option A of the
+structure + IDE-style card rows for visuals** (Option A of the
 mockup; user approved 2026-07-20).
 
 ## Design
@@ -30,7 +30,7 @@ mockup; user approved 2026-07-20).
 
 - `SettingsTabViewController: NSTabViewController` (new file,
   `@MainActor`), `tabStyle = .toolbar`. It becomes the settings
-  window's `contentViewController` in `CursorMeterApp.openSettings()`
+  window's `contentViewController` in `GrokMeterApp.openSettings()`
   via the existing `NSWindow(contentViewController:)` path.
   `openSettings()` stops setting `window.title` manually (title comes
   from tab propagation, below) and never touches `window.toolbar` —
@@ -88,7 +88,7 @@ across tabs):
   variables, `@objc` action selectors, and `updateUI()` logic keep
   their semantics but move into the child VC that owns each section.
   No persistence, ViewModel, or API changes.
-- External call site: `observeSettings()` in `CursorMeterApp` casts
+- External call site: `observeSettings()` in `GrokMeterApp` casts
   `settingsWindow?.contentViewController as? SettingsViewController` —
   this cast changes to `SettingsTabViewController`. Its observation
   scope (`activeAuthSource` only, #54 push signal) is **unchanged**;
@@ -99,7 +99,7 @@ across tabs):
   frontmost. Ownership: **each child VC owns its controls and its own
   `updateUI()`**; `SettingsTabViewController.updateUI()` force-loads
   views if needed and fans out to all three children. External callers
-  (`CursorMeterApp` observation tracking) keep calling the single
+  (`GrokMeterApp` observation tracking) keep calling the single
   public entry point, same behavior as today.
 - Conditional visibility carried over:
   - Weekly Chart hides entirely when `!viewModel.isEnterpriseTeam`.
@@ -124,11 +124,11 @@ across tabs):
 
 ### 4. Window lifecycle (#93 preservation)
 
-`CursorMeterApp` keeps: `isReleasedWhenClosed = false`, strong-ref drop
+`GrokMeterApp` keeps: `isReleasedWhenClosed = false`, strong-ref drop
 + `contentViewController` detach in `windowWillClose`. The tab
 controller (holding 3 children) is the new "heavy view tree" — the
 teardown path must release it exactly as it releases the current VC.
-`Tests/CursorMeterTests/SettingsWindowLifecycleTests.swift` covers this
+`Tests/GrokMeterTests/SettingsWindowLifecycleTests.swift` covers this
 lifecycle generically via `openSettings()` + `contentViewController`
 (no controller-type literal — an earlier draft of this spec missed it
 for that reason), so it gates the new tab controller with no changes.

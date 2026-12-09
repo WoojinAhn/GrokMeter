@@ -1,48 +1,16 @@
-## Install
+## Installation
 
-### Quick Install (recommended)
-
-Downloads, unzips, removes quarantine, and moves to `/Applications` automatically. ([view script](https://github.com/WoojinAhn/CursorMeter/blob/main/Scripts/install.sh))
-
-```bash
-curl -sL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/main/Scripts/install.sh | bash
-```
-
-### Manual Install
-1. Download **CursorMeter-0.5.0.zip** below
-2. Unzip the archive
-3. Remove quarantine: `xattr -cr CursorMeter.app`
-4. If upgrading, quit the running app first (menu bar → Quit)
-5. Move `CursorMeter.app` to `/Applications`
-6. Launch from Applications or Spotlight
-
----
+This archived release note is historical. Use the [current installation guide](../README.md#installation) for supported downloads and upgrade steps.
 
 ## 설치
 
-### 빠른 설치 (권장)
-
-다운로드, 압축 해제, 격리 해제, `/Applications` 이동을 자동으로 수행합니다. ([스크립트 보기](https://github.com/WoojinAhn/CursorMeter/blob/main/Scripts/install.sh))
-
-```bash
-curl -sL https://raw.githubusercontent.com/WoojinAhn/CursorMeter/main/Scripts/install.sh | bash
-```
-
-### 수동 설치
-1. 아래에서 **CursorMeter-0.5.0.zip** 다운로드
-2. 압축 해제
-3. 격리 해제: `xattr -cr CursorMeter.app`
-4. 업그레이드 시, 실행 중인 앱 먼저 종료 (메뉴바 → Quit)
-5. `CursorMeter.app`을 `/Applications`로 이동
-6. Applications 또는 Spotlight에서 실행
-
----
+이 문서는 과거 릴리스 기록입니다. 지원되는 다운로드와 업그레이드 방법은 [현재 설치 안내](../README.ko.md#설치)를 확인하세요.
 
 ## ✨ What's New
 
 ### Weekly chart now reflects weighted usage, not raw call count
 
-The popover's 7-day bar graph used to count every API call equally — 10 light auto-completes looked identical to 10 Max-mode Opus calls. The y-axis now sums Cursor's weighted billing unit (`requestsCosts`) instead, so a single Max-mode Opus call with a large context can correctly outweigh dozens of light completions. The same unit denominates Cursor's plan limit (`Requests: 130 / 500`), so chart heights and plan-progress display now speak the same language.
+The popover's 7-day bar graph used to count every API call equally — 10 light auto-completes looked identical to 10 Max-mode Opus calls. The y-axis now sums the provider's weighted billing unit (`requestsCosts`) instead, so a single Max-mode Opus call with a large context can correctly outweigh dozens of light completions. The same unit denominates the provider's plan limit (`Requests: 130 / 500`), so chart heights and plan-progress display now speak the same language.
 
 The dashed daily-budget reference line is removed — relative day-to-day comparison via heat color is the chart's single visual job now.
 
@@ -62,11 +30,11 @@ Mode is detected per day from each event's billing classification, so the chart 
 
 ## ⚠️ Known Limitations
 
-- **Weekly chart is enterprise-team accounts only.** Personal Pro / Free plans don't see the chart — the data source is a Cursor dashboard endpoint that returns empty on non-team plans. Tracked as a follow-up.
+- **Weekly chart is enterprise-team accounts only.** Personal Pro / Free plans don't see the chart — the data source is a provider dashboard endpoint that returns empty on non-team plans. Tracked as a follow-up.
 - **Percent-only enterprise plans** still don't engage the on-demand latch (carried over from v0.4.0).
 - **Passkey / WebAuthn login still not supported.** Same Apple Developer Program entitlement constraint as before — fall back to password + 2FA, an email code, or sign in with GitHub.
 
-**Full Changelog**: https://github.com/WoojinAhn/CursorMeter/compare/v0.4.0...v0.5.0
+**Full Changelog**: https://github.com/WoojinAhn/GrokMeter/compare/v0.4.0...v0.5.0
 
 ---
 
@@ -74,7 +42,7 @@ Mode is detected per day from each event's billing classification, so the chart 
 
 ### 주간 차트, 호출 횟수 대신 가중 사용량을 반영합니다
 
-팝오버의 7일 막대 차트는 그동안 모든 API 호출을 동일하게 1로 셌습니다 — 가벼운 자동완성 10개와 Max-mode Opus 10콜이 같은 높이로 보였죠. 이제 y축이 Cursor의 가중 과금 단위(`requestsCosts`) 합을 표시하므로, 큰 context를 가진 Max-mode Opus 1콜이 가벼운 자동완성 수십 개를 상대적으로 압도할 수 있습니다. plan 한도(`Requests: 130 / 500`)도 동일 단위라, 차트 높이와 plan 진행률 표시가 같은 의미로 읽힙니다.
+팝오버의 7일 막대 차트는 그동안 모든 API 호출을 동일하게 1로 셌습니다 — 가벼운 자동완성 10개와 Max-mode Opus 10콜이 같은 높이로 보였죠. 이제 y축이 제공자의 가중 과금 단위(`requestsCosts`) 합을 표시하므로, 큰 context를 가진 Max-mode Opus 1콜이 가벼운 자동완성 수십 개를 상대적으로 압도할 수 있습니다. plan 한도(`Requests: 130 / 500`)도 동일 단위라, 차트 높이와 plan 진행률 표시가 같은 의미로 읽힙니다.
 
 기존의 dashed 일일 예산선은 제거했습니다 — 차트는 막대 사이 상대 비교(heat color)만 표현하도록 단순화했습니다.
 
@@ -94,6 +62,6 @@ Mode is detected per day from each event's billing classification, so the chart 
 
 ## ⚠️ 알려진 한계
 
-- **주간 차트는 엔터프라이즈 팀 계정 전용.** 개인 Pro / Free 플랜에서는 차트가 표시되지 않습니다 — 데이터 소스(Cursor 대시보드 엔드포인트)가 팀 계정 외에는 빈 응답을 반환하기 때문. 후속 이슈로 트래킹 중.
+- **주간 차트는 엔터프라이즈 팀 계정 전용.** 개인 Pro / Free 플랜에서는 차트가 표시되지 않습니다 — 데이터 소스(제공자의 대시보드 엔드포인트)가 팀 계정 외에는 빈 응답을 반환하기 때문. 후속 이슈로 트래킹 중.
 - **퍼센트 전용 엔터프라이즈 플랜**에서는 여전히 on-demand latch가 작동하지 않습니다 (v0.4.0에서 이어진 한계).
 - **Passkey / WebAuthn 로그인은 여전히 지원되지 않습니다.** 동일한 Apple Developer Program entitlement 제약 — 비밀번호 + 2FA, 이메일 인증 코드, 또는 GitHub 로그인으로 대체해주세요.

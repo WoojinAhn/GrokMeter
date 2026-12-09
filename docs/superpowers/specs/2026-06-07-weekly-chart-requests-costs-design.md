@@ -8,11 +8,11 @@
 
 ### Goal
 
-Replace the weekly bar chart's y-axis from raw API-call count (`agent_requests`) to Cursor's weighted billing unit (`requestsCosts` summed per day). The new unit captures model/mode heaviness automatically — a single Max-mode Opus call can weigh 100+ units while a light auto-complete weighs 1 unit — so day-to-day relative comparison reflects actual usage intensity rather than call frequency.
+Replace the weekly bar chart's y-axis from raw API-call count (`agent_requests`) to the provider's weighted billing unit (`requestsCosts` summed per day). The new unit captures model/mode heaviness automatically — a single Max-mode Opus call can weigh 100+ units while a light auto-complete weighs 1 unit — so day-to-day relative comparison reflects actual usage intensity rather than call frequency.
 
 ### Why this change
 
-The current chart counts every API call equally. Investigation against the live Cursor API shows two problems:
+The current chart counts every API call equally. Investigation against the live Grok API shows two problems:
 
 1. **Count is misleading for intensity comparison.** A day with 10 light completions looks identical to a day with 10 Max-mode Opus calls, even though the second consumes far more plan capacity.
 2. **The data source omits days entirely.** Probing `/api/v2/analytics/team/usage` against the user's prior cycle showed only 4 of 7 days returned rows; days near the cycle boundary disappear sparsely. Some heavy-usage days are completely invisible.
@@ -74,7 +74,7 @@ Visually almost identical to v0.3.0 — only data and the removed reference line
 | 7 bars (Fri–Thu) | per-day `agent_requests` count | per-day `requestsCosts` sum |
 | Bar heat color | weekly max relative | **unchanged** |
 | Today-highlight (Settings) | Outline / Dim others / Both | **unchanged** |
-| Hover tooltip | `"Mon: 22 requests"` | `"Mon: 87 requests"` — label "requests" retained for consistency with Cursor's own UI (`Requests: 519 / 2000`) |
+| Hover tooltip | `"Mon: 22 requests"` | `"Mon: 87 requests"` — label "requests" retained for consistency with the provider's own UI (`Requests: 519 / 2000`) |
 | Adaptive y-axis ceiling | by weekly max | **unchanged** (same logic, just different unit) |
 | Dashed daily-budget reference line | drawn at `planLimit / cycleDays` | **removed** (α decision: bars only) |
 | Cycle context text below chart | `"Resets in 26 days"` | **unchanged** |
@@ -83,12 +83,12 @@ Visually almost identical to v0.3.0 — only data and the removed reference line
 
 | File | Change | Notes |
 |------|--------|-------|
-| `Sources/CursorMeter/WeeklyUsageModels.swift` | rewrite | Drop `WeeklyUsageResponse` / `WeeklyUsageRow`. Add `FilteredUsageEventsResponse` / `UsageEvent`. Keep `DayUsage` and `sevenDayRolling` signatures; rewrite internals to sum per-event `requestsCosts` by KST day key |
-| `Sources/CursorMeter/CursorAPIClient.swift` | edit | Replace `fetchWeeklyUsage(...)` signature. New: `(teamId, userId, page)` → `FilteredUsageEventsResponse`. POST with JSON body, `Origin` header. Add optional `origin:` parameter to `performRequest` |
-| `Sources/CursorMeter/UsageViewModel.swift` | edit | Update call site. Add pagination loop (max 5 pages, stop on 7-day boundary). Flatten/sum/build `[DayUsage]` |
-| `Sources/CursorMeter/MenuBarView.swift` | edit | Remove dashed reference line draw call. No new text below chart |
-| `Sources/CursorMeter/WeeklyUsageChartView.swift` | edit | Remove reference line rendering (dashed daily-budget line) |
-| `Tests/CursorMeterTests/WeeklyUsageTests.swift` | rewrite | Replace fixtures with event-array form. New tests for pagination stop, KST conversion, requestsCosts sum, nil/missing handling |
+| `Sources/GrokMeter/WeeklyUsageModels.swift` | rewrite | Drop `WeeklyUsageResponse` / `WeeklyUsageRow`. Add `FilteredUsageEventsResponse` / `UsageEvent`. Keep `DayUsage` and `sevenDayRolling` signatures; rewrite internals to sum per-event `requestsCosts` by KST day key |
+| `Sources/GrokMeter/GrokAPIClient.swift` | edit | Replace `fetchWeeklyUsage(...)` signature. New: `(teamId, userId, page)` → `FilteredUsageEventsResponse`. POST with JSON body, `Origin` header. Add optional `origin:` parameter to `performRequest` |
+| `Sources/GrokMeter/UsageViewModel.swift` | edit | Update call site. Add pagination loop (max 5 pages, stop on 7-day boundary). Flatten/sum/build `[DayUsage]` |
+| `Sources/GrokMeter/MenuBarView.swift` | edit | Remove dashed reference line draw call. No new text below chart |
+| `Sources/GrokMeter/WeeklyUsageChartView.swift` | edit | Remove reference line rendering (dashed daily-budget line) |
+| `Tests/GrokMeterTests/WeeklyUsageTests.swift` | rewrite | Replace fixtures with event-array form. New tests for pagination stop, KST conversion, requestsCosts sum, nil/missing handling |
 | `Tests/Resources/usage-events-sample.json` | new | Real masked response capture for golden tests |
 | `docs/API_REFERENCE.md` | edit | Move `/api/dashboard/get-filtered-usage-events` to "used" section. Document Origin header bypass. Mark `/api/v2/analytics/team/usage` as deprecated/removed |
 
@@ -96,7 +96,7 @@ Visually almost identical to v0.3.0 — only data and the removed reference line
 
 1. `docs/API_REFERENCE.md` — endpoint documentation
 2. `WeeklyUsageModels.swift` + tests — data model in isolation
-3. `CursorAPIClient.swift` — network layer
+3. `GrokAPIClient.swift` — network layer
 4. `UsageViewModel.swift` — pagination loop
 5. UI (`MenuBarView.swift` / `WeeklyUsageChartView.swift`) — remove reference line
 
@@ -110,7 +110,7 @@ Visually almost identical to v0.3.0 — only data and the removed reference line
 | 404 (endpoint removed) | Existing error toast. Chart hides |
 | 5xx | Existing error toast. Previous `weeklyData` retained (stale display) |
 | Network timeout | Existing retry/offline logic reused |
-| `"Invalid origin"` error (Cursor blocks header bypass) | Treated as generic fetch failure — chart hides silently. Signal to log/investigate but no user-visible disclaimer |
+| `"Invalid origin"` error (Grok blocks header bypass) | Treated as generic fetch failure — chart hides silently. Signal to log/investigate but no user-visible disclaimer |
 | Pagination page N fails mid-loop | Stop immediately. Display partial data collected so far. No disclaimer |
 | 5-page cap exceeded before 7-day boundary | Stop. Use partial data. Should be unreachable in practice (would require ~70+ events/day for a week) |
 | Cycle rollover within 7-day window | Bars include prior cycle days. Rolling 7-day decision (가) says: show them anyway, no visual separator |
@@ -143,16 +143,16 @@ Existing 19 `WeeklyUsageTests` largely reusable (zero-fill, KST keying, sevenDay
 ### Untestable in unit form
 
 - Live endpoint behavior (network layer) — mock `URLSession`, existing pattern
-- `Origin` header bypass durability — Cursor-side decision. Production logging only
+- `Origin` header bypass durability — Grok-side decision. Production logging only
 
 ## §7. Out-of-Scope Discoveries (for `.claude/notes.md`)
 
-During investigation we found additional Cursor API behavior worth noting but not fixing here:
+During investigation we found additional Grok API behavior worth noting but not fixing here:
 
 - `effectivePerUserLimitDollars` is dynamic (user-extensible via override) but currently hard-handled as $40 in popover. Worth separate issue for accuracy.
 - `chargedCents / requestsCosts` ratio is **not** a single constant: most events use $0.04/unit, but `gpt-5.5-medium` and `claude-opus-4-7-high` use $0.02/unit, and some `default` events use $0/unit (errored/free). Affects any future $-conversion display.
 - `USAGE_EVENT_KIND_ERRORED_NOT_CHARGED` events exist with `requestsCosts > 0`. Current design includes them in the sum (since they're still observable usage); could be excluded if "billable only" semantics are preferred.
-- Older endpoint `/api/v2/analytics/team/usage` reliably omits days at cycle boundaries — root cause unknown. Likely Cursor-side analytics lag. Documenting in `API_REFERENCE.md` removal note.
+- Older endpoint `/api/v2/analytics/team/usage` reliably omits days at cycle boundaries — root cause unknown. Likely Grok-side analytics lag. Documenting in `API_REFERENCE.md` removal note.
 
 ## §8. Open Questions
 

@@ -28,11 +28,11 @@ Format row estimates as `≈0.047 pp` (three decimals; positive smaller values a
 ## Task 1: Implement and verify the integrated metric
 
 **Files:**
-- Create `Sources/CursorMeter/SharedAllowanceUsage.swift` for the validated calibration, observation and formatting logic.
+- Create `Sources/GrokMeter/SharedAllowanceUsage.swift` for the validated calibration, observation and formatting logic.
 - Modify `SharedActivityModels.swift` to expose validated exact-period included totals without altering the rolling seven-day chart contract.
-- Modify `SharedActivityController.swift` to collect/confirm calibration and retain scoped observations; reuse `CursorSharedUsageFetching` for confirmation.
-- Modify `UsageViewModel.swift`, `CursorMeterApp.swift` and `SettingsUsageTabViewController.swift` for dependency/state/observation wiring and the approved compact presentation.
-- Add focused model/controller/UI cases in `Tests/CursorMeterTests`; extend the existing fixture and test factory only as needed, preserving test isolation.
+- Modify `SharedActivityController.swift` to collect/confirm calibration and retain scoped observations; reuse `GrokSharedUsageFetching` for confirmation.
+- Modify `UsageViewModel.swift`, `GrokMeterApp.swift` and `SettingsUsageTabViewController.swift` for dependency/state/observation wiring and the approved compact presentation.
+- Add focused model/controller/UI cases in `Tests/GrokMeterTests`; extend the existing fixture and test factory only as needed, preserving test isolation.
 
 - [x] Write failing critical tests before implementation. The synthetic baseline is `T=50_000_000`, `p=12.5`, `t=200_000`: capacity 400M and entry estimate 0.05 pp. Paid entries receive no included estimate.
 - [x] Cover partial UTC first/last days, mismatched range, duplicate days, totals/series/other reconciliation, invalid included totals, overflow, zero/low/100 percent, absent tokens, out-of-period entries and tiny estimates.

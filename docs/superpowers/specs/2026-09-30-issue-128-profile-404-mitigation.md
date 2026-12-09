@@ -3,7 +3,7 @@
 Status: Frozen v0.4 for implementation. The v0.3 three-model spec gate is closed;
 Grok and Opus approved the D2 unbound-owner clarification, with Astra consent.
 Implementation and checkpoint reviews must follow this contract.
-Date: 2026-09-30. Issue: [#128](https://github.com/WoojinAhn/CursorMeter/issues/128).
+Date: 2026-09-30. Issue: [#128](https://github.com/WoojinAhn/GrokMeter/issues/128).
 Baseline: `f71a1d374bfda929c3150b05fab843631b5fbb75` (`origin/main`).
 Branch: `bugfix/128-ide-profile-404`.
 
@@ -303,7 +303,7 @@ Additional cases required by the reviewed amendments:
 - A successful synthetic unbindable browser batch followed by qualifying exact-
   digest IDE 404 retires old enterprise IDs, profile, latch, baselines and alert
   history once. Repeated IDE batches do not repeat retirement. This test proves
-  the local transition only, not that Cursor accepts such headers in production.
+  the local transition only, not that Grok accepts such headers in production.
 
 ## D6. Validation and completion
 
@@ -330,10 +330,10 @@ no #127 root-cause claim, merge, issue closure or release is implied by this goa
 
 ## Review decisions and provenance
 
-[PR #114](https://github.com/WoojinAhn/CursorMeter/pull/114), proposed by @vjonas
+[PR #114](https://github.com/WoojinAhn/GrokMeter/pull/114), proposed by @vjonas
 at head `0e33292`, combined split-quota UI work with an IDE profile-404 mitigation
 attempt. Its auth fallback is not transplanted here. Root-cause diagnosis remains
-in [#127](https://github.com/WoojinAhn/CursorMeter/issues/127), untouched by this work.
+in [#127](https://github.com/WoojinAhn/GrokMeter/issues/127), untouched by this work.
 
 | Amendment | Grok | Opus | Astra |
 | --- | --- | --- | --- |

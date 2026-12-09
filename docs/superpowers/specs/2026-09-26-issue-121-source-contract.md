@@ -9,7 +9,7 @@ repeat traversal with stable surrounding summary/period responses.
 
 ## Evidence boundaries
 
-- The dashboard's Cursor Models percentage matched `individualUsage.plan.autoPercentUsed`
+- The dashboard's Grok Models percentage matched `individualUsage.plan.autoPercentUsed`
   in summary and `planUsage.autoPercentUsed` in current-period usage; Other Models matched
   their `apiPercentUsed` fields. This is observed mapping, not inference from field names.
 - Summary and period cycle boundaries matched. Both period `includedSpend` and
@@ -18,7 +18,7 @@ repeat traversal with stable surrounding summary/period responses.
   interchangeable when paid or other billing states change. Raw fractional-cent
   included history excluding explicitly named Bot activity reconciled within one cent.
   That does not establish that every family event was debited from that named pool.
-- Current-period `autoBucketModels` was populated but omitted some observed Cursor Grok
+- Current-period `autoBucketModels` was populated but omitted some observed Grok
   families. Bounded correction is provisional, versioned and individually testable.
 - Personal history body used `teamId:0`, omitted userId, 1-indexed pages of 100. No
   unverified server-side time filter is introduced.
@@ -27,9 +27,9 @@ repeat traversal with stable surrounding summary/period responses.
   existing behavior remains the compatibility baseline.
 
 Additional primary context:
-[Cursor models and pricing](https://cursor.com/docs/models-and-pricing),
-[Cursor staff on API percentage calculations](https://forum.cursor.com/t/bug-report-dashboard-ui-percentages-frozen-due-to-totalpercentused-calculation-bug-in-get-current-period-usage-api/168210/7),
-[Cursor staff on Bot and ordinary model usage](https://forum.cursor.com/t/can-cursor-clarify-exactly-which-grok-bot-usage-counts-against-the-weekly-pool-vs-cursor-models-other-models/170951/5).
+[Provider models and pricing](https://cursor.com/docs/models-and-pricing),
+[Provider staff on API percentage calculations](https://forum.cursor.com/t/bug-report-dashboard-ui-percentages-frozen-due-to-totalpercentused-calculation-bug-in-get-current-period-usage-api/168210/7),
+[Provider staff on Bot and ordinary model usage](https://forum.cursor.com/t/can-cursor-clarify-exactly-which-grok-bot-usage-counts-against-the-weekly-pool-vs-cursor-models-other-models/170951/5).
 These establish context, not a guaranteed public schema or fixed effective dollar cap.
 
 ## Synthetic summary
@@ -130,18 +130,20 @@ patterns, matching full strings:
 
 This includes observed version families and suffix grammar, not arbitrary future
 versions. `grok-4.8`, `composer-3`, `not-cursor-grok-4.7` and substring matches do
-not receive Cursor classification through the correction table alone.
+not receive Grok classification through the correction table alone.
 Recognize explicit `grok-bot-` before the server list or correction. Exact normalized
 server membership (including opaque aliases such as default/vega) is stronger family
 evidence than provisional corrections; neither is proof of charge routing. Every
-remaining nonblank name is provisionally Other (`nonCursorRemainder`), including
-unrecognized aliases and bare provider names. Blank names remain unresolved. There
+remaining nonblank name is provisionally Other (`nonGrokRemainder`), including
+unrecognized aliases and bare provider names. Its persisted representation retains
+the version-1 value documented in [naming compatibility](../../NAMING_COMPATIBILITY.md).
+Blank names remain unresolved. There
 is no Other-provider allowlist. Discard version-1 snapshots and recollect them.
 
 An absent/empty server list does not independently block inferred limits. Validated
 fallback attribution may support opt-in estimates when coverage, reconciliation,
 source matching, percentage precision and spillover guards all pass. A missing or
-lagging catalog can misattribute an unrecognized Cursor alias to Other; inferred
+lagging catalog can misattribute an unrecognized Grok alias to Other; inferred
 limits remain provisional. The [design contract](2026-09-26-issue-121-split-usage-design.md#classification-version-2)
 is the current authority for this policy.
 

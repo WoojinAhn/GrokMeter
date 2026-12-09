@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Deliver issue [#118](https://github.com/WoojinAhn/CursorMeter/issues/118): a bounded, persistent recent-usage list and shared refresh feedback without additional automatic Cursor requests.
+**Goal:** Deliver issue [#118](https://github.com/WoojinAhn/GrokMeter/issues/118): a bounded, persistent recent-usage list and shared refresh feedback without additional automatic Grok requests.
 
 **Architecture:** Extend the existing event stream, carrying a first-page candidate independently of weekly aggregation. Keep display formatting, cache ownership/persistence, and refresh timing in focused types; integrate them through the existing MainActor view model. AppKit views render shared state and do not own refresh scheduling.
 
@@ -19,7 +19,7 @@ and final checkpoints. Release and deployment remain outside scope.
 
 Work in the isolated `feature/recent-usage` checkout. Preserve the original
 checkout's uncommitted files. The coordinator owns shared state/registration
-files (`UsageViewModel.swift`, `CursorMeterApp.swift`, `SettingsTabViewController.swift`),
+files (`UsageViewModel.swift`, `GrokMeterApp.swift`, `SettingsTabViewController.swift`),
 README/SECURITY pairs, API docs, and this plan. Only one implementation worker
 edits code at a time. Review spec compliance before code quality at each task.
 
@@ -89,10 +89,10 @@ at the persistence boundary. Missing optional values remain nil, never estimates
 
 ## Task 1: Decode and Format Bounded Recent Events
 
-**Files:** create `Sources/CursorMeter/RecentUsageModels.swift`,
-`Sources/CursorMeter/RecentUsageFormatter.swift`, and
-`Tests/CursorMeterTests/RecentUsageModelsTests.swift`; modify
-`Sources/CursorMeter/WeeklyUsageModels.swift` only for required decoding metadata.
+**Files:** create `Sources/GrokMeter/RecentUsageModels.swift`,
+`Sources/GrokMeter/RecentUsageFormatter.swift`, and
+`Tests/GrokMeterTests/RecentUsageModelsTests.swift`; modify
+`Sources/GrokMeter/WeeklyUsageModels.swift` only for required decoding metadata.
 
 - [x] Write failing XCTest cases for count/ordering, malformed optional fields,
   first-page empty ambiguity, type mapping, tokens, money, and timezone boundaries.
@@ -157,10 +157,10 @@ CLT Swift 6.2.4 build completed successfully.
 
 ## Task 2: Persist One Snapshot and Revoke It Safely
 
-**Files:** create `Sources/CursorMeter/RecentUsageStore.swift`,
-`Sources/CursorMeter/RecentUsageController.swift`,
-`Tests/CursorMeterTests/RecentUsageStoreTests.swift`, and
-`Tests/CursorMeterTests/RecentUsageControllerTests.swift`.
+**Files:** create `Sources/GrokMeter/RecentUsageStore.swift`,
+`Sources/GrokMeter/RecentUsageController.swift`,
+`Tests/GrokMeterTests/RecentUsageStoreTests.swift`, and
+`Tests/GrokMeterTests/RecentUsageControllerTests.swift`.
 
 - [x] Write failing tests using a temporary directory and a unique UserDefaults
   suite. The critical ordering test submits removal before an older save:
@@ -223,8 +223,8 @@ CLT Swift 6.2.4 build completed successfully.
 
 ## Task 3: Own Shared Admission and Feedback Deadlines
 
-**Files:** create `Sources/CursorMeter/RefreshFeedback.swift` and
-`Tests/CursorMeterTests/RefreshFeedbackTests.swift`.
+**Files:** create `Sources/GrokMeter/RefreshFeedback.swift` and
+`Tests/GrokMeterTests/RefreshFeedbackTests.swift`.
 
 - [x] Write pure deadline tests with a captured ContinuousClock.Instant. Production
   durations are3s admission,1.3s minimum rotation,0.65s result. Test-only `.immediate`
@@ -263,8 +263,8 @@ CLT Swift 6.2.4 build completed successfully.
 
 ## Task 4: Share Event Collection and Integrate Session Ownership
 
-**Files:** create `Sources/CursorMeter/UsageEventCollection.swift` and
-`Tests/CursorMeterTests/RecentUsageIntegrationTests.swift`; coordinator modifies
+**Files:** create `Sources/GrokMeter/UsageEventCollection.swift` and
+`Tests/GrokMeterTests/RecentUsageIntegrationTests.swift`; coordinator modifies
 `UsageViewModel.swift`, `UsageModels.swift`, `NotificationManager.swift`, and
 existing test factories. Add a focused notification race test for the existing
 threshold-notification path.
@@ -313,9 +313,9 @@ threshold-notification path.
   Verify actual HTTP counts for rapid alternating controls/automatic requests.
   Run full local suite and unmodified CLT build, then spec/quality review.
 - [x] Commit `[#118] feat: share usage events and isolate refresh sessions`.
-- [x] Request independent Cursor Grok4.7/Muse1.3/Opus5.5 integration reviews using
-  cursor:rescue. Reconcile code-grounded findings, test fixes, and commit before UI
-  wiring. Keep review jobs read-only; no live Cursor credentials or data.
+- [x] Request independent Grok4.7/Muse1.3/Opus5.5 integration reviews using
+  the installed rescue workflow. Reconcile code-grounded findings, test fixes, and commit before UI
+  wiring. Keep review jobs read-only; no live IDE credentials or data.
 
 Task 4 evidence: specification and quality reviews passed after reproducing
 and fixing cancellation of awaited optimistic tasks, later-page 408/429 retention,
@@ -339,7 +339,7 @@ the unmodified CLT build. Native UI work remains pending below.
 **Files:** create `RefreshFeedbackButton.swift`,
 `SettingsUsageTabViewController.swift`, and focused native UI integration tests.
 Coordinator modifies `SettingsCardFactory.swift`, `SettingsTabViewController.swift`,
-`CursorMeterApp.swift`, and `MenuBarView.swift`.
+`GrokMeterApp.swift`, and `MenuBarView.swift`.
 
 - [x] Select UI verification cases:0/1/6/30rows, long model/exact tokens, light/dark,
   initial/cached/empty/failed/partial success, scroll retention, Local/UTC,
@@ -355,21 +355,21 @@ Coordinator modifies `SettingsCardFactory.swift`, `SettingsTabViewController.swi
   Use NSScrollView plus view-based NSTableView; right-align fixed token/money
   columns and allow model truncation. Reload only for snapshot/zone changes.
 - [x] Add Recent usage/cache timestamp/Refresh header, stable status region,
-  row count/LocalUTC footer, Included caption, and Open Cursor link. Both button
+  row count/LocalUTC footer, Included caption, and Open Dashboard link. Both button
   actions use the same existing `await viewModel.refresh()` entry. Local/UTC calls
-  a setter only. The full source URL is the fixed trusted Cursor dashboard URL.
+  a setter only. The full source URL is the fixed trusted Grok dashboard URL.
 - [x] Register Usage after Display and fan out updateUI. Extend
   `makeTabRoot(sections:width:)` with width default440. Add all new observable
   fields to both app observation blocks. Inject the real store from the production entry point only;
   keep test-host default storage nil. Keep popover Loading tied to network work.
 - [x] Use stable AX names: Usage, Refresh recent usage, Refresh usage,
-  Recent usage events, Time zone, Local, UTC, Open Cursor, and Cached at.
+  Recent usage events, Time zone, Local, UTC, Open Dashboard, and Cached at.
   State feedback belongs in accessible value/help without renaming the button.
 - [x] Verify through a synthetic native fixture with unique bundle ID and temporary
   storage. Compile real production view/controller files with fixture-only main;
   do not launch production AppDelegate or read real Keychain/IDE credentials.
   All requests use a fail-closed fixture protocol; dev marker and update runner
-  prevent GitHub inference/network. Do not replace /Applications/CursorMeter.app.
+  prevent GitHub inference/network. Do not replace /Applications/GrokMeter.app.
   Use AX element paths and raised window frames for interactions/screenshots.
 - [x] Review spec then quality, fix actual layout/behavior findings, and commit
   `[#118] feat: add recent usage settings and shared refresh feedback`.
@@ -380,7 +380,7 @@ Specification and quality reviews corrected missing-model/time-zone help, the
 glyph rotation anchor, and duplicate ViewModel initialization. An injected
 immutable model survives settings-window recreation.
 
-Final Cursor reviews used Grok 4.7 xhigh, Muse Spark 1.3 Max, and Opus 5.5 Max.
+Final external reviews used Grok 4.7 xhigh, Muse Spark 1.3 Max, and Opus 5.5 Max.
 Accepted findings corrected historical DST offsets, UTC invalidation, caption
 width, disabled colors, static reduced-motion progress, and five-digit meter
 amount containment. Independent specification/quality reviews and the focused
@@ -415,7 +415,7 @@ no installed app or real credentials were used.
   Preserve/refresh affected existing screenshots and add the Usage example.
   Check stale references to three tabs and old refresh/caching descriptions.
 - [x] Run complete tests, unmodified debug/release CLT builds, native AX scenarios,
-  and final independent Cursor reviews with the same three requested models.
+  and final independent external reviews with the same three requested models.
   Review final diff against origin/main, reconcile valid findings, and rerun only
   checks affected by fixes. Record exact outputs and remaining limitations.
 - [x] Commit atomic changes with `[#118]` and Codex co-author. Fetch origin before
@@ -427,7 +427,7 @@ no installed app or real credentials were used.
   and CI pass, then list remaining open issues. Do not publish a release.
 
 Main integration completed through `e497734`, with existing local files preserved
-byte-for-byte. Original-source [CI run 35948365910](https://github.com/WoojinAhn/CursorMeter/actions/runs/35948365910)
+byte-for-byte. Original-source [CI run 35948365910](https://github.com/WoojinAhn/GrokMeter/actions/runs/35948365910)
 passed on macOS 15 ARM and Intel: each executed 642 Swift tests with zero failures
 and all 12 installer tests. CI follow-ups named the final test class explicitly
 inside cancellation Tasks to avoid dynamic `Self` capture, and checked the
@@ -437,7 +437,7 @@ all eight caption-fit assertions; independent specification/quality reviews and
 local focused/full suites passed. Production sources remain unchanged from the
 accepted review fixes at `58be1f8` and subsequent native acceptance.
 
-[Issue #118](https://github.com/WoojinAhn/CursorMeter/issues/118) was closed as
+[Issue #118](https://github.com/WoojinAhn/GrokMeter/issues/118) was closed as
 completed on 2026-09-24 after CI passed. The required post-close open-issue list
 was checked: #117, #97, #70, #69, #65, #53, #47, #42, #31, and #30 remain open.
 No release was published and no installed application was replaced.

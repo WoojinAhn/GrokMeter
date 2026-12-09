@@ -4,11 +4,11 @@
 
 **Goal:** Establish tested purchased-credit accounting and a separately typed shared-usage snapshot before connecting the verified Grok source to the native dual meter.
 
-**Architecture:** Keep weekly consumption, prepaid purchases/balance and monthly paid limits independent. Introduce immutable Foundation-only domain types; never remap these meanings onto legacy Cursor/Other pools or their on-demand latch. Wire decoding and account/session ownership are separate tasks after this foundation.
+**Architecture:** Keep weekly consumption, prepaid purchases/balance and monthly paid limits independent. Introduce immutable Foundation-only domain types; never remap these meanings onto legacy Grok/Other pools or their on-demand latch. Wire decoding and account/session ownership are separate tasks after this foundation.
 
 **Tech Stack:** Swift 6, Foundation Decimal, XCTest, existing UsageCycle; no added dependencies.
 
-**Issue and accepted design:** [#147](https://github.com/WoojinAhn/CursorMeter/issues/147), [design](../../design-147-shared-usage.md), [mockup](../../mockup-147.html). The user requested implementation after the dual-meter correction. Gemini 4 Argon High and Grok XHigh independently review the contract and subsequent implementation.
+**Issue and accepted design:** [#147](https://github.com/WoojinAhn/GrokMeter/issues/147), [design](../../design-147-shared-usage.md), [mockup](../../mockup-147.html). The user requested implementation after the dual-meter correction. Gemini 4 Argon High and Grok XHigh independently review the contract and subsequent implementation.
 
 **Baseline:** isolated feature/147-shared-usage at origin/main efe90d0. `swift test`: 1107 tests, zero failures before production changes.
 
@@ -19,14 +19,14 @@ The current authenticated CLI billing response proves a weekly-usage/balance tra
 ## Task 1: Purchased-credit accounting
 
 **Files:**
-- Create: `Sources/CursorMeter/PrepaidCreditUsage.swift`
-- Create: `Tests/CursorMeterTests/PrepaidCreditUsageTests.swift`
+- Create: `Sources/GrokMeter/PrepaidCreditUsage.swift`
+- Create: `Tests/GrokMeterTests/PrepaidCreditUsageTests.swift`
 
 - [x] Add the failing behavior tests. `PrepaidCreditUsage` accepts optional normalized Decimal USD cents. Unavailable purchase total leaves a valid balance visible. Negative/NaN values are unavailable; inconsistent balance above total cannot produce a percentage. Zero purchases and zero balance is a separate not-purchased state, while positive purchases with zero balance is fully consumed.
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 final class PrepaidCreditUsageTests: XCTestCase {
     func testTopUpRecalculatesConsumptionFromCumulativePurchases() {
@@ -104,14 +104,14 @@ struct PrepaidCreditUsage: Equatable, Sendable {
 ## Task 2: Independent weekly and monthly quantities
 
 **Files:**
-- Create: `Sources/CursorMeter/SharedUsageModels.swift`
-- Create: `Tests/CursorMeterTests/SharedUsageModelsTests.swift`
+- Create: `Sources/GrokMeter/SharedUsageModels.swift`
+- Create: `Tests/GrokMeterTests/SharedUsageModelsTests.swift`
 
 - [x] Write tests proving monthly cap exhaustion is independent of weekly availability and credit; `.unknown`, `.uncapped`, and `.limited(0)` are distinct. Weekly/monthly replacement does not mutate wallet totals. Period expiry invalidates availability claims rather than fabricating a new zero-usage cycle. Reject malformed percentages and negative/NaN monetary inputs.
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 final class SharedUsageModelsTests: XCTestCase {
     func testCapStatesRemainDistinct() {

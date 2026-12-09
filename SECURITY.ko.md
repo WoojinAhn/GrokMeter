@@ -27,32 +27,32 @@ GrokMeter에서 보안 취약점을 발견하셨다면, **공개 이슈로 등�
 
 ## 위협 모델
 
-GrokMeter는 비공개 Cursor API를 쿠키 기반 세션 자격증명으로 호출하는 메뉴바 앱입니다. 보호 대상 자산은 다음과 같습니다.
+GrokMeter는 `cursor.com` 및 `api2.cursor.sh`의 비공개 사용량 API를 쿠키 기반 세션 자격증명으로 호출하는 메뉴바 앱입니다. 보호 대상 자산은 다음과 같습니다.
 
-- **Cursor 세션 쿠키** (Keychain 저장), 세션 토큰 유효기간 동안 재사용 가능
+- **IDE·대시보드 세션 쿠키** (Keychain 저장), 세션 토큰 유효기간 동안 재사용 가능
 - **Cursor Safe Storage 파생 키** (메모리 전용): macOS가 허용한 접근으로 IDE 액세스 토큰을 복호화하는 데 사용
 - **계정 이메일 / 이름** (`/api/auth/me`에서 추출)
 - **최근 사용 내역 스냅샷**, 최대 30건의 표시용 항목과 원래 조회 시각 포함
 
-로그인 WebView는 GrokMeter가 서드파티 origin을 로드하는 유일한 지점입니다. `/api/usage-summary`, `/api/usage`, `/api/auth/me`, 대시보드 이벤트 엔드포인트를 포함한 Cursor 사용량 API 요청은 `URLSessionConfiguration.ephemeral`로 `cursor.com`에 직접 HTTPS 통신합니다. HTTP 응답은 디스크에 캐시하지 않으며, 아래의 제한된 스냅샷은 별도로 저장합니다.
+로그인 WebView는 GrokMeter가 서드파티 origin을 로드하는 유일한 지점입니다. `/api/usage-summary`, `/api/usage`, `/api/auth/me`, 대시보드 이벤트 엔드포인트를 포함한 사용량 API 요청은 `URLSessionConfiguration.ephemeral`로 `cursor.com`에 직접 HTTPS 통신합니다. HTTP 응답은 디스크에 캐시하지 않으며, 아래의 제한된 스냅샷은 별도로 저장합니다.
 
 공유 주간 요금제에서는 고정된 `https://api2.cursor.sh` origin의 읽기 전용
-DashboardService RPC도 사용합니다. 같은 Cursor 세션 자격증명에서 액세스 JWT를
+DashboardService RPC도 사용합니다. 같은 IDE·대시보드 세션 자격증명에서 액세스 JWT를
 추출해 Bearer 인증으로 전송하며, 이 호스트에 Cookie 헤더를 보내지 않습니다.
 리다이렉트를 거부하고 디스크·쿠키 캐시를 끄며, 응답 크기와 요청 시간을 제한합니다.
-토큰이나 원시 청구 응답은 로그에 남기지 않습니다. 별도 Grok 로그인을 추가하거나
+토큰이나 원시 청구 응답은 로그에 남기지 않습니다. 별도 소비자 `grok.com` 로그인을 추가하거나
 refresh token을 읽지 않고, 기존 IDE·브라우저 인증 및 Keychain 저장 방식도 바꾸지
-않습니다. 청구 RPC 실패만으로 기존 Cursor 자격증명을 삭제하지 않습니다.
+않습니다. 청구 RPC 실패만으로 기존 IDE·대시보드 자격증명을 삭제하지 않습니다.
 
 
-## Cursor IDE 자격증명 재사용 (#54)
+## IDE 자격증명 재사용 (#54)
 
-같은 Mac에 설치된 Cursor IDE가 로그인되어 있으면, GrokMeter는 사용자에게 다시 로그인을 요구하지 않고 IDE의 세션에서 자격증명을 파생합니다.
+같은 Mac에 설치된 IDE가 로그인되어 있으면, GrokMeter는 사용자에게 다시 로그인을 요구하지 않고 IDE의 세션에서 자격증명을 파생합니다.
 
 - **읽는 대상:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`의 단일 키 — `cursorAuth/accessToken`.
 - **읽는 방식:** 읽기 전용 SQLite 연결(`SQLITE_OPEN_READONLY`, busy timeout 250 ms)을 매 읽기마다 열고 닫습니다. IDE의 저장소에 쓰거나 락을 걸지 않습니다.
 - **암호화된 토큰 (#149):** 크기가 제한된 `cursor-safe-storage:v1:` envelope와 Chromium `v10` 암호문을 인식합니다. 정확한 `Cursor Safe Storage` Keychain 서비스와 현재 `Cursor Key` 계정(또는 레거시 `Cursor`)에서 복호화 비밀을 읽습니다. 파생 키는 프로세스 메모리에만 유지하며, 비밀이나 복호화 토큰을 로그 또는 새 자격증명 파일에 기록하지 않습니다. 복호화 후에도 신원·만료 검증을 적용합니다.
-- **접근 허용:** 자동 읽기와 가용성 확인은 인증 UI를 요청하지 않습니다. 사용자가 명시적으로 IDE 재연결을 선택한 경우에만 한정된 macOS 허용 요청을 할 수 있으며, 거부 후 자동 팝업 반복을 만들지 않습니다. 키체인 항목의 접근 제어·신뢰 설정·Cursor 암호화 설정을 바꾸지 않습니다. 로컬 서명 주체가 바뀌면 macOS 허용이 다시 필요할 수 있습니다. [로컬 개발 서명](docs/LOCAL_SIGNING.md)을 참고하세요.
+- **접근 허용:** 자동 읽기와 가용성 확인은 인증 UI를 요청하지 않습니다. 사용자가 명시적으로 IDE 재연결을 선택한 경우에만 한정된 macOS 허용 요청을 할 수 있으며, 거부 후 자동 팝업 반복을 만들지 않습니다. 키체인 항목의 접근 제어·신뢰 설정·IDE 암호화 설정을 바꾸지 않습니다. 로컬 서명 주체가 바뀌면 macOS 허용이 다시 필요할 수 있습니다. [로컬 개발 서명](docs/LOCAL_SIGNING.md)을 참고하세요.
 - **IDE 데이터베이스에서 읽지 않는 것:** `cursorAuth/refreshToken` 및 그 외 모든 키. GrokMeter는 토큰 갱신을 직접 수행하지 않고, IDE가 이미 유지하는 액세스 토큰만 재사용합니다.
 - **로깅:** 합성된 세션 헤더는 다른 모든 자격증명과 동일하게 취급되어 절대 로그에 남지 않습니다 (LogRedactor 정책 참고).
 - **위협 모델:** 사용자 자신의 머신에 있는 사용자 자신의 자격증명이며, GrokMeter가 이미 보유한 Keychain 저장 쿠키와 동일한 신뢰 경계 안에 있습니다. Cursor Safe Storage 접근은 GrokMeter의 저장된 세션 쿠키 접근과 별개의 macOS 권한입니다. 브라우저 로그인(WebView) 경로는 fallback으로 계속 사용 가능합니다.
@@ -86,10 +86,10 @@ refresh token을 읽지 않고, 기존 IDE·브라우저 인증 및 Keychain 저
 
 | 호스트 | 이유 |
 |---|---|
-| `cursor.com`, `www.cursor.com`, `authenticator.cursor.sh`, `authenticate.cursor.sh` | Cursor 본체 |
+| `cursor.com`, `www.cursor.com`, `authenticator.cursor.sh`, `authenticate.cursor.sh` | 기본 IDE·대시보드 서비스 |
 | `accounts.google.com`, `oauth2.googleapis.com` | Google OAuth (well-known 엔드포인트만) |
 | `github.com`, `api.github.com` | GitHub OAuth (`pages.github.com` / `gist.github.com` 제외) |
-| `js.stripe.com`, `m.stripe.network` | Cursor 대시보드 결제 위젯 |
+| `js.stripe.com`, `m.stripe.network` | 기본 대시보드 결제 위젯 |
 | `api.workos.com` | WorkOS non-tenant API |
 | `login.microsoftonline.com` | Azure AD 진입점 |
 
@@ -103,7 +103,7 @@ Google은 일부 사용자를 `accounts.google.com`으로 보내기 전에 `acco
 
 ### Tier 2 — Suffix 매칭
 
-정확한 열거가 비현실적인 영역(Cursor 내부 서비스 세분화, 테넌트별 SSO)에 한해 유지합니다.
+정확한 열거가 비현실적인 영역(기본 서비스 내부 세분화, 테넌트별 SSO)에 한해 유지합니다.
 
 | Suffix | 이유 |
 |---|---|
@@ -125,7 +125,7 @@ Keychain 저장 전, `captureAndComplete`는 `requiredCookieNames`에 명시된 
 
 ### 수용된 잔여 위험
 
-Tier 2 suffix 제공자 산하 엔티티(예: 관리되지 않는 `*.workos.com` 테넌트)의 서브도메인 takeover는 원리적으로 로그인 WebView에 도달할 수 있습니다. 영향 범위는 단일 Cursor 로그인 세션으로 한정되며, 테넌트별 SSO를 무한 열거 부담 없이 지원하는 대가로 이 위험을 수용합니다.
+Tier 2 suffix 제공자 산하 엔티티(예: 관리되지 않는 `*.workos.com` 테넌트)의 서브도메인 takeover는 원리적으로 로그인 WebView에 도달할 수 있습니다. 영향 범위는 단일 기본 대시보드 로그인 세션으로 한정되며, 테넌트별 SSO를 무한 열거 부담 없이 지원하는 대가로 이 위험을 수용합니다.
 
 ### WebView에서 미지원되는 인증 기능
 
@@ -138,6 +138,6 @@ Tier 2 suffix 제공자 산하 엔티티(예: 관리되지 않는 `*.workos.com`
 
 ## 범위 외
 
-- 상위 의존성(Cursor, Apple SDK, OAuth 제공자)의 취약점 — 해당 벤더에 직접 신고해주세요
+- 상위 의존성(IDE 서비스, Apple SDK, OAuth 제공자)의 취약점 — 해당 벤더에 직접 신고해주세요
 - 잠금 해제된 Mac에 물리적 접근이 필요한 이슈
 - 로컬 Keychain에 대한 사변적 timing attack

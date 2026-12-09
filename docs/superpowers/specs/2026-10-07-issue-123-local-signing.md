@@ -5,8 +5,8 @@ Status: reviewed; isolated continuity gate passed on macOS 26.6.2 arm64.
 ## Goal and boundaries
 
 Allow an explicitly selected, reusable local signing identity without changing
-CursorMeter authentication, credential storage, release signing, or app behavior.
-Issue: https://github.com/WoojinAhn/CursorMeter/issues/123.
+GrokMeter authentication, credential storage, release signing, or app behavior.
+Issue: https://github.com/WoojinAhn/GrokMeter/issues/123.
 
 The outcome is **Keychain access after replacing a build**, not merely equal
 designated requirements (DRs). macOS also applies partition authorization; a
@@ -26,7 +26,7 @@ existing ad-hoc signing, so their update-time Keychain prompts are not resolved 
 this issue. General-user distribution signing belongs to #31.
 
 Public Developer ID distribution/notarization (#31), automatic certificate
-creation, real Cursor credentials, migration of existing Keychain ACLs, and live
+creation, real IDE credentials, migration of existing Keychain ACLs, and live
 app replacement are out of scope.
 
 ## Packaging contract
@@ -85,7 +85,7 @@ statuses remain inconclusive. No existing login-Keychain permission may be chang
 for this experiment. Do not authorize an unexpected measurement-time dialog.
 
 A bare-binary probe success permits packaging implementation only; it does not
-establish that the installed CursorMeter.app no longer prompts. A probe success
+establish that the installed GrokMeter.app no longer prompts. A probe success
 demonstrates that isolated setup only. Initial transition from
 an existing ad-hoc app or a different signer can still require user authorization;
 do not claim the experiment migrates existing production permissions.
@@ -131,7 +131,7 @@ locales. Do not promise continuity on untested signing/trust configurations.
   succeed. Adding only that public intermediate (no trust overrides) made identity
   validation and a temporary binary's signing/strict verification pass.
 - These are signing setup results, not yet an A/B credential-continuity result.
-- Cursor review quota is unavailable. The owner identified their separate Grok
+- The original review transport quota is unavailable. The owner identified their separate Grok
   rescue installation; subsequent external review uses that route, with Astra
   adjudication. Prior four-model review findings remain applicable.
 

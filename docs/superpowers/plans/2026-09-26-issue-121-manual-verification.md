@@ -16,8 +16,8 @@ row includes a commit marker and whose automatic release checking is disabled.
   Do not use a superseded candidate from the original implementation report.
   If the installed app lags the latest source, it cannot validate the newer corrections;
   use a matching candidate when that installation is explicitly scheduled.
-- [ ] Compare both percentages with the same-cycle Cursor dashboard. Other is the outer
-  ring and Cursor the center by default. The old included-dollar limit does not define
+- [ ] Compare both percentages with the same-cycle Grok dashboard. Other is the outer
+  ring and Grok the center by default. The old included-dollar limit does not define
   either region.
 - [ ] A first valid response establishes jump baselines; it does not produce a Bold
   consumption jump. A not-yet-delivered already-exceeded threshold may alert once.

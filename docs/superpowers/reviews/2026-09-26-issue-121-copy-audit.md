@@ -15,7 +15,7 @@ adds redundant state explanations and a long estimate disclaimer.
 
 ## Native implementation compared with baseline
 
-All paths below are relative to `Sources/CursorMeter/`.
+All paths below are relative to `Sources/GrokMeter/`.
 
 | Location | Added copy / behavior | Disposition |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ All paths below are relative to `Sources/CursorMeter/`.
 | `SplitUsageController.swift:271–284` | Amounts unavailable until split usage is verified; Paused while Mac sleeps; Refreshing percentages; Auto collection paused; Collection limit reached; Amounts unchanged | Do not promote scheduler state into ordinary UI copy. Keep a short actionable refresh state only when the user requests refresh or data is unavailable; preserve admission/rate limits internally. |
 | `SplitUsagePresentation.swift:75–120` | Ready/Unavailable, source names, timestamps, snapshot comparison, coverage/events/pages, residual, attribution explanation, observed-history disclaimers | Remove diagnostic text from ordinary presentation. Keep it available internally. Use one concise stale/loading/error state where the displayed data actually requires it. |
 | `MenuBarView.swift:606–612,969–976` | Repeated Outer/Center words, per-pool status suffixes and source text, multiple summary lines | Use agreed spatial markers and concise amount readings. Do not append backend state to every amount. Keep the distinction between reported percentage and attributed costs without repeatedly narrating implementation details. |
-| `SplitUsagePresentation.swift:49–50`; `CursorMeterApp.swift:196–199`; `MenuBarView.swift:613` | The entire summary becomes the tooltip and accessibility value | Separate normal hover/AX content from diagnostic data. Read pool name, placement, percentage, selected amounts, and a necessary freshness qualifier once. Preserve accessible labels; do not delete accessibility information merely to reduce visible text. |
+| `SplitUsagePresentation.swift:49–50`; `GrokMeterApp.swift:196–199`; `MenuBarView.swift:613` | The entire summary becomes the tooltip and accessibility value | Separate normal hover/AX content from diagnostic data. Read pool name, placement, percentage, selected amounts, and a necessary freshness qualifier once. Preserve accessible labels; do not delete accessibility information merely to reduce visible text. |
 | `SplitUsagePresentation.swift:116–120,159–170` | Bot observed cycle activity, Paid observed history, disabled/unknown/residual/budget-cap suffixes | Use `Bot activity` and `Paid spending`. Hide empty irrelevant rows; retain nonzero paid spending even when future spending is disabled. Do not conflate recorded Bot cost with a confirmed invoice amount. |
 | `SplitUsageAlerts.swift:207,227–234` | Threshold repeated in body; previous valid update / previous high-water wording; cannot allocate dollars to pools disclaimer | State scope, actual usage, and meaningful increase. Remove the allocation disclaimer: label aggregate increases as Included usage. Preserve correction-aware meaning when simplifying a high-water delta; do not relabel that delta as since the last refresh. |
 

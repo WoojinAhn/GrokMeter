@@ -4,7 +4,7 @@ Date: 2026-10-02
 
 Status: Frozen v1.2 after Grok/Gemini agreement and Astra approval of budget-aware successful-collection pacing; v1.1 visual and evidence contracts remain unchanged.
 
-Issue: [#130](https://github.com/WoojinAhn/CursorMeter/issues/130)
+Issue: [#130](https://github.com/WoojinAhn/GrokMeter/issues/130)
 
 Source baseline: `origin/main` at `9f19ec1`
 
@@ -65,7 +65,7 @@ Relevant seams:
 | `CycleUsageStore.swift` | Verified-owner persistence | Validate optional day metadata without changing authority |
 | `SplitUsagePresentation.swift` / `MenuBarView.swift` | Popover values and large meter | Derive a popover-only today overlay and concise help |
 | `CircularProgressIcon.swift` | Shared split renderer | Optional pool-keyed overlay input; existing callers remain unchanged |
-| `CursorMeterApp.swift` | Observation and view updates | Observe overlay inputs so an open popover redraws |
+| `GrokMeterApp.swift` | Observation and view updates | Observe overlay inputs so an open popover redraws |
 
 ## KST day contract
 
@@ -367,7 +367,7 @@ need a separately reviewed design rather than an unverified optimization here.
 ## Midnight, persistence, and lifecycle
 
 Represent the optional day detail using its KST interval, evidence timestamp,
-Cursor/Other included cents, and source included total. Reuse the parent
+Grok/Other included cents, and source included total. Reuse the parent
 snapshot's cycle amounts, source percentages, identity, and classifier version.
 Legacy caches without the optional field keep their existing amount behavior
 but provide no today highlight. Keep the existing envelope version; decode the

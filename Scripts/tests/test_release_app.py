@@ -23,7 +23,7 @@ SPEC.loader.exec_module(gate)
 
 class ScenarioTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="cursormeter-gate-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="grokmeter-gate-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.executable = self.root / "fake-app"
@@ -37,7 +37,7 @@ class ScenarioTests(unittest.TestCase):
             "scenario, destination, run_id = sys.argv[2:]\n"
             "result = dict(schema=1, runID=run_id, scenario=scenario, "
             "status='passed', completedRefreshes=2, completedCollections=2, "
-            "todayCursorPercent=10, todayOtherPercent=20)\n" + body
+            "todayGrokPercent=10, todayOtherPercent=20)\n" + body
         )
         self.executable.chmod(0o755)
         return gate.run_scenario(self.executable, "startup", timeout)
@@ -107,13 +107,13 @@ class ScenarioTests(unittest.TestCase):
             "float collection count": "result['completedCollections'] = 2.0",
             "string collection count": "result['completedCollections'] = '2'",
             "boolean collection count": "result['completedCollections'] = True",
-            "missing cursor percent": "del result['todayCursorPercent']",
+            "missing grok percent": "del result['todayGrokPercent']",
             "missing other percent": "del result['todayOtherPercent']",
-            "wrong cursor percent": "result['todayCursorPercent'] = 0",
+            "wrong grok percent": "result['todayGrokPercent'] = 0",
             "wrong other percent": "result['todayOtherPercent'] = 10",
-            "string cursor percent": "result['todayCursorPercent'] = '10'",
+            "string grok percent": "result['todayGrokPercent'] = '10'",
             "boolean other percent": "result['todayOtherPercent'] = True",
-            "nan cursor percent": "result['todayCursorPercent'] = float('nan')",
+            "nan grok percent": "result['todayGrokPercent'] = float('nan')",
             "infinite other percent": "result['todayOtherPercent'] = float('inf')",
             "array": "result = []",
         }
@@ -125,7 +125,7 @@ class ScenarioTests(unittest.TestCase):
 
     def test_finite_float_percentages_are_accepted(self):
         evidence = self.run_app(
-            "result.update(todayCursorPercent=10.0, todayOtherPercent=20.0)\n"
+            "result.update(todayGrokPercent=10.0, todayOtherPercent=20.0)\n"
             "Path(destination).write_text(json.dumps(result))\n"
         )
         self.assertEqual(evidence["status"], "passed", evidence)
@@ -148,9 +148,9 @@ class ScenarioTests(unittest.TestCase):
         ), "invalid-result")
 
     def test_environment_and_result_directory_are_isolated(self):
-        with mock.patch.dict(os.environ, {"CURSOR_SESSION_TOKEN": "secret"}):
+        with mock.patch.dict(os.environ, {"GROK_SESSION_TOKEN": "secret"}):
             evidence = self.run_app(
-                "assert 'CURSOR_SESSION_TOKEN' not in os.environ\n"
+                "assert 'GROK_SESSION_TOKEN' not in os.environ\n"
                 "assert Path(os.environ['HOME']).is_dir()\n"
                 "assert os.environ['HOME'] == os.environ['CFFIXED_USER_HOME']\n"
                 "assert Path(os.environ['TMPDIR']).is_dir()\n"
@@ -176,7 +176,7 @@ class ScenarioTests(unittest.TestCase):
 
 class ArchiveTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="cursormeter-archive-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="grokmeter-archive-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.archive = self.root / "release.zip"
@@ -208,13 +208,13 @@ class ArchiveTests(unittest.TestCase):
         binary.write_bytes(Path("/usr/bin/true").read_bytes())
         binary.chmod(0o755)
         info = dict(CFBundleExecutable="GrokMeter", CFBundlePackageType="APPL",
-                    CFBundleIdentifier="com.example.CursorMeterExtractionTest",
+                    CFBundleIdentifier="com.example.GrokMeterExtractionTest",
                     CFBundleVersion="1.0", CFBundleShortVersionString="1.0")
         (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
         resource = bundle / "Contents/Resources/fixture.txt"
         resource.parent.mkdir()
         resource.write_text("sealed resource")
-        attribute = "com.cursormeter.extraction-test"
+        attribute = "com.grokmeter.extraction-test"
         gate.checked_command(["/usr/bin/xattr", "-w", attribute, "archive metadata", str(resource)])
         gate.checked_command(["/usr/bin/codesign", "-s", "-", "--force", str(bundle)])
         gate.checked_command(["/usr/bin/ditto", "-c", "-k", "--keepParent",
@@ -292,7 +292,7 @@ class ArchiveTests(unittest.TestCase):
                 return dict(status="failed", failureReason="process-exit", exitCode=-6)
             return dict(scenario=scenario, status="passed", exitCode=0,
                         completion=dict(completedRefreshes=2, completedCollections=2,
-                                        todayCursorPercent=10, todayOtherPercent=20))
+                                        todayGrokPercent=10, todayOtherPercent=20))
 
         with mock.patch.object(gate, "inspect_bundle", side_effect=inspect), \
                 mock.patch.object(gate, "run_scenario", side_effect=run):
@@ -384,7 +384,7 @@ class NativeArchitectureTests(unittest.TestCase):
 
 class BundleInspectionTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="cursormeter-inspection-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="grokmeter-inspection-test-")
         self.addCleanup(self.temp.cleanup)
         self.bundle = Path(self.temp.name) / "GrokMeter.app"
         self.binary = self.bundle / "Contents/MacOS/GrokMeter"

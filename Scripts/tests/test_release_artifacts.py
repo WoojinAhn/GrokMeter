@@ -47,7 +47,7 @@ class ReleaseArtifactTests(unittest.TestCase):
                         "exitCode": 0, "timedOut": False,
                         "completion": {"schema": 1, "runID": run_id, "scenario": scenario,
                                        "status": "passed", "completedRefreshes": 2,
-                                       "completedCollections": 2, "todayCursorPercent": 10,
+                                       "completedCollections": 2, "todayGrokPercent": 10,
                                        "todayOtherPercent": 20},
                     })
                 self.write(f"smoke-{runner}.json", {
@@ -117,7 +117,7 @@ class ReleaseArtifactTests(unittest.TestCase):
             lambda r: r["scenarios"][1]["completion"].update(schema=True),
             lambda r: r["scenarios"][1]["completion"].pop("completedCollections"),
             lambda r: r["scenarios"][1]["completion"].update(completedCollections=0),
-            lambda r: r["scenarios"][1]["completion"].update(todayCursorPercent=0),
+            lambda r: r["scenarios"][1]["completion"].update(todayGrokPercent=0),
             lambda r: r["scenarios"][1]["completion"].pop("todayOtherPercent"),
             lambda r: r["scenarios"][1]["completion"].update(runID="stale"),
             lambda r: r["negativeControls"][0]["evidence"].update(timedOut=False),

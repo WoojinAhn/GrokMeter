@@ -24,8 +24,8 @@
 ### Task 1: Pure resolver logic (TDD)
 
 **Files:**
-- Create: `Sources/CursorMeter/ThresholdRangeSlider.swift`
-- Test: `Tests/CursorMeterTests/ThresholdRangeSliderTests.swift`
+- Create: `Sources/GrokMeter/ThresholdRangeSlider.swift`
+- Test: `Tests/GrokMeterTests/ThresholdRangeSliderTests.swift`
 
 **Interfaces:**
 - Produces:
@@ -38,7 +38,7 @@
 
 ```swift
 import XCTest
-@testable import CursorMeter
+@testable import GrokMeter
 
 @MainActor
 final class ThresholdRangeSliderTests: XCTestCase {
@@ -164,7 +164,7 @@ final class ThresholdRangeSlider: NSView {
 ### Task 2: Drawing, mouse, keyboard, accessibility
 
 **Files:**
-- Modify: `Sources/CursorMeter/ThresholdRangeSlider.swift`
+- Modify: `Sources/GrokMeter/ThresholdRangeSlider.swift`
 
 **Interfaces:**
 - Consumes: Task 1 statics
@@ -333,7 +333,7 @@ private final class ThumbAXElement: NSAccessibilityElement {
 ### Task 3: SettingsViewController integration
 
 **Files:**
-- Modify: `Sources/CursorMeter/SettingsViewController.swift`
+- Modify: `Sources/GrokMeter/SettingsViewController.swift`
 
 **Interfaces:**
 - Consumes: `ThresholdRangeSlider` (`setValues`, `onChange`)

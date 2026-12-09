@@ -12,14 +12,14 @@
 
 ## Execution and ownership
 
-All work is on `feature/121-split-usage`; preserve pre-existing untracked artifacts and `.gitignore` edits. No install/relaunch/defaults mutation/native live capture. Coordinator alone owns `UsageViewModel.swift`, `CursorMeterApp.swift`, `SplitUsageController.swift`, `CycleCollectionSchedule.swift`, their integration/scheduling tests, shared docs, issue updates and commits. Workers do not edit README/AGENTS/central integration, commit, or reset another worker's changes.
+All work is on `feature/121-split-usage`; preserve pre-existing untracked artifacts and `.gitignore` edits. No install/relaunch/defaults mutation/native live capture. Coordinator alone owns `UsageViewModel.swift`, `GrokMeterApp.swift`, `SplitUsageController.swift`, `CycleCollectionSchedule.swift`, their integration/scheduling tests, shared docs, issue updates and commits. Workers do not edit README/AGENTS/central integration, commit, or reset another worker's changes.
 
 Review checkpoint A must finish and material findings be reconciled before feature implementation. Each implementation worker receives its exact contract and file ownership, writes meaningful failing tests before feature code, verifies red/green, and returns tests plus concerns. Coordinator checks spec compliance, then code quality. Three external models repeat at core checkpoint B and final checkpoint C.
 
 ## Task 0 — Baseline and review A
 
 - [x] Fetch/compare baseline and create feature branch.
-- [x] Recover exact prior Cursor model identifiers.
+- [x] Recover exact prior review model identifiers.
 - [x] Capture untouched baseline test failure under installed Swift 6.4.
 - [x] Minimal build prerequisite: remove `nonisolated` from the `@MainActor` application's static main. Existing 642 tests pass; retain this separate from feature behavior.
 - [x] Complete Muse/Grok/Opus specification reviews and record resolutions.
@@ -27,7 +27,7 @@ Review checkpoint A must finish and material findings be reconciled before featu
 
 ## Task 1 — Data and cycle amount domain (worker A)
 
-Owned files: `UsageModels.swift`, `CursorAPIClient.swift`; new `SplitUsageModels.swift`, `CycleUsageModels.swift`, `CycleUsageCollector.swift`, `CycleUsageStore.swift`; dedicated tests `SplitUsageModelsTests.swift`, `CycleUsageCollectorTests.swift`, `CycleUsageStoreTests.swift`, `CycleUsageAPITests.swift`. Existing weekly/recent DTOs are not repurposed.
+Owned files: `UsageModels.swift`, `GrokAPIClient.swift`; new `SplitUsageModels.swift`, `CycleUsageModels.swift`, `CycleUsageCollector.swift`, `CycleUsageStore.swift`; dedicated tests `SplitUsageModelsTests.swift`, `CycleUsageCollectorTests.swift`, `CycleUsageStoreTests.swift`, `CycleUsageAPITests.swift`. Existing weekly/recent DTOs are not repurposed.
 
 - [x] Add boundary-tolerant optional pool fields and period endpoint; legacy initializers keep defaults.
 - [x] Define stable pool identities, split snapshot and eligibility helpers; prove personal paid capability and legacy exclusions with fixtures.
@@ -43,7 +43,7 @@ Owned files: `UsageModels.swift`, `CursorAPIClient.swift`; new `SplitUsageModels
 Owned files: `NotificationManager.swift`; new `SplitUsageAlerts.swift`, `SplitUsageAlertStore.swift`; tests `SplitUsageAlertsTests.swift`, `SplitUsageAlertStoreTests.swift` and directly affected notification tests. Do not edit view model, coordinator or app delegate.
 
 - [x] Implement the nonblocking VM-owned bounded dispatcher with independent threshold/Bold cancellation and injected delivery.
-- [x] Pure accepted-observation input with ownership identity and independent included/cursor/other/paid signals, without depending on async history.
+- [x] Pure accepted-observation input with ownership identity and independent included/grok/other/paid signals, without depending on async history.
 - [x] Threshold scope/target/value identities, highest severity, successful-delivery recording and bounded persistence.
 - [x] High-water/continuity jump policy, exact 5/30 cent and 5/15 pp triggers, paid cap/enabled transitions and recovery baseline.
 - [x] One event batch combines independently gated threshold and Bold events, with honest unattributed aggregate text.
@@ -70,7 +70,7 @@ Owned files: `CircularProgressIcon.swift`; new `SplitUsagePresentation.swift`; t
 
 ## Task 4 — Main-actor integration (coordinator)
 
-Owned files: `UsageViewModel.swift`, `CursorMeterApp.swift`, `JumpEffectCoordinator.swift`; new `SplitUsageController.swift` if needed to keep monthly task ownership out of the large view model; dedicated integration tests.
+Owned files: `UsageViewModel.swift`, `GrokMeterApp.swift`, `JumpEffectCoordinator.swift`; new `SplitUsageController.swift` if needed to keep monthly task ownership out of the large view model; dedicated integration tests.
 
 - [x] Add observed snapshot/amount state and additive preference keys with existing initialization defaults.
 - [x] Bind verified personal scope/generation/cycle, fast publish/event evaluation before history, and independently coalesced monthly task with result-specific backoff, changed-input gating and rolling page quota.

@@ -17,7 +17,7 @@
 
 ## Shared implementation contract
 
-Coordinator owns `UsageViewModel.swift`, `CursorMeterApp.swift`, preferences DTO file,
+Coordinator owns `UsageViewModel.swift`, `GrokMeterApp.swift`, preferences DTO file,
 central integration tests, shared docs, and git actions. No worker edits those files.
 
 ```swift
@@ -68,7 +68,7 @@ Existing named fields remain usable while diagnostic summary consumers are remov
 
 ## Critical acceptance cases
 
-1. Given saved shared thresholds 60/85 and no per-scope values, each scope starts 60/85; changing Cursor to 65/90 leaves Other 60/85 after recreation.
+1. Given saved shared thresholds 60/85 and no per-scope values, each scope starts 60/85; changing Grok to 65/90 leaves Other 60/85 after recreation.
 2. Given eligible amount snapshot and default preferences, used dollars remain visible and inferred denominators are absent. Enabling estimation reveals only eligible inferred values; source/cycle mismatch suppresses them.
 3. Toggling estimation never changes actual percentage, icon geometry or alert policy.
 4. First enable opens informational help if it has not already been viewed; later toggles do not, explicit info activation always does; no modal approval needed.
