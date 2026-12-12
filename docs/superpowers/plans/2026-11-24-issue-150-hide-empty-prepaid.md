@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this cohesive task. Steps use checkbox syntax for tracking.
 
-**Goal:** Remove empty prepaid meter presentation from the installed app when the current verified remaining balance is zero, including exhausted wallets.
+**Goal:** Remove empty prepaid meter presentation from the installed app when the last known remaining balance is zero, including exhausted wallets.
 
 **Architecture:** Centralize visibility in SharedUsagePresentation and consume it in the popover, status item, and Display settings. Add an explicit omitted-center rendering path and a vertically centered single percentage. Keep billing data collection, legacy rendering, and persisted preferences intact.
 
@@ -12,13 +12,15 @@
 
 ## Accepted behavior
 
+Follow-up #159 removes the original current-only exception: freshness loss must not restore an already hidden empty wallet. This updates the behavior table below; the original delivery results remain historical.
+
 The user explicitly requests implementation and local installation. The before/after preview is `docs/mockup-150.html`. Keep the existing outer ring geometry, typography and layout; remove unused elements and their spacing. Do not add a no-purchases or exhausted message. Keep Manage Credits visible for shared weekly accounts even at zero balance, as explicitly clarified by the user. No additional design approval is needed for this requested removal.
 
 | Input | Credit presentation |
 | --- | --- |
-| Current balance zero, any purchase history | Hidden everywhere |
+| Last known balance zero, current or stale, any purchase history | Hidden everywhere |
 | Positive balance, known or unknown total | Existing presentation |
-| Missing or stale credit | Existing unavailable/stale presentation; never infer zero |
+| Missing balance or stale positive credit | Existing unavailable/stale presentation; never infer zero |
 | Zero plus monthly paid > 0 or reached paid cap | Preserve meaningful monthly paid/cap line |
 | Zero plus Auto Top-up enabled | Preserve meaningful enabled status; paid-period reset belongs only to a visible monthly paid line |
 | Zero plus monthly paid zero and Auto Top-up off/unknown | Omit irrelevant billing lines and paid reset |
@@ -31,7 +33,7 @@ The user explicitly requests implementation and local installation. The before/a
 - [x] Render and inspect the before/after HTML preview with Playwright.
 - [x] Write failing tests for the behavior table. For zero balance, assert no prepaid/credit/top-up text across visible popover, status tooltip/accessibility and Display preview, while asserting Manage Credits remains present; assert both 18pt and 112pt icons have no central drawing. Test same-view zero → positive → zero transitions, stale/unknown data, meaningful paid details, jump icon restoration, percent toggle, and unchanged legacy two-pool rendering.
 - [x] Run the focused suite and record expected failing assertions before implementation.
-- [x] Implement one visibility decision, equivalent to `mode == .sharedWeekly && snapshot.credit.availability == .current && snapshot.credit.value?.remainingCents == 0` for hiding; preserve optional/stale semantics. Feed it into all title, row, tooltip, AX, preview and icon paths. Single readouts must be vertically centered, not a blank lower string with stacked layout.
+- [x] Implement one visibility decision, equivalent to `mode == .sharedWeekly && snapshot.credit.value?.remainingCents == 0` for hiding; preserve optional/stale semantics. Feed it into all title, row, tooltip, AX, preview and icon paths. Single readouts must be vertically centered, not a blank lower string with stacked layout.
 - [x] Run focused and full `swift test`; run `swift build -c release`. Final results: 1,351 tests passed, release build succeeded.
 - [x] Capture and inspect AppKit synthetic light/dark artifacts for empty, funded, exhausted and unknown states; cover transitions with view tests. Refresh affected public screenshots with synthetic identities only.
 - [x] Independent specification review passed. Gemini Neon design findings were reproduced/adjudicated and corrected; a fresh Gemini Neon XHigh final static review approved the candidate with no blocking defects. The coordinator verified tests and renders separately. Paid GitHub Bugbot activation was subsequently declined and is excluded from this delivery; no Grok CLI review calls.
