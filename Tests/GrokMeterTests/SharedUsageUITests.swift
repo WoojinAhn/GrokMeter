@@ -106,14 +106,19 @@ final class SharedUsageUITests: XCTestCase {
         XCTAssertTrue(strings.contains("$32.40 left / $40.00"))
     }
 
-    func testCurrentZeroBalanceHidesPrepaidAcrossSurfacesRegardlessOfPurchaseHistory() async throws {
-        for purchased in [Optional(0), Optional(2000), nil] {
+    func testKnownZeroBalanceHidesPrepaidAcrossSurfacesRegardlessOfFreshnessOrPurchaseHistory() async throws {
+        for (purchased, stale) in [Optional(0), Optional(2000), nil].flatMap({ purchased in
+            [false, true].map { (purchased, $0) }
+        }) {
             let vm = await makeSharedUsageUIViewModel(.init(balance: 0, purchased: purchased, monthly: 0), test: self)
+            if stale { vm.sharedUsage.recordFailure(GrokSharedAPIError.transport) }
             let vc = popover(vm)
             let presentation = SharedUsagePresentation(mode: .sharedWeekly, snapshot: vm.sharedUsage.snapshot)
             XCTAssertNil(presentation.readout.lower)
             XCTAssertEqual(presentation.statusItemAccessibilityLabel, "GrokMeter weekly included usage")
             XCTAssertEqual(presentation.detailLines, [])
+            XCTAssertEqual(presentation.weekly.isStale, stale)
+            if stale { XCTAssertEqual(presentation.status, "Stale readings — refresh to verify.") }
             XCTAssertFalse(presentation.tooltip.contains("credit"))
             XCTAssertFalse(presentation.accessibilityValue.contains("Center:"))
             let strings = labels(vc.view).filter { !$0.isEmpty }
@@ -137,9 +142,9 @@ final class SharedUsageUITests: XCTestCase {
         }
     }
 
-    func testPositiveAndStaleZeroBalancesKeepPrepaidPresentation() async {
+    func testPositiveBalancesKeepPrepaidPresentationWhenCurrentOrStale() async {
         for (balance, purchased, stale) in [(1240, Optional(2000), false), (1240, nil, false),
-                                           (0, Optional(0), true), (0, nil, true)] {
+                                           (1240, Optional(2000), true), (1240, nil, true)] {
             let vm = await makeSharedUsageUIViewModel(.init(balance: balance, purchased: purchased), test: self)
             if stale { vm.sharedUsage.recordFailure(GrokSharedAPIError.transport) }
             let presentation = SharedUsagePresentation(mode: .sharedWeekly, snapshot: vm.sharedUsage.snapshot)
@@ -154,8 +159,11 @@ final class SharedUsageUITests: XCTestCase {
 
     func testZeroBalanceOmitsAllCenterPixelsAtBothSizesAcrossAppearances() async throws {
         for appearanceName in [NSAppearance.Name.aqua, .darkAqua] {
-            for purchased in [Optional(0), Optional(2000), nil] {
+            for (purchased, stale) in [Optional(0), Optional(2000), nil].flatMap({ purchased in
+                [false, true].map { (purchased, $0) }
+            }) {
                 let empty = await makeSharedUsageUIViewModel(.init(balance: 0, purchased: purchased, monthly: 0), test: self)
+                if stale { empty.sharedUsage.recordFailure(GrokSharedAPIError.transport) }
                 empty.setSplitMenuBarPercentagesEnabled(false)
                 let emptyPopover = popover(empty)
                 let emptyMeter = try XCTUnwrap(views(emptyPopover.view).compactMap { $0 as? NSImageView }
@@ -207,6 +215,41 @@ final class SharedUsageUITests: XCTestCase {
         XCTAssertNotNil(presentation.readout.lower)
         XCTAssertTrue(presentation.tooltip.contains("Remaining balance: unknown"))
         XCTAssertTrue(labels(popover(vm).view).contains("Prepaid credit"))
+    }
+
+    func testOwnerResetDoesNotCarryHiddenZeroIntoUnknownCredit() async {
+        let initial = SharedUsageUIFixture(balance: 0, purchased: 0, monthly: 0)
+        let provider = SharedUsageUISequenceFixture(initial)
+        let vm = await makeSharedUsageUIViewModel(initial, provider: provider, test: self)
+        vm.sharedUsage.recordFailure(GrokSharedAPIError.transport)
+        XCTAssertFalse(SharedUsagePresentation(mode: .sharedWeekly, snapshot: vm.sharedUsage.snapshot).showsPrepaidCredit)
+        vm.sharedUsage.reset()
+        await provider.setFixture(.init(now: initial.now, prepaidFails: true))
+        await vm.refresh()
+        XCTAssertNil(vm.sharedUsage.snapshot?.credit.value)
+        let presentation = SharedUsagePresentation(mode: .sharedWeekly, snapshot: vm.sharedUsage.snapshot)
+        XCTAssertTrue(presentation.showsPrepaidCredit)
+        XCTAssertTrue(presentation.tooltip.contains("Remaining balance: unknown"))
+    }
+
+    func testPrepaidOnlyFailureKeepsLastKnownZeroHiddenWhileWeeklyUpdates() async {
+        let initial = SharedUsageUIFixture(balance: 0, purchased: 0, monthly: 0)
+        let provider = SharedUsageUISequenceFixture(initial)
+        let vm = await makeSharedUsageUIViewModel(initial, provider: provider, test: self)
+        let vc = popover(vm)
+        await provider.setFixture(.init(now: initial.now, weekly: 50, prepaidFails: true))
+        await vm.refresh()
+        vc.updateUI()
+        XCTAssertEqual(vm.sharedUsage.snapshot?.credit.availability, .stale)
+        XCTAssertEqual(vm.sharedUsage.snapshot?.credit.value?.remainingCents, 0)
+        let presentation = SharedUsagePresentation(mode: .sharedWeekly, snapshot: vm.sharedUsage.snapshot)
+        XCTAssertFalse(presentation.showsPrepaidCredit)
+        XCTAssertEqual(presentation.weekly.percent, 50)
+        XCTAssertFalse(presentation.weekly.isStale)
+        let visibleLabels = views(vc.view).filter { !$0.isHiddenOrHasHiddenAncestor }
+            .compactMap { ($0 as? NSTextField)?.stringValue }
+        XCTAssertTrue(visibleLabels.contains("50%"))
+        XCTAssertFalse(visibleLabels.contains("Prepaid credit"))
     }
 
     func testZeroBalanceKeepsOnlyMeaningfulIndependentPaidDetails() async {
@@ -293,7 +336,7 @@ final class SharedUsageUITests: XCTestCase {
         }
     }
 
-    func testZeroPositiveZeroTransitionsUpdateSameViewsAndJumpReadout() async throws {
+    func testZeroStaleRecoveryAndTopUpTransitionsUpdateSameViewsAndJumpReadout() async throws {
         let initial = SharedUsageUIFixture(balance: 0, purchased: 0, monthly: 0)
         let provider = SharedUsageUISequenceFixture(initial)
         let vm = await makeSharedUsageUIViewModel(initial, provider: provider, test: self)
@@ -306,9 +349,13 @@ final class SharedUsageUITests: XCTestCase {
         let app = AppDelegate(viewModel: vm)
         let jump = ActiveJump(emoji: "🚀", glow: true, fallbackSize: NSSize(width: 18, height: 18))
         var firstHeight: CGFloat?
-        for balance in [0, 1240, 0] {
-            await provider.setFixture(.init(now: initial.now, balance: balance, purchased: 2000, monthly: 0))
-            await vm.refresh()
+        for (balance, stale) in [(0, false), (0, true), (0, false), (1240, false), (1240, true), (0, false)] {
+            if stale {
+                vm.sharedUsage.recordFailure(GrokSharedAPIError.transport)
+            } else {
+                await provider.setFixture(.init(now: initial.now, balance: balance, purchased: 2000, monthly: 0))
+                await vm.refresh()
+            }
             vc.updateUI()
             display.updateUI()
             vc.view.layoutSubtreeIfNeeded()
@@ -333,8 +380,10 @@ final class SharedUsageUITests: XCTestCase {
                                try SplitMenuBarTestFixtures.pixels(app.currentStatusImage(activeJump: nil)))
             }
             if balance == 0 {
-                if let firstHeight { XCTAssertEqual(vc.preferredContentSize.height, firstHeight, accuracy: 0.1) }
-                else { firstHeight = vc.preferredContentSize.height }
+                if !stale {
+                    if let firstHeight { XCTAssertEqual(vc.preferredContentSize.height, firstHeight, accuracy: 0.1) }
+                    else { firstHeight = vc.preferredContentSize.height }
+                }
                 let weekly = try XCTUnwrap(visible.compactMap { $0 as? NSTextField }.first { $0.stringValue == "Weekly included" })
                 let row = try XCTUnwrap(weekly.superview?.superview)
                 let readings = try XCTUnwrap(row.superview as? NSStackView)
@@ -711,13 +760,17 @@ final class SharedUsageUITests: XCTestCase {
         stale.sharedUsage.recordFailure(GrokSharedAPIError.transport)
         let exhausted = await makeSharedUsageUIViewModel(.init(weekly: 100, balance: 0, purchased: 2000, cap: 0), test: self)
         let empty = await makeSharedUsageUIViewModel(.init(balance: 0, purchased: 0, monthly: 0), test: self)
+        let staleEmpty = await makeSharedUsageUIViewModel(.init(balance: 0, purchased: 0, monthly: 0), test: self)
+        staleEmpty.sharedUsage.recordFailure(GrokSharedAPIError.transport)
         let surfaces: [(String, NSViewController)] = [
             ("shared-popover", popover(normal)),
             ("shared-popover-stale-unknown", popover(stale)),
             ("shared-popover-exhausted-cap", popover(exhausted)),
             ("shared-popover-no-purchases", popover(empty)),
+            ("shared-popover-stale-empty", popover(staleEmpty)),
             ("shared-display", SettingsAppearanceTabViewController(viewModel: normal)),
             ("shared-display-no-purchases", SettingsAppearanceTabViewController(viewModel: empty)),
+            ("shared-display-stale-empty", SettingsAppearanceTabViewController(viewModel: staleEmpty)),
             ("shared-alerts", SettingsNotificationsTabViewController(viewModel: normal)),
             ("shared-recent", SettingsUsageTabViewController(viewModel: normal)),
         ]
