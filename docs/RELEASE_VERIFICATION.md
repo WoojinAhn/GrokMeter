@@ -26,12 +26,17 @@ crash (#140); this gate adds process-level startup and refresh coverage (#142).
    runtime receipts, their source build records, and the expected version/commit.
    It creates the `verified-release` Actions artifact only after all checks pass.
 5. For a version tag, `release.yml` downloads that artifact, rechecks it, and
-   publishes its ZIPs, checksums, build records, and smoke receipts. It does not
-   rebuild. Any failed prerequisite skips publication.
+   publishes only four files: the ARM and Intel ZIPs and their matching
+   `.sha256` files. Build records and smoke receipts remain required for this
+   pre-publication check but are not uploaded as release attachments. It does
+   not rebuild. Any failed prerequisite skips publication.
 
 Pull requests use version `0.0.0-ci` and run the same packaging and verification
-path without creating a release. Actions evidence is retained for 14 days;
-published releases retain the JSON records with their assets.
+path without creating a release. Build records and smoke receipts are retained
+for 14 days in the `release-app-*`, `smoke-evidence-*`, and combined
+`verified-release` Actions artifacts. Download these artifacts before expiry
+when longer-lived internal verification records are needed. Existing release
+attachments, including the JSON records in v0.14.0, are unchanged.
 
 ## What the app executes
 
