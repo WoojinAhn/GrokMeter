@@ -21,8 +21,8 @@ struct SharedUsagePresentation {
     init(mode: SharedUsageMode, snapshot: SharedUsageSnapshot?, paidReset: SharedUsageReading<SharedPaidPeriod>? = nil, at date: Date = Date()) {
         let sharedWeekly = mode == .sharedWeekly
         let snapshot = sharedWeekly ? (snapshot ?? .empty) : .empty
-        showsPrepaidCredit = !(sharedWeekly && snapshot.credit.availability == .current
-            && snapshot.credit.value?.remainingCents == 0)
+        // A freshness change must not resurrect a last-known empty wallet.
+        showsPrepaidCredit = !(sharedWeekly && snapshot.credit.value?.remainingCents == 0)
         statusItemAccessibilityLabel = sharedWeekly
             ? (showsPrepaidCredit ? "GrokMeter weekly included and prepaid credit usage"
                 : "GrokMeter weekly included usage") : "GrokMeter usage plan"
