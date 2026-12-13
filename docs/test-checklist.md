@@ -59,6 +59,8 @@ Run through these scenarios after each feature change or before release.
 ## Notifications (#2)
 
 - [ ] First notification request prompts macOS permission dialog
+- [ ] Shared weekly jumps start silently. For an estimated 175M-token weekly allowance, new included items of 140K and 175K trigger a 6-second moderate and a 15-second large jump respectively. Quiet shows only large jumps.
+- [ ] Bold shows a separate estimated-share notification for each large item, even with threshold alerts off. Refreshing the same rows, a top-up, and waking a Mac do not replay history.
 - [ ] Warning notification at 80% (default) threshold
 - [ ] Critical notification at 90% (default) threshold
 - [ ] Same threshold does NOT trigger duplicate notification
