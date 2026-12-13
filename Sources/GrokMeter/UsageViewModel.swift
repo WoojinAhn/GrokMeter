@@ -76,7 +76,7 @@ enum UpdateCheckSource: Sendable, Equatable {
 
 // MARK: - Jump Effect Types
 
-/// Magnitude of a usage jump between successive refreshes.
+/// A jump from a usage delta or the estimated share of a shared billing item.
 struct JumpEvent: Sendable, Equatable {
     enum Tier: Int, Sendable { case zero = 0, one = 1, two = 2 }
 
@@ -283,7 +283,7 @@ final class UsageViewModel {
 
     // MARK: - Jump Effect
 
-    /// Last detected jump (set on every successful refresh that produced a positive delta).
+    /// Last detected jump. A shared batch shows its strongest qualifying item.
     /// `nil` while no jump has occurred since launch (or after skip conditions).
     var lastJump: JumpEvent?
     var jumpEffectEnabled: Bool = true
@@ -545,7 +545,8 @@ final class UsageViewModel {
         let period: UsageCycle
     }
     @ObservationIgnored private var sharedEffectScope: SharedEffectScope?
-    @ObservationIgnored private var previousSharedPercent: Double?
+    @ObservationIgnored private var sharedItems = SharedItemJumpTracker()
+    @ObservationIgnored private var sharedItemRevision: UInt64 = 0
 
     /// Discovered team id, cached after the first successful teams fetch.
     /// Stays set across refreshes so we don't re-call `/api/dashboard/teams`
@@ -756,8 +757,7 @@ final class UsageViewModel {
 
     private func resetSharedUsageEffects() {
         sharedEffectScope = nil
-        previousSharedPercent = nil
-        lastJump = nil
+        resetSharedItems()
         notificationManager.resetNotifications()
     }
 
@@ -964,6 +964,7 @@ final class UsageViewModel {
                 authState = activeAuthSource == nil ? .loggedOut : .loginRequired
             }
             activeAuthSource = nil
+            if sharedEffectScope != nil { suspendSharedUsageEffects() }
             sharedUsage.reset()
             sharedActivity.reset()
             authenticatedUserInfo = nil
@@ -1158,18 +1159,33 @@ final class UsageViewModel {
                 } else {
                     success = false
                 }
+                if let owner, sharedUsage.isBound(to: owner), let period = sharedUsage.currentWeeklyUsage?.period {
+                    let scope = SharedEffectScope(owner: owner, period: period)
+                    if sharedEffectScope != scope {
+                        resetSharedUsageEffects()
+                        sharedEffectScope = scope
+                    }
+                }
+                let itemRevision = sharedItemRevision
                 let activityContext = context
                 let activityTask: Task<Bool, Never>?
                 if let owner, freshProfile != nil, personalScope == true, sharedUsage.mode == .sharedWeekly,
                    sharedUsage.detectionError == nil {
                     activityTask = Task { @MainActor in
-                        await self.sharedActivity.refresh(cookieHeader: cookieHeader, owner: owner,
+                        let recentSuccess = await self.sharedActivity.refresh(cookieHeader: cookieHeader, owner: owner,
                             weekly: self.sharedUsage.currentWeeklyUsage,
                             weeklyObservedAt: self.sharedUsage.snapshot?.weekly.lastSuccessAt,
                             confirmationProvider: self.sharedUsage.provider,
                             currentWeekly: { self.sharedUsage.currentWeeklyUsage }, isCurrent: { self.isCurrent(activityContext) })
+                        // Item visuals need not wait for threshold notification permission.
+                        // Reject a pre-sleep response even if the owner is unchanged.
+                        if self.isCurrent(activityContext), itemRevision == self.sharedItemRevision {
+                            self.updateSharedItemJumps(recentSuccess: recentSuccess)
+                        }
+                        return recentSuccess
                     }
                 } else {
+                    resetSharedItems()
                     sharedActivity.recordFailure()
                     activityTask = nil
                 }
@@ -1389,8 +1405,7 @@ final class UsageViewModel {
     }
 
     private func suspendSharedUsageEffects() {
-        previousSharedPercent = nil
-        lastJump = nil
+        resetSharedItems()
         notificationManager.invalidatePendingUsageNotifications()
     }
 
@@ -1402,28 +1417,56 @@ final class UsageViewModel {
             return
         }
         let scope = SharedEffectScope(owner: owner, period: period)
-        if sharedEffectScope != scope {
-            resetSharedUsageEffects()
-            sharedEffectScope = scope
-        }
-        if let previous = previousSharedPercent, percent > previous {
-            lastJump = Self.makeJumpEvent(mode: .percent, delta: percent - previous, limit: 100,
-                reference: previous, current: percent)
-        } else {
-            lastJump = nil
-        }
-        previousSharedPercent = percent
         await notificationManager.checkAndNotify(
             percentUsed: percent, warningThreshold: warningThreshold, criticalThreshold: criticalThreshold,
             enabled: notificationEnabled, mode: .sharedWeekly,
-            jump: jumpEffectEnabled && jumpIntensity == .bold && lastJump?.tier == .two
-                ? lastJump?.legacySnapshot : nil,
             isCurrent: { [weak self] in
                 guard let self else { return false }
                 return self.sessionGeneration == owner.generation && self.sharedEffectScope == scope
                     && self.sharedUsage.isBound(to: owner)
                     && self.sharedUsage.currentWeeklyUsage?.period == period
             })
+    }
+
+    private func resetSharedItems() {
+        sharedItems = SharedItemJumpTracker()
+        sharedItemRevision &+= 1
+        lastJump = nil
+    }
+
+    private func updateSharedItemJumps(recentSuccess: Bool) {
+        guard jumpEffectEnabled, recentSuccess, let scope = sharedEffectScope,
+              sharedUsage.isBound(to: scope.owner), let weekly = sharedUsage.currentWeeklyUsage,
+              weekly.period == scope.period, let page = sharedActivity.recent.value else {
+            resetSharedItems()
+            return
+        }
+        guard let calibration = sharedActivity.currentAllowance(matching: weekly) else {
+            // A fresh list can establish the cutoff even at 0% usage. Wait for
+            // confirmation to score new rows without retiring earlier alerts.
+            sharedItems.seedIfNeeded(page.entries, through: page.cachedAt)
+            lastJump = nil
+            return
+        }
+        let jumps = sharedItems.accept(page.entries, calibration: calibration)
+        // The status item has one glyph. Bold notifications remain per item.
+        lastJump = jumps.max { $0.tokens < $1.tokens }.map { jump in
+            JumpEvent(tier: jump.tier, deltaCanonical: jump.points, deltaPct: jump.points,
+                      mode: .percent, displayDelta: "≈\(SharedAllowanceFormatter.points(jump.points))%",
+                      timestamp: calibration.confirmedAt)
+        }
+        guard jumpIntensity == .bold else { return }
+        let revision = sharedItemRevision
+        for jump in jumps.reversed() where jump.tier == .two {
+            notificationManager.scheduleSharedItemJump(model: jump.model, tokens: jump.tokens,
+                                                       estimatedPoints: jump.points) { [weak self] in
+                guard let self else { return false }
+                return self.sharedItemRevision == revision && self.jumpEffectEnabled && self.jumpIntensity == .bold
+                    && self.sessionGeneration == scope.owner.generation && self.sharedEffectScope == scope
+                    && self.sharedUsage.isBound(to: scope.owner)
+                    && self.sharedUsage.currentWeeklyUsage?.period == scope.period
+            }
+        }
     }
 
     private func recheckUpdateAfterSuccess() {
@@ -2001,11 +2044,13 @@ final class UsageViewModel {
         }
     }
     func systemWillSleep() {
+        if sharedEffectScope != nil { resetSharedItems() }
         splitUsage.prepareForSleep()
         splitAlerts.resetContinuity()
     }
 
     func systemDidWake() {
+        if sharedEffectScope != nil { resetSharedItems() }
         splitUsage.resumeAfterWake()
         splitAlerts.resetContinuity()
     }
@@ -2038,12 +2083,14 @@ final class UsageViewModel {
     }
 
     func setJumpEffectEnabled(_ enabled: Bool) {
+        if !enabled, sharedEffectScope != nil { resetSharedItems() }
         jumpEffectEnabled = enabled
         defaults.set(enabled, for: .jumpEffectEnabled)
         splitAlerts.updatePolicy(splitAlertPolicy)
     }
 
     func setJumpIntensity(_ intensity: JumpIntensity) {
+        if intensity != jumpIntensity { sharedItemRevision &+= 1 }
         jumpIntensity = intensity
         defaults.set(intensity.rawValue, for: .jumpIntensity)
         splitAlerts.updatePolicy(splitAlertPolicy)

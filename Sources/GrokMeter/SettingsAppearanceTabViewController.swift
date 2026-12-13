@@ -213,7 +213,7 @@ final class SettingsAppearanceTabViewController: NSViewController {
         jumpEffectToggle.isEnabled = !shared || sharedWeekly
         jumpIntensitySegmented.isEnabled = !shared || sharedWeekly
         jumpGlyphStyleSegmented.isEnabled = !shared || sharedWeekly
-        jumpEffectToggle.toolTip = sharedWeekly ? "Highlights increases in weekly included usage."
+        jumpEffectToggle.toolTip = sharedWeekly ? "Each new included item is estimated against your weekly allowance. Moderate: 0.08%. High: 0.10%."
             : (shared ? "Usage jump effects are unavailable until a supported usage plan is confirmed." : nil)
         jumpEffectToggle.state = viewModel.jumpEffectEnabled ? .on : .off
         jumpIntensitySegmented.selectedSegment = viewModel.jumpIntensity.rawValue

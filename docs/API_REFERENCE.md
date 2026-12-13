@@ -376,6 +376,29 @@ inspected from the already authenticated browser's loaded public source; install
 IDE `workbench.xai-commerce-prepaid.js` (the upstream settings mapper and
 `CreditsCardView`). Only contract details are retained here, not live account data.
 
+### Shared weekly jump effects (#161)
+
+For each new included billing item, use the confirmed weekly estimate above.
+Compare the unrounded share against 0.08% (moderate) and 0.10% (large).
+The menu bar shows the strongest item in a refresh. Bold schedules a separate
+notification for every large item. Weekly warning and critical alerts still
+use the reported weekly percentage and their own settings.
+
+The first valid page establishes a silent cutoff. Re-establish it after sleep,
+a change of account or week, re-enabling effects, or loss of current weekly
+or activity readings. A fresh page can establish the cutoff even at 0% usage.
+If only the estimate is unavailable, wait for a confirmed estimate to score
+new items still on the page. Keep already confirmed notifications eligible.
+Later arrivals with event times after that cutoff are eligible
+even if other records arrived first. Remember classified IDs in memory for
+that scope, including below-threshold items. Skip items without a usable
+`billingItemId`. Do not persist IDs or include them in banners.
+
+The current feed covers at most 30 recent items. Records can roll off the page
+between refreshes. The observed item and `displayExtras` fields do not establish
+a prompt or run identifier. Multiple items can appear for one prompt. Never
+combine records by model, timing or weekly percentage movement.
+
 ### Shared included-zero display (#148 follow-up)
 
 Fresh current-account activity verified that `usageType: included` can carry

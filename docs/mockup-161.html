@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>GrokMeter · Shared weekly jumps</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17191e;color:#fafafa;font:16px/1.5 system-ui,sans-serif}main{max-width:885px;margin:9vh auto;padding:24px}h1{font-size:clamp(27px,5vw,40px);line-height:1.14;letter-spacing:-.04em;margin:8px 0 28px}h2,small{font-size:13px;color:#c0c4cc}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}article{padding:20px;background:#303239;border:1px solid #444750;border-radius:19px;font-size:14px;box-shadow:0 12px 25px #0003}header{display:flex;justify-content:space-between;color:#ccd0d8;font-size:12px;margin-bottom:9px}strong{display:block;font-size:16px}p{color:#c4c7cf;font-size:14px}b{color:#80dcc3}label{display:block;margin-top:30px}input{width:100%;accent-color:#80dcc3}output{font-variant-numeric:tabular-nums}section>div{min-width:0} @media(max-width:360px){main{padding:12px}section{grid-template-columns:1fr}}
+</style>
+<main>
+<small>GrokMeter / Shared weekly · Bold</small>
+<h1>What triggers a usage jump?</h1>
+<section>
+<div><h2>Before · weekly change between refreshes</h2>
+<article><header>GrokMeter <span>now</span></header><strong>Weekly included usage increased</strong>Last refresh 25.0% → now 40.0%</article>
+<p>Several small entries could trigger one large jump.</p></div>
+<div><h2>After · one included billing item</h2>
+<article aria-live="polite"><header>GrokMeter <span>now</span></header><strong id="title">High usage detected</strong><div id="detail">grok-build · 210K tokens<br>≈0.12% of your weekly allowance</div></article>
+<p id="effect">Tier 2 · 15-second icon and notification</p></div>
+</section>
+<label for="tokens">Tokens in one new item <b><output id="value">210K</output></b></label>
+<input type="range" id="tokens" min="0" max="350" step="1" value="210">
+<p>Illustrative capacity of 175M tokens. Tier 1 starts at 0.08% (140K), tier 2 at 0.10% (175K). The share is an estimate. A prompt may generate multiple items.</p>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+byId('tokens').oninput = event => {
+ const k = Number(event.target.value)
+ byId('value').textContent = k+'K'
+ byId('title').textContent = k>=175 ? 'High usage detected' : 'No system notification'
+ byId('detail').innerText = 'grok-build · '+k+'K tokens\n≈'+Number((k/1750).toFixed(3))+'% of your weekly allowance'
+ byId('effect').textContent = k>=175 ? 'Tier 2 · 15-second icon and notification' : k>=140 ? 'Tier 1 · 6-second icon only' : 'No jump'
+}
+</script>
+</html>

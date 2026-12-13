@@ -109,15 +109,16 @@ enum NotificationPermissionState: Sendable, Equatable {
 
 @MainActor
 final class NotificationManager {
-    private struct PendingLegacyBold {
+    private struct PendingBold {
+        let isLegacy: Bool
         let content: UsageNotificationContent
         let revision: UInt64
         let isCurrent: @MainActor () -> Bool
     }
     private(set) var notifiedThresholds: Set<Int> = []
     private var notificationRevision: UInt64 = 0
-    private var pendingLegacyBold: PendingLegacyBold?
-    private var legacyBoldWorker: Task<Void, Never>?
+    private var pendingBold: [PendingBold] = []
+    private var boldWorker: Task<Void, Never>?
     private let requestAuthorization: @MainActor () async throws -> Bool
     private let deliver: @MainActor (UNNotificationRequest) async throws -> Void
     private let permissionStateProvider: @MainActor () async -> NotificationPermissionState
@@ -178,7 +179,7 @@ final class NotificationManager {
         guard let content = Self.legacyUsageContent(percentUsed: percentUsed, level: level,
                                                     threshold: threshold, mode: mode, jump: jump) else { return }
         if level == .none {
-            scheduleLegacyBold(content, revision: revision, isCurrent: isCurrent)
+            scheduleBold(content, isLegacy: true, isCurrent: isCurrent)
             return
         }
         await sendNotification(title: content.title, body: content.body,
@@ -194,6 +195,7 @@ final class NotificationManager {
         percentUsed: Double, level: ThresholdLevel, threshold: Int,
         mode: NotificationMode, jump: LegacyUsageJumpSnapshot?
     ) -> UsageNotificationContent? {
+        let jump = mode == .sharedWeekly ? nil : jump
         if level != .none {
             let label = level == .critical ? "Critical" : "Warning"
             let rows = [mode.thresholdBody(level: level, at: threshold)] + (jump.map { [$0.changeBody] } ?? [])
@@ -201,7 +203,7 @@ final class NotificationManager {
                                             body: rows.joined(separator: "\n"))
         }
         guard let jump else { return nil }
-        return UsageNotificationContent(title: mode == .sharedWeekly ? "Weekly included usage increased" : jump.title,
+        return UsageNotificationContent(title: jump.title,
             body: ([jump.changeBody] + (jump.currentBody.map { [$0] } ?? [])).joined(separator: "\n"))
     }
 
@@ -212,31 +214,49 @@ final class NotificationManager {
 
     func invalidatePendingUsageNotifications() {
         notificationRevision += 1
-        pendingLegacyBold = nil
+        pendingBold.removeAll()
     }
 
-    private func scheduleLegacyBold(_ content: UsageNotificationContent, revision: UInt64,
-                                    isCurrent: @escaping @MainActor () -> Bool) {
-        // Keep at most the active send and the newest pending observation while
-        // macOS authorization waits; later refreshes must remain free to finish.
-        pendingLegacyBold = PendingLegacyBold(content: content, revision: revision, isCurrent: isCurrent)
-        if legacyBoldWorker == nil {
-            legacyBoldWorker = Task { await drainLegacyBold() }
+    func scheduleSharedItemJump(model: String?, tokens: Int, estimatedPoints: Double,
+                                isCurrent: @escaping @MainActor () -> Bool) {
+        guard !Task.isCancelled, isCurrent(), tokens > 0, estimatedPoints.isFinite, estimatedPoints > 0 else { return }
+        // Only show compact product/model identifiers in a lock-screen banner.
+        let label = SharedActivityValue.text(model).flatMap {
+            $0.range(of: #"^[A-Za-z][A-Za-z0-9._-]{0,39}( · [A-Za-z][A-Za-z0-9._-]{0,39})?$"#,
+                     options: .regularExpression) != nil ? $0 : nil
+        }
+        let count = "\(RecentUsageFormatter.tokens(tokens)) tokens"
+        let detail = [label, count].compactMap { $0 }.joined(separator: " · ")
+        let share = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), estimatedPoints)
+        let content = UsageNotificationContent(title: "High usage detected",
+                                               body: "\(detail)\n≈\(share)% of your weekly allowance")
+        scheduleBold(content, isLegacy: false, isCurrent: isCurrent)
+    }
+
+    private func scheduleBold(_ content: UsageNotificationContent, isLegacy: Bool,
+                              isCurrent: @escaping @MainActor () -> Bool) {
+        // A newer legacy snapshot supersedes its predecessor. Each shared item
+        // represents distinct usage, even while macOS authorization is pending.
+        if isLegacy { pendingBold.removeAll(where: \.isLegacy) }
+        pendingBold.append(PendingBold(isLegacy: isLegacy, content: content,
+                                       revision: notificationRevision, isCurrent: isCurrent))
+        if boldWorker == nil {
+            boldWorker = Task { await drainBold() }
         }
     }
 
-    private func drainLegacyBold() async {
-        while let pending = pendingLegacyBold {
-            pendingLegacyBold = nil
+    private func drainBold() async {
+        while !pendingBold.isEmpty {
+            let pending = pendingBold.removeFirst()
             guard pending.revision == notificationRevision, pending.isCurrent() else { continue }
             await sendNotification(title: pending.content.title, body: pending.content.body,
                 identifier: "\(Self.usageJumpIdentifierPrefix)-\(UUID().uuidString)", revision: pending.revision,
                 isCurrent: pending.isCurrent)
         }
-        legacyBoldWorker = nil
+        boldWorker = nil
     }
 
-    func waitUntilUsageIdle() async { await legacyBoldWorker?.value }
+    func waitUntilUsageIdle() async { await boldWorker?.value }
 
     /// Test-only — overwrites the dedup set so oscillation/rollover tests can
     /// simulate post-notification state.

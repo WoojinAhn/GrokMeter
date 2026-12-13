@@ -42,14 +42,21 @@ struct RecentUsageEntry: Codable, Equatable, Sendable {
     let tokens: Int?
     let chargedCents: Double?
     let exactChargedCents: Decimal?
+    // Shared billing identity is needed only for in-memory deduplication.
+    private(set) var billingItemID: String?
+    private enum CodingKeys: String, CodingKey {
+        case date, model, kind, tokens, chargedCents, exactChargedCents
+    }
 
-    init(date: Date, model: String?, kind: RecentUsageKind, tokens: Int?, chargedCents: Double?, exactChargedCents: Decimal? = nil) {
+    init(date: Date, model: String?, kind: RecentUsageKind, tokens: Int?, chargedCents: Double?,
+         exactChargedCents: Decimal? = nil, billingItemID: String? = nil) {
         self.date = date
         self.model = model
         self.kind = kind
         self.tokens = tokens
         self.chargedCents = chargedCents
         self.exactChargedCents = exactChargedCents
+        self.billingItemID = billingItemID
     }
 
     init?(event: UsageEvent) {

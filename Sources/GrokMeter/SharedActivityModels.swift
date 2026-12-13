@@ -93,7 +93,8 @@ struct SharedBillingItemsResponse: Decodable, Sendable {
             return RecentUsageEntry(date: date, model: context.isEmpty ? nil : context.joined(separator: " · "),
                 kind: kind, tokens: item.hasTokenMeters == false ? nil : SharedActivityValue.tokenCount(item.tokens),
                 chargedCents: nil, exactChargedCents: item.currency == "USD"
-                    ? SharedActivityValue.cents(item.cost, signed: kind == .creditGrant || kind == .adjustment) : nil)
+                    ? SharedActivityValue.cents(item.cost, signed: kind == .creditGrant || kind == .adjustment) : nil,
+                billingItemID: SharedActivityValue.text(item.id))
         }
         return RecentUsageCandidate(entries: entries.enumerated().sorted {
             $0.element.date == $1.element.date ? $0.offset < $1.offset : $0.element.date > $1.element.date

@@ -228,14 +228,24 @@ actor AllowanceFixture: GrokSharedUsageFetching, GrokSharedActivityFetching {
         if start == weekly.period!.start {
             calls.append("aggregate")
             if aggregateFails { throw GrokSharedAPIError.transport }
-            if held { waiting = true; await withCheckedContinuation { continuation = $0 } }
+            if held && !waiting { waiting = true; await withCheckedContinuation { continuation = $0 } }
         }
         return try decode(["startTime": stamp(start), "endTime": stamp(end), "totalContractedCost": "0", "totalTokens": 90_000_000, "totalIncludedTokens": 50_000_000,
             "series": [], "other": ["totalContractedCost": "0", "totalTokens": 90_000_000, "totalIncludedTokens": 50_000_000,
                 "points": [["dayStartTime": stamp(SharedActivityValue.utc.startOfDay(for: end)), "contractedCost": "0", "tokens": 90_000_000, "includedTokens": 50_000_000]]]])
     }
+    private var billingItems: [String: Int]?
+    func setItems(_ items: [String: Int]) { billingItems = items }
+
     func fetchRecent(cookieHeader: String, start: Date, end: Date) async throws -> SharedBillingItemsResponse {
-        try decode(["data": [["eventTime": stamp(end.addingTimeInterval(-1)), "chargeCategory": "usage", "usageType": "included", "totalTokens": "200000"]], "pagination": ["hasMore": false]])
+        if let billingItems {
+            let rows = billingItems.sorted { $0.key < $1.key }.map { id, tokens in
+                ["eventTime": stamp(end.addingTimeInterval(-1)), "billingItemId": id, "product": "grok-build",
+                 "chargeCategory": "usage", "usageType": "included", "totalTokens": String(tokens)]
+            }
+            return try decode(["data": rows, "pagination": ["hasMore": false]])
+        }
+        return try decode(["data": [["eventTime": stamp(end.addingTimeInterval(-1)), "chargeCategory": "usage", "usageType": "included", "totalTokens": "200000"]], "pagination": ["hasMore": false]])
     }
     func fetchStatus(cookieHeader: String) async throws -> SharedUsageStatusResponse {
         try decode(["availability": "available", "monthlyUsage": ["periodStart": "2026-11-01T00:00:00Z", "resetsAt": "2026-12-01T00:00:00Z"]])

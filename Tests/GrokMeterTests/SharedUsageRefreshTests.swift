@@ -72,6 +72,46 @@ final class SharedUsageRefreshTests: XCTestCase {
         await provider.setPeriod("{\"billingCycleStart\":\"\(startText)\",\"billingCycleEnd\":\"\(endText)\",\"planUsage\":{\"totalPercentUsed\":\(percent)}}")
     }
 
+    private func itemFixture() -> AllowanceFixture {
+        let end = Date(timeIntervalSince1970: 1_794_873_600)
+        return AllowanceFixture(weekly: SharedWeeklyUsage(percentUsed: 25,
+            period: UsageCycle(start: end.addingTimeInterval(-604_800), end: end)))
+    }
+
+    func testIndependentBillingItemsWithUnchangedWeeklyPercent() async {
+        let activity = itemFixture()
+        let provider = SharedUsageFixtureProvider()
+        var messages: [String] = []
+        let manager = NotificationManager(requestAuthorization: { true }, deliver: { messages.append($0.content.body) })
+        let vm = makeViewModel(provider: provider, notificationManager: manager, activity: activity)
+        vm.setJumpIntensity(.bold)
+        await activity.setItems(["history": 400_000])
+        await vm.refresh()
+        XCTAssertNotNil(vm.sharedActivity.allowance)
+        XCTAssertNil(vm.lastJump)
+        now.addTimeInterval(5)
+        await activity.setItems(["small-a": 120_000, "small-b": 120_000])
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        now.addTimeInterval(5)
+        await activity.setItems(["medium": 160_000])
+        await vm.refresh()
+        XCTAssertEqual(vm.lastJump?.tier, .one)
+        now.addTimeInterval(5)
+        await activity.setItems(["large-a": 200_000, "large-b": 240_000, "medium": 160_000, "last": 190_000])
+        await vm.refresh()
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+        XCTAssertEqual(vm.lastJump?.deltaPct, 0.12)
+        await manager.waitUntilUsageIdle()
+        XCTAssertEqual(messages.count, 2)
+        now.addTimeInterval(5)
+        await setWeekly(85, provider: provider)
+        await vm.refresh()
+        await manager.waitUntilUsageIdle()
+        XCTAssertNil(vm.lastJump)
+        XCTAssertEqual(messages.count, 2)
+    }
+
     func testSharedThresholdCrossingsDeduplicateWithinWeeklyPeriod() async {
         let provider = SharedUsageFixtureProvider()
         var messages: [UsageNotificationContent] = []
@@ -95,29 +135,31 @@ final class SharedUsageRefreshTests: XCTestCase {
         let provider = SharedUsageFixtureProvider()
         var deliveries = 0
         let manager = NotificationManager(requestAuthorization: { true }, deliver: { _ in deliveries += 1 })
-        let vm = makeViewModel(provider: provider, notificationManager: manager)
+        let activity = itemFixture()
+        let vm = makeViewModel(provider: provider, notificationManager: manager, activity: activity)
         vm.setNotificationEnabled(true)
         await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.setItems(["high": 200_000])
         await setWeekly(85, provider: provider)
         await provider.setFailures(prepaid: .transport, cap: .forbidden)
         await vm.refresh()
         XCTAssertEqual(deliveries, 1)
         XCTAssertEqual(vm.lastJump?.mode, .percent)
-        XCTAssertEqual(vm.lastJump?.deltaCanonical, 60)
+        XCTAssertEqual(vm.lastJump?.deltaCanonical, 0.34)
         XCTAssertEqual(vm.lastJump?.tier, .two)
         XCTAssertEqual(vm.sharedUsage.snapshot?.weekly.availability, .current)
         XCTAssertTrue(vm.isDataStale)
     }
 
-    func testSharedJumpUsesPercentBaselineAndIgnoresTopUpsAndDecreases() async {
+    func testWeeklyDeltaCorrectionsAndTopUpsNeverCreateItemJumps() async {
         let provider = SharedUsageFixtureProvider()
         let vm = makeViewModel(provider: provider)
         await vm.refresh()
         XCTAssertNil(vm.lastJump)
         await setWeekly(40, provider: provider)
         await vm.refresh()
-        XCTAssertEqual(vm.lastJump?.tier, .two)
-        XCTAssertEqual(vm.lastJump?.displayDelta, "+15.0%")
+        XCTAssertNil(vm.lastJump)
         await setWeekly(20, provider: provider)
         await vm.refresh()
         XCTAssertNil(vm.lastJump)
@@ -126,8 +168,7 @@ final class SharedUsageRefreshTests: XCTestCase {
         XCTAssertNil(vm.lastJump)
         await setWeekly(25, provider: provider)
         await vm.refresh()
-        XCTAssertEqual(vm.lastJump?.tier, .one)
-        XCTAssertEqual(vm.lastJump?.deltaCanonical, 5)
+        XCTAssertNil(vm.lastJump)
     }
 
     func testSharedBoldPreservesJumpToggleAndIntensitySemantics() async {
@@ -138,20 +179,22 @@ final class SharedUsageRefreshTests: XCTestCase {
                 let manager = NotificationManager(requestAuthorization: { true }, deliver: {
                     messages.append(.init(title: $0.content.title, body: $0.content.body))
                 })
-                let vm = makeViewModel(provider: provider, notificationManager: manager)
+                let activity = itemFixture()
+                let vm = makeViewModel(provider: provider, notificationManager: manager, activity: activity)
                 vm.setJumpIntensity(intensity)
                 vm.setJumpEffectEnabled(enabled)
                 vm.setJumpGlyphStyle(.dollar)
                 await vm.refresh()
-                await setWeekly(40, provider: provider)
+                now.addTimeInterval(5)
+                await activity.setItems(["high": 200_000])
                 await vm.refresh()
                 await manager.waitUntilUsageIdle()
-                XCTAssertEqual(vm.lastJump?.tier, .two)
+                XCTAssertEqual(vm.lastJump?.tier, enabled ? .two : nil)
                 XCTAssertEqual(vm.jumpGlyphStyle, .dollar)
                 XCTAssertEqual(messages.count, enabled && intensity == .bold ? 1 : 0)
                 if let message = messages.first {
-                    XCTAssertEqual(message.title, "Weekly included usage increased")
-                    XCTAssertEqual(message.body, "Last refresh 25.0% → now 40.0%")
+                    XCTAssertEqual(message.title, "High usage detected")
+                    XCTAssertEqual(message.body, "grok-build · 200K tokens\n≈0.10% of your weekly allowance")
                 }
             }
         }
@@ -161,7 +204,8 @@ final class SharedUsageRefreshTests: XCTestCase {
         let provider = SharedUsageFixtureProvider()
         var deliveries = 0
         let manager = NotificationManager(requestAuthorization: { true }, deliver: { _ in deliveries += 1 })
-        let vm = makeViewModel(provider: provider, notificationManager: manager)
+        let activity = itemFixture()
+        let vm = makeViewModel(provider: provider, notificationManager: manager, activity: activity)
         vm.setNotificationEnabled(true)
         await setWeekly(85, provider: provider)
         await vm.refresh()
@@ -171,30 +215,39 @@ final class SharedUsageRefreshTests: XCTestCase {
         XCTAssertEqual(deliveries, 1)
         XCTAssertEqual(manager.notifiedThresholds, [80])
         await provider.setFailures()
+        now.addTimeInterval(5)
+        await activity.setItems(["recovery": 200_000])
         await setWeekly(89, provider: provider)
         await vm.refresh()
         XCTAssertNil(vm.lastJump)
         XCTAssertEqual(deliveries, 1)
+        now.addTimeInterval(5)
+        await activity.setItems(["fresh": 200_000])
         await setWeekly(95, provider: provider)
         await vm.refresh()
-        XCTAssertEqual(vm.lastJump?.deltaCanonical, 6)
+        XCTAssertEqual(vm.lastJump?.tier, .two)
         XCTAssertEqual(deliveries, 2)
     }
 
     func testPrimaryFailureReseedsSharedJumpBaseline() async {
         let provider = SharedUsageFixtureProvider()
         let network = SharedRefreshNetwork()
-        let vm = makeViewModel(provider: provider, network: network)
+        let activity = itemFixture()
+        let vm = makeViewModel(provider: provider, network: network, activity: activity)
         await vm.refresh()
         network.configure(profileStatus: 503)
         await vm.refresh()
         network.configure(profileStatus: 200)
+        now.addTimeInterval(5)
+        await activity.setItems(["recovery": 200_000])
         await setWeekly(60, provider: provider)
         await vm.refresh()
         XCTAssertNil(vm.lastJump)
+        now.addTimeInterval(5)
+        await activity.setItems(["fresh": 200_000])
         await setWeekly(65, provider: provider)
         await vm.refresh()
-        XCTAssertEqual(vm.lastJump?.deltaCanonical, 5)
+        XCTAssertEqual(vm.lastJump?.tier, .two)
     }
 
     func testMissingAndExpiredWeeklyReadingsCannotAlertOrSeedJump() async {
@@ -276,6 +329,155 @@ final class SharedUsageRefreshTests: XCTestCase {
         XCTAssertNil(vm.lastJump)
     }
 
+    func testSharedItemContinuityAfterSleepDisablingAndCalibrationFailure() async {
+        let activity = itemFixture()
+        let provider = SharedUsageFixtureProvider()
+        let vm = makeViewModel(provider: provider, activity: activity)
+        await vm.refresh()
+        for reason in ["sleep", "disabled", "unconfirmed"] {
+            switch reason {
+            case "sleep":
+                vm.systemWillSleep()
+                vm.systemDidWake()
+            case "disabled":
+                vm.setJumpEffectEnabled(false)
+                vm.setJumpEffectEnabled(true)
+            default:
+                await provider.setFailures(period: .transport)
+                await vm.refresh()
+                await provider.setFailures()
+            }
+            now.addTimeInterval(5)
+            await activity.setItems([reason: 200_000])
+            await vm.refresh()
+            XCTAssertNil(vm.lastJump, reason)
+            now.addTimeInterval(5)
+            await activity.setItems(["new-" + reason: 200_000])
+            await vm.refresh()
+            XCTAssertEqual(vm.lastJump?.tier, .two, reason)
+        }
+        await activity.setAggregateFailure()
+        now.addTimeInterval(5)
+        await activity.setItems(["unverified": 200_000])
+        await vm.refresh()
+        XCTAssertNil(vm.sharedActivity.allowance)
+        XCTAssertNil(vm.lastJump)
+    }
+
+    func testInFlightCalibrationCannotRestorePreSleepBaseline() async {
+        let activity = itemFixture()
+        let vm = makeViewModel(provider: SharedUsageFixtureProvider(), activity: activity)
+        await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.holdAggregate()
+        let pending = Task { await vm.refresh() }
+        await activity.waitForAggregate()
+        vm.systemWillSleep()
+        now.addTimeInterval(15)
+        vm.systemDidWake()
+        await activity.releaseAggregate()
+        await pending.value
+        await activity.setItems(["sleep": 210_000])
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        now.addTimeInterval(5)
+        await activity.setItems(["awake": 210_000])
+        await vm.refresh()
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+    }
+
+    func testFirstCalibratedItemAfterZeroUsageIsNotLost() async {
+        let provider = SharedUsageFixtureProvider()
+        let activity = itemFixture()
+        let vm = makeViewModel(provider: provider, activity: activity)
+        await setWeekly(0, provider: provider)
+        await activity.setItems([:])
+        await vm.refresh()
+        XCTAssertNil(vm.sharedActivity.allowance)
+        now.addTimeInterval(5)
+        await activity.setItems(["first": 50_000_000])
+        await setWeekly(0.1, provider: provider)
+        await vm.refresh()
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+    }
+
+    func testMissingCredentialReseedsEvenWhenSameIDEReappears() async {
+        let activity = itemFixture()
+        let provider = SharedUsageFixtureProvider()
+        await setWeekly(85, provider: provider)
+        var warnings = 0
+        let manager = NotificationManager(requestAuthorization: { true }, deliver: { _ in warnings += 1 })
+        let vm = makeViewModel(provider: provider, capturedCookie: nil, notificationManager: manager, activity: activity)
+        vm.setNotificationEnabled(true)
+        let ide: @Sendable () -> IDECredential? = {
+            IDECredential(cookieHeader: SharedUsageRefreshTests.cookie, expiresAt: .distantFuture)
+        }
+        vm.ideCredentialProvider = ide
+        await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.setItems(["old": 200_000])
+        await vm.refresh()
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+        vm.ideCredentialProvider = { nil }
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        vm.ideCredentialProvider = ide
+        now.addTimeInterval(5)
+        await activity.setItems(["return": 200_000])
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        XCTAssertEqual(warnings, 1)
+    }
+
+    func testUnconfirmedEstimateDoesNotRetireAlreadyConfirmedNotification() async {
+        let activity = itemFixture()
+        let requested = expectation(description: "Item permission pending")
+        var permission: CheckedContinuation<Bool, Never>?
+        var deliveries = 0
+        let manager = NotificationManager(requestAuthorization: {
+            await withCheckedContinuation { permission = $0; requested.fulfill() }
+        }, deliver: { _ in deliveries += 1 })
+        let vm = makeViewModel(provider: SharedUsageFixtureProvider(), notificationManager: manager, activity: activity)
+        vm.setJumpIntensity(.bold)
+        await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.setItems(["confirmed": 210_000])
+        await vm.refresh()
+        await fulfillment(of: [requested], timeout: 1)
+        await activity.setAggregateFailure()
+        now.addTimeInterval(5)
+        await activity.setItems(["unconfirmed": 220_000])
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        permission?.resume(returning: true)
+        await manager.waitUntilUsageIdle()
+        XCTAssertEqual(deliveries, 1)
+    }
+
+    func testVisualItemDoesNotWaitForWeeklyThresholdPermission() async {
+        let provider = SharedUsageFixtureProvider()
+        let activity = itemFixture()
+        let requested = expectation(description: "Threshold permission pending")
+        var permission: CheckedContinuation<Bool, Never>?
+        let manager = NotificationManager(requestAuthorization: {
+            await withCheckedContinuation { permission = $0; requested.fulfill() }
+        }, deliver: { _ in XCTFail("No permission") })
+        let vm = makeViewModel(provider: provider, notificationManager: manager, activity: activity)
+        vm.setNotificationEnabled(true)
+        vm.setJumpIntensity(.normal)
+        await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.setItems(["new": 210_000])
+        await setWeekly(85, provider: provider)
+        let pending = Task { await vm.refresh() }
+        await fulfillment(of: [requested], timeout: 2)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while vm.lastJump == nil && ContinuousClock.now < deadline { await Task.yield() }
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+        permission?.resume(returning: false)
+        await pending.value
+    }
+
     func testWeeklyFailureRetiresPendingBoldEvenIfFreshnessRecoversBeforePermission() async {
         let provider = SharedUsageFixtureProvider()
         let requested = expectation(description: "Shared Bold requests permission")
@@ -284,10 +486,12 @@ final class SharedUsageRefreshTests: XCTestCase {
         let manager = NotificationManager(requestAuthorization: {
             await withCheckedContinuation { permission = $0; requested.fulfill() }
         }, deliver: { _ in deliveries += 1 })
-        let vm = makeViewModel(provider: provider, notificationManager: manager)
+        let activity = itemFixture()
+        let vm = makeViewModel(provider: provider, notificationManager: manager, activity: activity)
         vm.setJumpIntensity(.bold)
         await vm.refresh()
-        await setWeekly(40, provider: provider)
+        now.addTimeInterval(5)
+        await activity.setItems(["pending": 200_000])
         await vm.refresh()
         await fulfillment(of: [requested], timeout: 1)
         await provider.setFailures(period: .transport)
