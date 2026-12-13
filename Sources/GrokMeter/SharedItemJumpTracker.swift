@@ -12,10 +12,15 @@ struct SharedItemJumpTracker {
     private var baseline: Date?
     private var seen = Set<String>()
 
+    mutating func seedIfNeeded(_ entries: [RecentUsageEntry], through: Date) {
+        guard baseline == nil else { return }
+        baseline = through
+        seen = Set(entries.compactMap(\.billingItemID))
+    }
+
     mutating func accept(_ entries: [RecentUsageEntry], calibration: SharedAllowanceCalibration) -> [Jump] {
         guard let baseline else {
-            baseline = calibration.through
-            seen = Set(entries.compactMap(\.billingItemID))
+            seedIfNeeded(entries, through: calibration.through)
             return []
         }
         // Compare hundredths of a percentage point before division. A binary

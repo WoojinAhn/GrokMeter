@@ -964,6 +964,7 @@ final class UsageViewModel {
                 authState = activeAuthSource == nil ? .loggedOut : .loginRequired
             }
             activeAuthSource = nil
+            if sharedEffectScope != nil { suspendSharedUsageEffects() }
             sharedUsage.reset()
             sharedActivity.reset()
             authenticatedUserInfo = nil
@@ -1171,13 +1172,20 @@ final class UsageViewModel {
                 if let owner, freshProfile != nil, personalScope == true, sharedUsage.mode == .sharedWeekly,
                    sharedUsage.detectionError == nil {
                     activityTask = Task { @MainActor in
-                        await self.sharedActivity.refresh(cookieHeader: cookieHeader, owner: owner,
+                        let recentSuccess = await self.sharedActivity.refresh(cookieHeader: cookieHeader, owner: owner,
                             weekly: self.sharedUsage.currentWeeklyUsage,
                             weeklyObservedAt: self.sharedUsage.snapshot?.weekly.lastSuccessAt,
                             confirmationProvider: self.sharedUsage.provider,
                             currentWeekly: { self.sharedUsage.currentWeeklyUsage }, isCurrent: { self.isCurrent(activityContext) })
+                        // Item visuals need not wait for threshold notification permission.
+                        // Reject a pre-sleep response even if the owner is unchanged.
+                        if self.isCurrent(activityContext), itemRevision == self.sharedItemRevision {
+                            self.updateSharedItemJumps(recentSuccess: recentSuccess)
+                        }
+                        return recentSuccess
                     }
                 } else {
+                    resetSharedItems()
                     sharedActivity.recordFailure()
                     activityTask = nil
                 }
@@ -1203,10 +1211,6 @@ final class UsageViewModel {
                 try requireCurrent(context)
                 let recentSuccess = await activityTask?.value ?? false
                 try requireCurrent(context)
-                // A pre-sleep response must not reseed the next awake observation.
-                if itemRevision == sharedItemRevision {
-                    updateSharedItemJumps(recentSuccess: recentSuccess)
-                }
                 activeRefresh?.recent = recentSuccess ? .success : .failure
                 return
             }
@@ -1433,14 +1437,20 @@ final class UsageViewModel {
     private func updateSharedItemJumps(recentSuccess: Bool) {
         guard jumpEffectEnabled, recentSuccess, let scope = sharedEffectScope,
               sharedUsage.isBound(to: scope.owner), let weekly = sharedUsage.currentWeeklyUsage,
-              weekly.period == scope.period, let page = sharedActivity.recent.value,
-              let calibration = sharedActivity.currentAllowance(matching: weekly) else {
+              weekly.period == scope.period, let page = sharedActivity.recent.value else {
             resetSharedItems()
+            return
+        }
+        guard let calibration = sharedActivity.currentAllowance(matching: weekly) else {
+            // A fresh list can establish the cutoff even at 0% usage. Wait for
+            // confirmation to score new rows without retiring earlier alerts.
+            sharedItems.seedIfNeeded(page.entries, through: page.cachedAt)
+            lastJump = nil
             return
         }
         let jumps = sharedItems.accept(page.entries, calibration: calibration)
         // The status item has one glyph. Bold notifications remain per item.
-        lastJump = jumps.max { $0.points < $1.points }.map { jump in
+        lastJump = jumps.max { $0.tokens < $1.tokens }.map { jump in
             JumpEvent(tier: jump.tier, deltaCanonical: jump.points, deltaPct: jump.points,
                       mode: .percent, displayDelta: "≈\(SharedAllowanceFormatter.points(jump.points))%",
                       timestamp: calibration.confirmedAt)

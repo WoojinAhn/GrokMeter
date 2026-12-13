@@ -385,8 +385,11 @@ notification for every large item. Weekly warning and critical alerts still
 use the reported weekly percentage and their own settings.
 
 The first valid page establishes a silent cutoff. Re-establish it after sleep,
-a change of account or week, re-enabling effects, or loss of current activity
-or calibration. Later arrivals with event times after that cutoff are eligible
+a change of account or week, re-enabling effects, or loss of current weekly
+or activity readings. A fresh page can establish the cutoff even at 0% usage.
+If only the estimate is unavailable, wait for a confirmed estimate to score
+new items still on the page. Keep already confirmed notifications eligible.
+Later arrivals with event times after that cutoff are eligible
 even if other records arrived first. Remember classified IDs in memory for
 that scope, including below-threshold items. Skip items without a usable
 `billingItemId`. Do not persist IDs or include them in banners.

@@ -386,6 +386,98 @@ final class SharedUsageRefreshTests: XCTestCase {
         XCTAssertEqual(vm.lastJump?.tier, .two)
     }
 
+    func testFirstCalibratedItemAfterZeroUsageIsNotLost() async {
+        let provider = SharedUsageFixtureProvider()
+        let activity = itemFixture()
+        let vm = makeViewModel(provider: provider, activity: activity)
+        await setWeekly(0, provider: provider)
+        await activity.setItems([:])
+        await vm.refresh()
+        XCTAssertNil(vm.sharedActivity.allowance)
+        now.addTimeInterval(5)
+        await activity.setItems(["first": 50_000_000])
+        await setWeekly(0.1, provider: provider)
+        await vm.refresh()
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+    }
+
+    func testMissingCredentialReseedsEvenWhenSameIDEReappears() async {
+        let activity = itemFixture()
+        let provider = SharedUsageFixtureProvider()
+        await setWeekly(85, provider: provider)
+        var warnings = 0
+        let manager = NotificationManager(requestAuthorization: { true }, deliver: { _ in warnings += 1 })
+        let vm = makeViewModel(provider: provider, capturedCookie: nil, notificationManager: manager, activity: activity)
+        vm.setNotificationEnabled(true)
+        let ide: @Sendable () -> IDECredential? = {
+            IDECredential(cookieHeader: "WorkosCursorSessionToken=ide-fixture", expiresAt: .distantFuture)
+        }
+        vm.ideCredentialProvider = ide
+        await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.setItems(["old": 200_000])
+        await vm.refresh()
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+        vm.ideCredentialProvider = { nil }
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        vm.ideCredentialProvider = ide
+        now.addTimeInterval(5)
+        await activity.setItems(["return": 200_000])
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        XCTAssertEqual(warnings, 1)
+    }
+
+    func testUnconfirmedEstimateDoesNotRetireAlreadyConfirmedNotification() async {
+        let activity = itemFixture()
+        let requested = expectation(description: "Item permission pending")
+        var permission: CheckedContinuation<Bool, Never>?
+        var deliveries = 0
+        let manager = NotificationManager(requestAuthorization: {
+            await withCheckedContinuation { permission = $0; requested.fulfill() }
+        }, deliver: { _ in deliveries += 1 })
+        let vm = makeViewModel(provider: SharedUsageFixtureProvider(), notificationManager: manager, activity: activity)
+        vm.setJumpIntensity(.bold)
+        await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.setItems(["confirmed": 210_000])
+        await vm.refresh()
+        await fulfillment(of: [requested], timeout: 1)
+        await activity.setAggregateFailure()
+        now.addTimeInterval(5)
+        await activity.setItems(["unconfirmed": 220_000])
+        await vm.refresh()
+        XCTAssertNil(vm.lastJump)
+        permission?.resume(returning: true)
+        await manager.waitUntilUsageIdle()
+        XCTAssertEqual(deliveries, 1)
+    }
+
+    func testVisualItemDoesNotWaitForWeeklyThresholdPermission() async {
+        let provider = SharedUsageFixtureProvider()
+        let activity = itemFixture()
+        let requested = expectation(description: "Threshold permission pending")
+        var permission: CheckedContinuation<Bool, Never>?
+        let manager = NotificationManager(requestAuthorization: {
+            await withCheckedContinuation { permission = $0; requested.fulfill() }
+        }, deliver: { _ in XCTFail("No permission") })
+        let vm = makeViewModel(provider: provider, notificationManager: manager, activity: activity)
+        vm.setNotificationEnabled(true)
+        vm.setJumpIntensity(.normal)
+        await vm.refresh()
+        now.addTimeInterval(5)
+        await activity.setItems(["new": 210_000])
+        await setWeekly(85, provider: provider)
+        let pending = Task { await vm.refresh() }
+        await fulfillment(of: [requested], timeout: 2)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while vm.lastJump == nil && ContinuousClock.now < deadline { await Task.yield() }
+        XCTAssertEqual(vm.lastJump?.tier, .two)
+        permission?.resume(returning: false)
+        await pending.value
+    }
+
     func testWeeklyFailureRetiresPendingBoldEvenIfFreshnessRecoversBeforePermission() async {
         let provider = SharedUsageFixtureProvider()
         let requested = expectation(description: "Shared Bold requests permission")
