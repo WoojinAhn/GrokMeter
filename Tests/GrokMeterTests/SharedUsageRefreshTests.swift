@@ -410,7 +410,7 @@ final class SharedUsageRefreshTests: XCTestCase {
         let vm = makeViewModel(provider: provider, capturedCookie: nil, notificationManager: manager, activity: activity)
         vm.setNotificationEnabled(true)
         let ide: @Sendable () -> IDECredential? = {
-            IDECredential(cookieHeader: "WorkosCursorSessionToken=ide-fixture", expiresAt: .distantFuture)
+            IDECredential(cookieHeader: SharedUsageRefreshTests.cookie, expiresAt: .distantFuture)
         }
         vm.ideCredentialProvider = ide
         await vm.refresh()
