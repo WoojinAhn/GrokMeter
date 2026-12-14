@@ -1,202 +1,201 @@
-[English](README.md) | **한국어** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
+[English](README.md) · **한국어** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-<p align="center">
-  <img src="Resources/AppIcon.png" width="80" alt="GrokMeter icon">
-</p>
+<h1 align="center"><img src="Resources/AppIcon.png" width="42" alt=""> GrokMeter</h1>
 
-<h1 align="center">GrokMeter</h1>
+<p align="center"><strong>Mac 메뉴 막대에서 보는 Grok 사용량</strong><br>주간 사용률, 초기화 시각, 남은 크레딧을 확인하세요.</p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
-  <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
-  <img src="https://img.shields.io/github/license/WoojinAhn/GrokMeter" alt="License">
-  <img src="https://img.shields.io/github/v/release/WoojinAhn/GrokMeter" alt="Release">
-</p>
+<p align="center"><a href="https://github.com/WoojinAhn/GrokMeter/releases/latest"><strong>최신 버전 다운로드</strong></a> · <a href="#설치">설치 방법</a> · <a href="#사용량과-알림">사용량과 알림</a><br><sub>macOS 14 이상 · Apple Silicon 및 Intel</sub></p>
 
-로그인된 IDE를 통해 Grok 사용량을 macOS 메뉴바에서 한눈에 확인하는 경량 앱입니다. 브라우저 탭을 열 필요 없이 확인할 수 있습니다.
+<table align="center">
+  <tr><th width="50%">선불 잔액이 0일 때</th><th width="50%">선불 크레딧이 있을 때</th></tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/menubar-shared-single.png"><img src="docs/screenshots/menubar-shared-single.png" width="244" alt="Mac 메뉴 막대에 표시된 주간 사용률 25%"></a></td>
+    <td align="center"><a href="docs/screenshots/menubar-shared-dual.png"><img src="docs/screenshots/menubar-shared-dual.png" width="255" alt="Mac 메뉴 막대 위쪽은 주간 25%, 아래쪽은 크레딧 38%"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-shared-no-purchases.png"><img src="docs/screenshots/popover-shared-no-purchases.png" width="260" alt="주간 사용률 25%와 Manage Credits 메뉴가 있는 단일 링"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-shared.png"><img src="docs/screenshots/popover-shared.png" width="260" alt="주간 사용률 25%, 크레딧 소진율 38%, 잔액 12.40달러"></a></td>
+  </tr>
+  <tr><td valign="top">주간 사용률 <strong>25%</strong>만 표시됩니다.<br><strong>Manage Credits</strong>로 충전할 수 있습니다.</td><td valign="top">바깥 링은 주간 사용률 <strong>25%</strong>,<br>중앙 원은 크레딧 소진율 <strong>38%</strong>입니다.</td></tr>
+</table>
 
-에디터 내 확장과 달리, GrokMeter는 네이티브 macOS 앱으로 독립 실행됩니다. IDE를 열지 않아도 메뉴바에서 항상 확인 가능하며, Keychain 기반으로 재시작 후에도 로그인이 유지됩니다.
-
-지원되는 기존 개인 요금제에는 두 사용량 풀이 있습니다. GrokMeter는 제공자가 보고한 사용률을 기준으로 **Grok Models**와 **Other Models**를 각각 보여줍니다.
-
-분리 미터는 **중앙 원과 바깥 링으로 구성된 한 가지 표현 방식**을 제공합니다. 기존 월간 플랜은 설정 → Display에서 안팎 배치와 퍼센트·달러·둘 다 표시를 선택할 수 있습니다. 공유 주간 플랜은 바깥에 주간 사용량을 표시하고, 크레딧이 남아 있을 때 안쪽에 소진율을 표시합니다. 잔액이 0으로 확인되면 주간 링만 표시하며, 충전을 위한 Manage Credits 메뉴는 유지합니다.
-
-## 주요 기능
-
-- **공유 주간 사용량과 충전 크레딧** — 지원하는 개인 공유 플랜도 기존 IDE 연결로 연결됩니다. 바깥 링은 주간 포함 사용률, 중앙은 확인된 총 충전액 대비 소진율을 표시하며 잔액도 함께 보여줍니다. 월 유료 사용량·한도와 Auto Top-up은 별도 값입니다. 충전 이력이 불완전하면 잔액은 유지하고 소진율을 확인 불가로 표시합니다. 주간 사용률 알림·점프 이펙트, 여러 제품의 최근 이력, 최근 7일 Amount/Tokens 차트를 제공합니다. 차트 날짜와 Today 강조는 UTC 기준이며 최근 목록은 Local/UTC를 선택할 수 있습니다. 유료 사용량 리셋은 서버가 알려준 시각을 표시합니다.
-- **분리 사용량을 한눈에** — 지원하는 개인 유료 플랜은 중앙 원에 Grok Models, 바깥 링에 Other Models를 표시합니다. 두 영역은 사용률과 색상을 각각 표현하며, Display 설정에서 바깥 계열을 선택할 수 있습니다. 없는 값은 사용 불가로 남깁니다.
-- **원 안에서 보는 오늘 사용분** — 팝오버 원의 밝은 구간은 한국 표준시(KST, UTC+9) 자정 이후의 사용분을 기록된 포함 비용 비중으로 추정합니다. 큰 원에 마우스를 올리면 의미를 확인할 수 있습니다. 일치하고 검증된 데이터가 있을 때만 표시하며, 어느 계열이든 100%에 도달하면 강조를 생략합니다. 원 전체의 채움과 알림은 계속 제공자가 보고한 사용률을 기준으로 합니다.
-- 메뉴바에서 사용량과 리셋 날짜 확인. 단일 풀 플랜은 제공되는 요청 횟수도 표시
-- **알아보기 쉬운 사용량 알림** — Grok Models·Other Models·지원되는 유료 예산의 경고·위험 기준을 각각 설정합니다(기본값: 80%/90%). 알림에는 실제 사용량과 설정한 기준이 표시되며, 같은 갱신에서 경고와 큰 증가가 함께 발생하면 간결한 알림 하나로 합칩니다.
-- **사용량 점프 이펙트** — 사용량이 한 번에 크게 올라가면 메뉴바 아이콘에 ⚡(중간 점프) 또는 🚀(큰 점프)가 잠시 표시되어, 갑작스런 증가를 놓치지 않게 합니다. 강도 3단계(Quiet / Normal / Bold)와 글리프 스타일(⚡/🚀 또는 💲/💸) 선택 가능, Bold + 큰 점프 조합에서는 사용량 알림 대상 및 마스터 스위치와 독립적으로 macOS 알림을 띄웁니다. 분리 플랜도 포함 사용량 $0.05/$0.30 민감도를 유지하며 +5/+15%p 변화도 감지합니다. 알림은 측정된 범위를 표시하고 원인을 추측하지 않습니다.
-  주간 공유 플랜은 새로 들어온 포함 사용 기록 한 건의 추정 비중이 주간 할당량의 0.08% 이상이면 중간 점프, 0.10% 이상이면 큰 점프를 표시합니다. 프롬프트 하나에 여러 건이 기록될 수 있습니다. 처음 정상 조회한 기록은 알림 없이 기준으로 삼고, 최근 30건만 확인하므로 일부 기록을 놓칠 수 있습니다.
-- **주간 사용량 차트** (기존 플랜) — 최근 7일 막대 그래프를 설정 → Display에서 **Amount**(기본값) 또는 **Usage units** 기준으로 선택할 수 있습니다. 막대 높이·색상·툴팁은 같은 지표를 사용합니다. 금액은 추가 청구액뿐 아니라 구독에 포함된 사용 가치까지 합산하며, 금액 데이터가 없으면 가중 사용량 단위(`requestsCosts`)로 표시합니다. 오늘 강조 스타일 3가지(Outline / Dim / Both) 선택 가능.
-- **기존 플랜의 주간 차트 갱신 상태** — 일시적 조회 실패 시 마지막 차트를 유지합니다. 두 번 연속 실패하면 마지막 갱신 날짜와 시각을 표시하고, 아직 이력을 받지 못했다면 작은 재시도 안내를 표시합니다. 기존 새로고침 일정으로 자동 재시도합니다.
-- **사용량 상세** — 팝오버에서 두 영역의 원을 크게 보고 사용률·기록된 달러 비용·둘 다 중 표시 형식을 Display 설정에서 선택합니다. 추정 한도는 기본적으로 꺼져 있으며, 일치하는 사용률과 비용 데이터가 뒷받침할 때만 표시됩니다. 보장된 청구 한도가 아닌 비공식 추정치입니다. 원 전체의 채움과 알림은 항상 서버 사용률을 사용하며, 추가 지출과 Bot 활동은 별도로 표시합니다.
-- **최근 사용 내역** — 설정 → Usage에서 최근 요청 최대 30건의 모델·시각·유형·토큰·달러 금액을 확인할 수 있습니다. 기존 플랜의 Included 금액은 추가 청구액이 아니라 요금제에 포함된 사용 가치입니다. 공유 플랜은 보고된 청구 금액을 표시하고 크레딧 지급·조정을 구분합니다. 요금제 포함 항목의 금액이 0으로 확인되면 **Included**로 표시하며, 공유 금액에 마우스를 올리면 서버가 보고한 정밀 USD 값을 확인할 수 있습니다. 공유 플랜의 포함 항목에는 전체 주간 포함 토큰 합계와 서버 사용률을 기준으로 **추정 주간 한도 소모량**을 퍼센트포인트로 표시할 수 있습니다. 안내 문구는 관측된 주간 변화와 추정 토큰 용량을 구분하며, 기준 데이터가 없거나 서로 맞지 않으면 추정값을 숨깁니다. 토큰 비례 추정치이며 요청별 실제 차감량은 아닙니다. **Local**(기본값: 이 Mac의 시간대)과 **UTC**를 선택할 수 있으며, **Open Dashboard**로 전체 내역과 청구 대시보드를 엽니다.
-- **기존 플랜 이력을 이 Mac에 저장** — 최대 30건의 스냅샷 하나를 재시작 후에도 유지하며 원래 캐시 날짜와 시각을 표시합니다. 갱신에 실패해도 사용 가능한 저장 내역은 유지됩니다. Mac마다 캐시와 갱신 일정이 별도로 동작하며, 전체 이력 보관이나 기기 간 동기화 기능은 아닙니다. 공유 플랜 이력은 메모리에 유지하며 앱 실행 후 서버에서 다시 조회합니다.
-- **공통 새로고침** — 팝오버와 Usage 탭은 진행 중인 갱신 하나와 새 갱신 시작 사이의 최소 3초 간격을 공유하며, 진행 피드백을 최소 1.3초 표시합니다. 기존 플랜 목록은 주간 이벤트 응답을 재사용하고, 공유 플랜은 현재 대시보드 활동 API를 조회합니다. 탭을 열거나 시간대를 바꾸는 동작은 요청을 보내지 않습니다.
-- 분리 플랜은 기본적으로 작은 메뉴바 아이콘을 유지합니다. Settings → Display에서 **Show percentages**를 켜면 원 옆에 바깥 계열은 위, 안쪽 계열은 아래로 두 사용률을 표시합니다. hover에서는 계속 두 계열의 이름을 확인하고, 클릭하면 상세 정보를 볼 수 있습니다. 단일 플랜은 기존 아이콘·분수·퍼센트 모드와 저장된 선택을 유지합니다.
-- 설정 UI (새로고침 간격, 알림 임계치, 메뉴바 표시 형식, 점프 이펙트 강도, 주간 차트 스타일, 최근 사용 내역)
-- 로그인 시 자동 실행 지원
-- 앱 내 업데이트 확인
-- **제로 설정 로그인** — 같은 Mac의 IDE에 로그인되어 있으면 별도 로그인 없이 자동 연결됩니다. IDE에 로그인되어 있지 않으면 팝오버가 안내합니다: 클릭 한 번으로 IDE가 열리고, 로그인을 마치는 순간 앱이 스스로 연결됩니다. 로그아웃하면 자동 IDE 연결도 재연결 전까지 일시 중지됩니다. 암호화된 IDE 토큰도 지원합니다. 접근 허용이 필요하면 설치된 앱 이름에 맞는 **Connect Cursor** 또는 **Connect Grok Build**를 누르고 macOS의 IDE 보안 저장소 접근 요청을 허용하세요. 자동 확인에서는 이 팝업을 띄우지 않습니다.
-- **브라우저(WebView) 로그인은 deprecated** — 여전히 동작하지만(Google, GitHub, Enterprise SSO), 설정 → General → "Enable browser login" 옵트인 뒤로 숨겨졌습니다. IDE 앱이 설치되어 있지 않은 경우에만 자동으로 다시 노출되므로, 연결 경로가 없어지는 일은 없습니다.
-- 자동 새로고침 (1/2/5/15분 간격 선택)
-- **활동 기반 새로고침** — 이 Mac의 IDE 활동을 감지하면 다음 폴링을 기다리지 않고 약 1분 내에 갱신을 요청합니다. 다른 기기의 사용량을 포함해 간격 폴링이 fallback으로 계속 동작합니다. 실제 내역 반영 시점은 제공자의 보고 지연에 영향을 받습니다. 설정 → Refresh → "Refresh on Cursor activity" / "Refresh on Grok Build activity"에서 켜고 끌 수 있습니다.
-- Keychain 기반 인증 정보 저장
-- 외부 의존성 없는 순수 AppKit 기반
-
-## 보안 특성
-
-- 외부 의존성 0개 (macOS SDK만 사용)
-- 2계층 WebView 호스트 화이트리스트 (exact + suffix), navigation action / response 양쪽에서 `https` 스킴까지 검증
-- 로그인 세션 저장 전 필수 쿠키 검증
-- GitHub Releases API에서 받은 URL은 호스트 검증 후 `NSWorkspace.open` 호출
-- `URLSessionConfiguration.ephemeral` (HTTP 디스크 캐시 없음); 제한된 최근·주기 스냅샷 및 성공한 알림 원장은 별도 저장
-- Keychain 기반 인증 정보 저장
-
-전체 위협 모델과 신고 정책은 [`SECURITY.ko.md`](SECURITY.ko.md) 참조.
-
-## 요구사항
-
-- macOS 14 (Sonoma) 이상
-- Apple Silicon 또는 Intel Mac (Intel은 `x86_64` ZIP이 포함된 릴리스 필요)
-
-## from Cursor to Grok
-
-기존 CursorMeter의 이름을 모니터링하는 Grok 사용량에 맞춰 GrokMeter로 바꿨습니다. 저장된 로그인·설정·사용량 데이터는 유지됩니다. 설치 스크립트는 기존 `CursorMeter.app`을 이전합니다. 수동 업그레이드라면 기존 앱을 종료하고 GrokMeter를 설치·실행한 뒤, 옛 앱을 제거하고 **Launch at Login**을 확인하세요. 저장해 둔 이전 버전 설치 명령은 아래 최신 명령으로 바꾸세요.
+<p align="center"><sub>개인용 주간 공유 플랜의 데모입니다. 위는 메뉴 막대, 아래는 아이콘을 눌렀을 때의 화면입니다.<br>기본은 아이콘만 표시됩니다. 숫자를 보려면 <strong>Settings → Display → Show percentages</strong>를 켜세요.</sub></p>
 
 ## 설치
 
-### 빠른 설치 (권장)
-
-Apple Silicon과 Intel Mac에서 같은 명령어를 실행하면 됩니다. 스크립트가 Mac을 자동 판별해 맞는 빌드를 다운로드하고, 체크섬이 게시되어 있으면 검증한 뒤 `/Applications`에 설치합니다.
+터미널에서 아래 명령을 실행하세요. [설치 스크립트](Scripts/install.sh)가 Mac에 맞는 최신 버전을 받고, 체크섬이 있으면 검증한 뒤 격리를 해제해 `/Applications`에 설치합니다.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/WoojinAhn/GrokMeter/main/Scripts/install.sh | bash
 ```
 
-Intel 설치에는 `x86_64` ZIP이 포함된 릴리스가 필요합니다. 최신 릴리스에 해당 파일이 아직 없으면 기존 앱을 교체하지 않고 중단합니다.
+Grok Build에 로그인한 뒤 **GrokMeter**를 실행하세요. 같은 Mac의 로그인 정보로 자동 연결됩니다. 연결되지 않으면 설치된 에디터 이름에 따라 메뉴에서 **Connect Grok Build** 또는 **Connect Cursor**를 누르세요.
 
-### 수동 설치
+<details>
+<summary>ZIP으로 직접 설치하기</summary>
 
-1. [Releases](https://github.com/WoojinAhn/GrokMeter/releases)에서 Mac에 맞는 ZIP 다운로드: **Apple Silicon:** `GrokMeter-<version>.zip`; **Intel:** `GrokMeter-<version>-x86_64.zip` (릴리스에 포함된 경우).
-2. (선택) 릴리즈에 `.zip.sha256` 자산이 있으면 다운로드를 확인할 수 있습니다:
-   `shasum -a 256 -c GrokMeter-<version>.zip.sha256`
-   Intel은 대신 `GrokMeter-<version>-x86_64.zip.sha256` 파일을 사용합니다.
-   (손상되거나 잘못된 파일을 걸러냅니다. 배포자 서명이 아닙니다 — 앱은 ad-hoc 서명이므로 4단계 참고.)
-3. 압축 해제 후 `GrokMeter.app`을 `/Applications`로 이동
-4. 최초 실행 시 macOS가 차단할 수 있습니다 (미서명 앱). 우회 방법:
-   - 앱을 **우클릭** → **열기** → 대화상자에서 **열기** 클릭
-   - 또는: 시스템 설정 → 개인정보 보호 및 보안 → **확인 없이 열기** 클릭
+1. [최신 릴리스](https://github.com/WoojinAhn/GrokMeter/releases/latest)에서 Apple Silicon은 `GrokMeter-<version>.zip`, Intel은 `GrokMeter-<version>-x86_64.zip`을 받으세요.
+2. 해당 ZIP의 `.sha256` 파일이 있으면 같은 폴더에 받으세요. 터미널에서 그 폴더로 이동해 `shasum -a 256 -c` 뒤에 체크섬 파일 이름을 붙여 실행합니다.
+3. 기존 앱을 종료하고 압축을 푼 뒤 `GrokMeter.app`을 응용 프로그램 폴더로 옮기세요.
 
-## 소스에서 빌드
+배포본은 ad-hoc 서명을 사용하며 Apple 공증을 받지 않았습니다. macOS가 실행을 차단하면 다운로드한 파일의 출처와 체크섬을 확인한 뒤 시스템 설정의 **개인정보 보호 및 보안**에서 실행을 허용할 수 있습니다. 업데이트 후 키체인 접근을 다시 요청할 수 있습니다.
+
+</details>
+
+## 사용량과 알림
+
+### 이번 주에 얼마나 썼나요?
+
+<table align="center">
+  <tr><th width="50%">최근 사용 기록 · Usage</th><th width="50%">주간 한도 경고 · Alerts</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-usage.png"><img src="docs/screenshots/settings-shared-usage.png" width="350" alt="최근 사용 기록 · Usage"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-alerts.png"><img src="docs/screenshots/settings-shared-alerts.png" width="350" alt="주간 한도 경고 · Alerts"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">모델명, 토큰 수, 구독 포함 여부를 확인하세요.<br>전체 이력은 <strong>Open Dashboard</strong>에서 엽니다.</td>
+    <td valign="top">노란색은 경고 기준 <strong>80%</strong>, 빨간색은 위험 기준 <strong>90%</strong>입니다.<br>슬라이더로 두 기준을 조절할 수 있습니다.</td>
+  </tr>
+</table>
+
+**Recent usage**에는 최근 30건까지 표시됩니다. **Included**는 구독에 포함된 기록입니다. 위 예시의 `≈0.677 pp`는 9.1K 토큰을 쓴 한 건이 주간 한도의 약 0.677%를 차지했다는 뜻입니다. 서비스가 보고한 주간 사용률과 같은 기간의 구독 포함 토큰 총량으로 추정합니다.
+
+### 한 번에 많이 썼을 때 어떻게 알 수 있나요?
+
+<table align="center">
+  <tr><th width="50%">링만 표시하기</th><th width="50%">큰 사용 기록이 들어올 때</th></tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/menubar-shared-compact.png"><img src="docs/screenshots/menubar-shared-compact.png" width="214" alt="숫자를 끄면 바깥 링과 중앙 원만 남는 Mac 메뉴 막대"></a></td>
+    <td align="center"><a href="docs/screenshots/menubar-shared-jump.png"><img src="docs/screenshots/menubar-shared-jump.png" width="255" alt="점프 효과가 켜지면 링이 로켓으로 바뀌고 25%와 38%는 유지됩니다"></a></td>
+  </tr>
+  <tr>
+    <td valign="top" align="center">
+      <p><strong>Settings → Display</strong>에서 <strong>Show percentages</strong>를 끄면 숫자가 사라집니다.</p>
+      <a href="docs/screenshots/settings-shared-display.png"><img src="docs/screenshots/settings-shared-display.png" width="300" alt="표시 비율, 점프 효과와 7일 차트 설정"></a>
+    </td>
+    <td valign="top">
+      <p><strong>Visual jump effect</strong>를 켜면 주간 공유 플랜에서 새로 들어온 구독 포함 기록을 한 건씩 확인합니다.</p>
+      <p>⚡ <strong>0.08% 이상 0.10% 미만</strong><br>Normal과 Bold에서 6초간 표시합니다.</p>
+      <p>🚀 <strong>0.10% 이상</strong><br>모든 강도에서 15초간 표시합니다. Bold에서는 macOS 알림을 허용하면 큰 기록마다 알림을 받습니다.</p>
+      <p><strong>알림 문구 예시</strong></p>
+      <blockquote><strong>High usage detected</strong><br>grok-build · 210K tokens<br>≈0.12% of your weekly allowance</blockquote>
+      <p>한 번에 들어온 기록도 한 건씩 계산합니다. 가장 큰 한 건이 메뉴 막대 효과를 결정합니다.</p>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>건별 추정치와 실제 사용률이 다른 이유</summary>
+
+서비스가 보고한 주간 사용률과 토큰 수로 각 기록의 비중을 추정합니다. 실제 결제액은 청구 내역에서 확인하세요. 프롬프트 하나가 여러 건으로 기록될 수 있으며, 갱신 사이에 최근 30건 밖으로 밀린 기록은 놓칠 수 있습니다. 처음 조회한 목록은 알림 없이 기준으로 삼습니다.
+
+주간 공유 플랜의 7일 차트는 UTC 기준입니다. 최근 목록은 이 Mac의 시간대와 UTC 중에서 고를 수 있습니다. 앱을 다시 열면 최근 기록을 새로 조회합니다.
+
+</details>
+
+<details>
+<summary>충전했더니 크레딧 소진율이 줄었어요.</summary>
+
+첫 화면의 예시에서는 총 20달러 중 7.60달러를 사용해 12.40달러가 남았습니다. 소진율은 38%입니다. 20달러를 더 충전하면 사용액은 그대로이고 총 충전액이 40달러가 되므로 소진율은 19%가 됩니다.
+
+잔액이 0으로 확인되면 일시적인 조회 오류가 있어도 중앙 원을 숨깁니다. 아직 잔액을 모르면 0으로 간주하지 않습니다. 총 충전액을 모르면 잔액만 표시하고 소진율은 계산하지 않습니다. 월 유료 사용량, 지출 한도, 자동 충전은 별도 항목입니다.
+
+</details>
+
+<details>
+<summary>자동 연결이나 새로고침이 되지 않아요.</summary>
+
+에디터 로그인 상태를 먼저 확인하세요. GrokMeter에서 직접 로그아웃했다면 다시 연결해야 합니다. 브라우저 로그인은 권장하지 않으며 향후 버전에서 작동하지 않을 수 있습니다. 현재는 **Settings → General → Enable browser login**에서 켤 수 있습니다.
+
+**Settings → General → Refresh**에서 갱신 간격을 선택합니다. **Refresh on Grok Build activity** 또는 **Refresh on Cursor activity**를 켜면 에디터 활동을 감지한 뒤 약 1분 내에 갱신을 요청합니다. 서비스에서 기록을 집계하는 데 시간이 더 걸릴 수 있습니다. **Stale**은 마지막으로 확인한 값입니다.
+
+</details>
+
+## 기존 요금제에서는 어떻게 보이나요?
+
+두 모델 그룹을 지원하는 플랜은 각각의 사용률과 경고 기준을 관리할 수 있습니다. 단일 풀 플랜에서는 제공되는 사용률이나 요청 횟수를 표시합니다.
+
+<table align="center">
+  <tr><th width="50%">두 모델 그룹의 사용률</th><th width="50%">링 배치와 단위 · Display</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-weekly.png"><img src="docs/screenshots/popover-weekly.png" width="300" alt="두 모델 그룹의 사용률"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-display.png"><img src="docs/screenshots/settings-display.png" width="300" alt="링 배치와 단위 · Display"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">중앙 원과 바깥 링으로 <strong>Grok Models</strong>와 <strong>Other Models</strong>를 구분합니다.</td>
+    <td valign="top">바깥에 둘 그룹을 바꾸거나 퍼센트와 달러를 함께 표시할 수 있습니다.</td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr><th width="50%">모델 그룹별 경고 · Alerts</th><th width="50%">구독에 포함된 금액 · Usage</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-alerts.png"><img src="docs/screenshots/settings-alerts.png" width="340" alt="모델 그룹별 경고 · Alerts"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-usage.png"><img src="docs/screenshots/settings-usage.png" width="340" alt="구독에 포함된 금액 · Usage"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">그룹별 알림과 유료 예산 알림을 따로 설정합니다.</td>
+    <td valign="top"><strong>Included</strong> 옆 금액은 구독으로 충당한 금액입니다. 추가 요금은 청구 내역에서 확인하세요.</td>
+  </tr>
+</table>
+
+<details>
+<summary>표시 방식 4가지 더 보기</summary>
+
+<table align="center">
+  <tr><th width="50%">사용률만</th><th width="50%">금액만</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-percent.png"><img src="docs/screenshots/popover-percent.png" width="245" alt="사용률만"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-dollars.png"><img src="docs/screenshots/popover-dollars.png" width="245" alt="금액만"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">그룹별 비중을 비교합니다.</td>
+    <td valign="top">기록된 금액을 확인합니다.</td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr><th width="50%">두 단위와 추정 한도</th><th width="50%">차트를 끈 화면</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-estimated.png"><img src="docs/screenshots/popover-estimated.png" width="245" alt="두 단위와 추정 한도"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/popover.png"><img src="docs/screenshots/popover.png" width="245" alt="차트를 끈 화면"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">추정 한도는 표시 옵션이며 실제 한도를 보장하지 않습니다.</td>
+    <td valign="top">7일 차트를 숨기고 이번 결제 주기의 누적 사용량을 확인합니다.</td>
+  </tr>
+</table>
+
+[추정 한도 도움말](docs/screenshots/estimated-limits-help.png) · 추정 한도는 기본적으로 꺼져 있으며 링의 채움과 경고 기준에 영향을 주지 않습니다.
+
+기존 분리 플랜에서는 갱신 전후의 증가량을 비교합니다. 두 단계의 기준은 구독 포함 사용액이나 유료 사용액이 0.05달러와 0.30달러, 모델 그룹별 사용률이 5%p와 15%p입니다. 유료 한도가 있으면 한도의 5%와 15%에 해당하는 증가량도 감지합니다.
+
+</details>
+
+## 개인정보와 보안
+
+로그인 정보는 macOS 키체인에 저장합니다. 기존 플랜의 최근 사용량은 이 Mac에 최대 30건까지 저장합니다. GrokMeter가 사용하는 비공식 API는 예고 없이 바뀌거나 중단될 수 있습니다.
+
+[보안 정책 및 제보](SECURITY.ko.md) · [사용하는 API](docs/API_REFERENCE.md)
+
+## from Cursor to Grok
+
+Grok 사용량을 모니터링하는 앱의 역할을 더 잘 드러내기 위해 CursorMeter에서 GrokMeter로 이름을 바꿨습니다. 저장된 로그인·설정·사용 기록은 유지됩니다. 설치 스크립트는 기존 `CursorMeter.app`을 이전합니다. 수동으로 업그레이드했다면 새 앱이 동작하는지 확인한 뒤 이전 앱을 제거하고 **Launch at login**을 확인하세요.
+
+## 개발 및 피드백
+
+<details>
+<summary>소스에서 빌드하고 테스트하기</summary>
+
+Swift 6과 Xcode가 필요합니다. 외부 패키지 없이 AppKit으로 동작합니다.
 
 ```bash
-# 빌드 + .app 번들 생성 (ad-hoc 서명)
+swift test
 bash Scripts/package_app.sh
-
-# 설치
-cp -r GrokMeter.app /Applications/
 ```
 
-Swift 6.0+ 및 Xcode가 필요합니다. 특정 아키텍처로 빌드하려면 `BUILD_ARCH=arm64 bash Scripts/package_app.sh` 또는 `BUILD_ARCH=x86_64 bash Scripts/package_app.sh`를 실행합니다. 둘 다 `GrokMeter.app`을 생성하며, `APP_OUTPUT_DIR`을 지정하면 서로 다른 디렉터리에 보관할 수 있습니다.
+[로컬 빌드 서명](docs/LOCAL_SIGNING.ko.md) · [수동 검증 항목](docs/test-checklist.md)
 
-로컬 빌드를 교체할 때 키체인 승인 반복을 줄이려면 [로컬 개발 빌드 서명](docs/LOCAL_SIGNING.ko.md)을 참고하세요. 다운로드하는 릴리즈는 바뀌지 않습니다.
-
-## 테스트
-
-```bash
-swift test    # 전체 테스트 실행 (Xcode 필요)
-```
-
-테스트 스위트는 뷰모델 로직(인증 체인, stale 감지, 임계치, 점프 이벤트), 커스텀 컨트롤(듀얼썸 range slider), 알림 규칙, 로그 마스킹, URLProtocol mock 기반 API 클라이언트 통합 테스트를 다룹니다. 수동 테스트 항목은 [test-checklist.md](docs/test-checklist.md) 참고.
-
-## 주의사항
-
-이 앱은 사용량 제공자의 **비공식 내부 엔드포인트** (usage, auth, dashboard API — 전체 목록은 [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) 참조)를 사용합니다. 해당 엔드포인트는 사전 고지 없이 변경되거나 차단될 수 있습니다.
-
-## 기여하기
-
-버그를 발견하셨거나 아이디어가 있으신가요? [이슈를 열어주세요](https://github.com/WoojinAhn/GrokMeter/issues) — 피드백과 제안은 언제나 환영합니다. 현재 Pull Request는 받지 않습니다.
-
-## 스크린샷
-
-### 공유 주간 플랜
-
-합성 데이터로 렌더링한 네이티브 AppKit 화면입니다. 청구 예시는 실제 계정 데이터가 아닙니다.
-
-<table>
-  <tr>
-    <th align="center">주간 사용량과 충전 크레딧</th>
-    <th align="center">공유 플랜 표시 설정</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/popover-shared.png"><img src="docs/screenshots/popover-shared.png" alt="주간 사용량과 충전 크레딧" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-display.png"><img src="docs/screenshots/settings-shared-display.png" alt="공유 플랜 표시 설정" width="300"></a></td>
-  </tr>
-  <tr>
-    <th align="center">현재 플랜의 알림 설정</th>
-    <th align="center">이력 제공 상태</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-alerts.png"><img src="docs/screenshots/settings-shared-alerts.png" alt="현재 플랜의 알림 설정" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-usage.png"><img src="docs/screenshots/settings-shared-usage.png" alt="이력 제공 상태" width="300"></a></td>
-  </tr>
-</table>
-
-### 기존 플랜
-
-<table>
-  <tr>
-    <th align="center">두 사용량 풀을 하나의 미터로</th>
-    <th align="center">표시 설정</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/popover-weekly.png"><img src="docs/screenshots/popover-weekly.png" alt="중앙 원의 Grok Models와 바깥 링의 Other Models, 사용량 수치와 주간 차트" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-display.png"><img src="docs/screenshots/settings-display.png" alt="메뉴바의 두 사용률, 안팎 배치, 팝오버 수치, 선택적 추정 한도와 점프 이펙트 설정" width="300"></a></td>
-  </tr>
-  <tr>
-    <td align="center">두 계열의 사용량과 한 주의 흐름.</td>
-    <td align="center">표시 수치·배치·이펙트를 원하는 대로.</td>
-  </tr>
-  <tr>
-    <th align="center">계열별 알림</th>
-    <th align="center">최근 사용 내역</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-alerts.png"><img src="docs/screenshots/settings-alerts.png" alt="모델 계열과 유료 예산마다 독립된 스위치와 경고·위험 게이지" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-usage.png"><img src="docs/screenshots/settings-usage.png" alt="모델, 시각, 사용 유형, 토큰, 금액을 표시하는 최근 요청" width="300"></a></td>
-  </tr>
-  <tr>
-    <td align="center">각 계열에 맞는 경고·위험 기준.</td>
-    <td align="center">최근 최대 30건을 Local 또는 UTC로.</td>
-  </tr>
-</table>
-
-<p align="center"><em>현재 네이티브 AppKit 뷰에 데모 데이터를 표시했습니다. 모델명·금액·추정 한도는 예시이며 보장된 요금제 제공량이 아닙니다. 이미지를 클릭하면 원본 크기로 볼 수 있습니다.</em></p>
-
-<details>
-  <summary>퍼센트·달러·선택적 추정 한도</summary>
-  <table>
-    <tr><th>퍼센트</th><th>달러</th><th>둘 다 + 추정 한도</th></tr>
-    <tr>
-      <td valign="top"><a href="docs/screenshots/popover-percent.png"><img src="docs/screenshots/popover-percent.png" alt="두 계열의 사용률을 표시하는 팝오버" width="220"></a></td>
-      <td valign="top"><a href="docs/screenshots/popover-dollars.png"><img src="docs/screenshots/popover-dollars.png" alt="기록된 달러 사용량과 선택적 추정 한도를 표시하는 팝오버" width="220"></a></td>
-      <td valign="top"><a href="docs/screenshots/popover-estimated.png"><img src="docs/screenshots/popover-estimated.png" alt="퍼센트·기록된 달러 사용량·선택적 추정 한도를 함께 표시하는 팝오버" width="220"></a></td>
-    </tr>
-  </table>
-  <p>추정 한도는 기본적으로 꺼져 있으며, 일치하는 사용률과 비용 데이터가 충분할 때 표시됩니다. 원과 알림의 기준은 바뀌지 않습니다. <a href="docs/screenshots/estimated-limits-help.png">앱 내 설명 보기.</a></p>
 </details>
 
-<details>
-  <summary>주간 차트를 끈 팝오버 보기</summary>
-  <p align="center">
-    <a href="docs/screenshots/popover.png"><img src="docs/screenshots/popover.png" alt="주간 차트를 끈 두 계열 미터 팝오버" width="300"></a>
-  </p>
-</details>
-
-## 라이선스
-
-MIT
+[이슈로 버그와 아이디어 제보하기](https://github.com/WoojinAhn/GrokMeter/issues) · 현재 Pull Request는 받지 않습니다. · [MIT](LICENSE)

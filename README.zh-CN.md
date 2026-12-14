@@ -1,202 +1,201 @@
-[English](README.md) | [한국어](README.ko.md) | **简体中文** | [日本語](README.ja.md)
+[English](README.md) · [한국어](README.ko.md) · **简体中文** · [日本語](README.ja.md)
 
-<p align="center">
-  <img src="Resources/AppIcon.png" width="80" alt="GrokMeter 图标">
-</p>
+<h1 align="center"><img src="Resources/AppIcon.png" width="42" alt=""> GrokMeter</h1>
 
-<h1 align="center">GrokMeter</h1>
+<p align="center"><strong>在 Mac 菜单栏查看 Grok 用量</strong><br>随时掌握每周额度使用率、重置时间和预付余额。</p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
-  <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
-  <img src="https://img.shields.io/github/license/WoojinAhn/GrokMeter" alt="许可证">
-  <img src="https://img.shields.io/github/v/release/WoojinAhn/GrokMeter" alt="发布版本">
-</p>
+<p align="center"><a href="https://github.com/WoojinAhn/GrokMeter/releases/latest"><strong>下载最新版</strong></a> · <a href="#安装">安装方法</a> · <a href="#用量与提醒">用量与提醒</a><br><sub>macOS 14 及以上版本 · 支持 Apple Silicon 和 Intel</sub></p>
 
-一款轻量的 macOS 菜单栏应用，通过已登录的 IDE 查看 Grok 使用量，无需打开浏览器标签页。
+<table align="center">
+  <tr><th width="50%">预付余额为 0时</th><th width="50%">还有预付余额时</th></tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/menubar-shared-single.png"><img src="docs/screenshots/menubar-shared-single.png" width="244" alt="Mac 菜单栏显示本周额度已用 25%"></a></td>
+    <td align="center"><a href="docs/screenshots/menubar-shared-dual.png"><img src="docs/screenshots/menubar-shared-dual.png" width="255" alt="Mac 菜单栏上行显示本周额度已用 25%，下行显示预付额度已用 38%"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-shared-no-purchases.png"><img src="docs/screenshots/popover-shared-no-purchases.png" width="260" alt="单环显示本周额度已用 25%，可见 Manage Credits 菜单项"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-shared.png"><img src="docs/screenshots/popover-shared.png" width="260" alt="本周额度已用 25%，预付额度已用 38%，余额为 12.40 美元"></a></td>
+  </tr>
+  <tr><td valign="top">仅显示本周额度使用率 <strong>25%</strong>。<br>点击 <strong>Manage Credits</strong> 即可充值。</td><td valign="top">外环显示本周额度使用率 <strong>25%</strong>，<br>中心圆显示预付额度使用率 <strong>38%</strong>。</td></tr>
+</table>
 
-与编辑器内的扩展不同，GrokMeter 是独立运行的原生 macOS 应用：无论 IDE 是否打开，它都会显示在菜单栏中，并通过 Keychain 在重启后保持登录状态。
-
-受支持的旧版个人套餐提供两类使用额度。GrokMeter 根据服务方报告的使用百分比，分别显示 **Grok Models** 和 **Other Models**。
-
-双额度仪表提供**一种视觉布局：中央饼图和外环**。旧版月度套餐可在 Settings → Display 中交换两者位置，并选择百分比、美元金额或两者。共享每周套餐以外环显示每周使用量，在仍有预付余额时以中央显示消耗比例。确认余额为零时仅显示每周环形仪表；Manage Credits 菜单仍可用于充值。
-
-## 功能
-
-- **共享每周使用量与预付余额** — 受支持的个人共享套餐沿用现有 IDE 连接。外环显示每周套餐内使用比例；中央根据已核实的累计充值额显示消耗比例，并同时显示余额。每月额外付费用量及上限与 Auto Top-up 分开显示。充值历史不完整时仍显示余额，但消耗比例标为不可用。此模式支持每周使用率提醒、突增效果、多产品最近记录和七天 Amount/Tokens 图表。图表日期与 Today 高亮采用 UTC，最近记录仍可选择 Local/UTC。额外付费用量的重置时间来自服务器。
-- **双额度使用情况一目了然** — 对于受支持的个人付费套餐，中央饼图显示 Grok Models，外环显示 Other Models。每个区域都有自己的百分比和颜色；可在 Display 设置中选择外环对应的额度。缺失的数据保持不可用状态。
-- **弹出面板中的今日用量占比** — 较浅的色块根据记录的套餐内使用金额估算今日用量的贡献，以韩国标准时间（UTC+9）午夜为日界线。将鼠标悬停在大圆上可查看其含义。只有数据相互匹配且通过验证时才会显示高亮；任一类额度达到 100% 时，高亮会隐藏。整体填充比例和提醒仍使用服务方报告的百分比。
-- 在菜单栏查看使用量和重置日期；单额度套餐还会在数据可用时显示请求次数
-- **清晰的使用量提醒** — 为 Grok Models、Other Models 和符合条件的额外付费预算分别设置警告/严重阈值（默认：80%/90%）。通知显示实际使用量和设置的级别。同一次更新中的警告与大幅增长会合并为一条简洁通知。
-- **用量突增效果** — 中等幅度增长时菜单栏图标闪现 ⚡，大幅增长时闪现 🚀，让突增不易被忽略。提供三个强度级别（Quiet / Normal / Bold）和两组图标样式（⚡/🚀 或 💲/💸）；Bold 还会在第 2 级突增时发送 macOS 通知，独立于使用量提醒的监控对象及其总开关。双额度套餐保留套餐内使用金额 $0.05/$0.30 的灵敏度，并同时使用 +5/+15 个百分点的信号；消息会注明测量范围，不猜测增长原因。
-  在每周共享额度套餐中，每条新增的套餐内用量记录按其占每周额度的估算比例单独判断。达到 0.08% 时显示中等突增，达到 0.10% 时显示大幅突增。一次提示可能产生多条记录。首次有效刷新仅建立基准，不发送通知。每次只检查最近 30 条记录，因此可能漏掉部分记录。
-- **每周使用量图表**（旧版套餐）— 滚动显示最近 7 天的柱状图，可在 Settings → Display 中选择 **Amount**（默认）或 **Usage units**。柱高、颜色和悬停提示使用同一指标。Amount 包括套餐覆盖用量和按需用量的金额，并非仅指额外收费；若缺少金额数据，图表会改用加权使用单位（`requestsCosts`）。可配置今日高亮方式（Outline / Dim others / Both）。
-- **旧版套餐每周图表的数据时效** — 暂时失败时保留上一次图表。连续两次失败后显示带日期的最近更新时间；如果尚未载入任何历史数据，则显示简短的重试提示。现有刷新计划会自动重试。
-- **使用量详情** — 弹出面板放大显示双额度仪表，可显示百分比、记录的美元金额或两者；在 Display 设置中选择格式。可选的估算上限默认关闭，仅在相互匹配的使用量与金额数据足以支持时显示。这些是非官方估算值，不代表套餐计费权益。圆形的整体填充比例和提醒始终使用报告的百分比。按需支出与 Bot 活动单独统计。
-- **最近使用记录** — Settings → Usage 最多显示最近 30 次请求，包括模型、时间、类型、token 数和美元金额。旧版套餐的 Included 金额表示套餐已覆盖的用量，并非额外收费。共享套餐显示服务器报告的计费金额，并区分赠送额度与调整。套餐内记录的金额确认为 0 时显示 **Included**；将鼠标悬停在共享套餐金额上可查看服务器报告的精确 USD 值。共享套餐内的记录还可显示以整周套餐内 token 总数和服务器使用率计算的**估算周额度消耗**，单位为百分点。说明文字区分观测到的周使用率变化与估算 token 容量；基准数据缺失或不一致时隐藏估算值。这是按 token 比例分摊的估算，并非单次请求的实测扣减。可选择 **Local**（此 Mac 的时区，默认）或 **UTC**；**Open Dashboard** 可打开完整历史记录和账单控制台。
-- **旧版套餐记录保存在此 Mac 上** — 一份大小受限的快照可跨重启保留，并显示原始缓存日期和时间。刷新失败时会保留符合使用条件的已保存数据。每台 Mac 有自己的缓存和刷新计划；这不是本地历史归档或设备同步服务。共享套餐记录仅保存在内存中，应用启动后从服务器重新获取。
-- **共享刷新** — 弹出面板与 Usage 标签页共享一次进行中的刷新，两次获准开始的刷新之间至少间隔 3 秒，并提供至少 1.3 秒的进度反馈。旧版套餐列表复用每周事件响应，共享套餐则查询当前控制台的活动 API。打开标签页或切换时区不会发起请求。
-- 双额度套餐默认保持紧凑的菜单栏图标。在 Settings → Display 中开启 **Show percentages**，即可在圆形旁显示两个使用百分比：上方对应外环，下方对应中央。悬停提示仍会注明两类额度名称；点击可查看详情。单额度套餐保留仅图标、分数和百分比模式，以及你已保存的偏好。
-- 设置界面（刷新间隔、通知阈值、菜单栏显示格式、突增效果强度、每周图表样式、最近使用记录）
-- 支持登录时启动
-- 应用内更新检查
-- **零配置登录** — 如果同一台 Mac 上的 IDE 已登录，GrokMeter 会自动连接，无需单独登录。如果 IDE 尚未登录，弹出面板会提供引导：一键打开 IDE，完成登录后应用便会自动连接。退出登录会暂停自动连接 IDE，直到你重新连接。 支持加密的IDE令牌。如需授权，请选择与已安装应用名称对应的 **Connect Cursor** 或 **Connect Grok Build**，并在macOS提示中允许访问 IDE 的安全存储；自动检查不会弹出此提示。
-- **浏览器（WebView）登录已弃用** — 该方式仍可使用（Google、GitHub、Enterprise SSO），但默认隐藏，需要在 Settings → General → "Enable browser login" 中主动开启。仅当未安装 IDE 应用时，它才会自动重新显示，以确保始终至少有一种连接方式。
-- 可配置自动刷新间隔（1/2/5/15 分钟）
-- **活动触发刷新** — 本地 IDE 活动会在约 1 分钟内触发刷新，无需等待下一次轮询。定时轮询仍作为后备方式，包括获取其他设备上的使用量。何时可见取决于服务方的上报延迟。可在 Settings → Refresh → "Refresh on Cursor activity" / "Refresh on Grok Build activity" 中开关。
-- 使用 Keychain 存储凭据
-- 纯 AppKit，无外部依赖
-
-## 安全性
-
-- 零外部依赖（仅使用 macOS SDK）
-- 两级 WebView 主机白名单（精确匹配 + 后缀匹配），在导航动作和响应两处强制使用 `https`
-- 保存登录会话前验证必需的 Cookie
-- 对从 GitHub Releases API 获取的所有 URL，通过主机验证后再调用 `NSWorkspace.open`
-- 使用 `URLSessionConfiguration.ephemeral`（无 HTTP 磁盘缓存）；大小受限的最近使用/计费周期快照以及成功提醒记录单独存储
-- 使用 Keychain 存储凭据
-
-完整的威胁模型和报告政策请参阅 [`SECURITY.md`（英文）](SECURITY.md)。
-
-## 系统要求
-
-- macOS 14（Sonoma）或更高版本
-- Apple Silicon 或 Intel Mac（Intel 需要发布版本包含 `x86_64` ZIP）
-
-## from Cursor to Grok
-
-应用原名 CursorMeter，现更名为 GrokMeter，以体现其监控 Grok 使用量的用途。已保存的登录、设置和用量数据保持不变。安装脚本会迁移旧的 `CursorMeter.app`。手动升级时，请先退出旧应用，安装并启动 GrokMeter，再删除旧应用并检查 **Launch at Login**。请将保存的旧版本安装命令替换为下方的当前命令。
+<p align="center"><sub>演示使用支持每周共享额度的个人套餐。上方是菜单栏，下方是点击图标后弹出的面板。<br>菜单栏默认只显示图标。开启 <strong>Settings → Display → Show percentages</strong> 即可显示数字。</sub></p>
 
 ## 安装
 
-### 快速安装（推荐）
-
-Apple Silicon 和 Intel Mac 使用同一条命令。脚本会识别你的 Mac，下载匹配的构建版本；若提供了校验和则进行验证，然后安装到 `/Applications`。
+在终端中运行以下命令。[安装脚本](Scripts/install.sh)会下载适合这台 Mac 的最新版本，如有校验和则验证文件完整性，然后移除隔离属性并将应用安装到 `/Applications`。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/WoojinAhn/GrokMeter/main/Scripts/install.sh | bash
 ```
 
-Intel 安装需要发布版本包含 `x86_64` ZIP。如果最新版本尚未提供该文件，脚本会停止，不会替换现有应用。
+登录 Grok Build 后，启动 **GrokMeter**。应用会使用这台 Mac 上的登录信息自动连接。如果未能连接，请根据已安装的编辑器名称，在菜单中点击 **Connect Grok Build** 或 **Connect Cursor**。
 
-### 手动安装
+<details>
+<summary>使用 ZIP 文件手动安装</summary>
 
-1. 从 [Releases](https://github.com/WoojinAhn/GrokMeter/releases) 下载适合你的 Mac 的 ZIP：**Apple Silicon：** `GrokMeter-<version>.zip`；**Intel：** `GrokMeter-<version>-x86_64.zip`（发布版本提供时）。
-2. 可选 — 如果发布版本包含 `.zip.sha256` 文件，可验证下载内容：
-   `shasum -a 256 -c GrokMeter-<version>.zip.sha256`
-   Intel 请改用 `GrokMeter-<version>-x86_64.zip.sha256`。
-   （此操作可检测损坏或错误的文件，并非验证发布者签名；应用使用 ad-hoc 签名，参见第 4 步。）
-3. 解压并将 `GrokMeter.app` 拖入 `/Applications`
-4. 首次启动时，macOS 可能会拦截应用（未签名）。可通过以下方式打开：
-   - **右键点击**应用 → **Open** → 在对话框中点击 **Open**
-   - 或：System Settings → Privacy & Security → 点击 **Open Anyway**
+1. 前往[最新版本](https://github.com/WoojinAhn/GrokMeter/releases/latest)页面。Apple Silicon 用户请下载 `GrokMeter-<version>.zip`，Intel 用户请下载 `GrokMeter-<version>-x86_64.zip`。
+2. 如果有对应的 `.sha256` 文件，请将其下载到同一文件夹。在终端中进入该文件夹，输入 `shasum -a 256 -c`，加上空格和校验和文件名后运行。
+3. 退出旧版应用，解压 ZIP 文件，将 `GrokMeter.app` 移到“应用程序”文件夹。
 
-## 从源码构建
+发布版采用 ad-hoc 签名，未经 Apple 公证。如果 macOS 阻止应用运行，请先确认下载来源和校验和，再前往系统设置的 **Privacy & Security** 允许应用运行。更新后，应用可能会再次请求访问钥匙串。
+
+</details>
+
+## 用量与提醒
+
+### 这周用了多少额度？
+
+<table align="center">
+  <tr><th width="50%">最近的使用记录 · Usage</th><th width="50%">每周额度提醒 · Alerts</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-usage.png"><img src="docs/screenshots/settings-shared-usage.png" width="350" alt="最近的使用记录 · Usage"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-alerts.png"><img src="docs/screenshots/settings-shared-alerts.png" width="350" alt="每周额度提醒 · Alerts"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">查看模型名称、Token 数量以及用量是否包含在订阅内。<br>点击 <strong>Open Dashboard</strong> 查看完整记录。</td>
+    <td valign="top">黄色表示警告阈值 <strong>80%</strong>，红色表示危险阈值 <strong>90%</strong>。<br>拖动滑块即可调整这两个阈值。</td>
+  </tr>
+</table>
+
+**Recent usage** 最多显示最近 30 条记录。**Included** 表示该笔用量包含在订阅内。上图中的 `≈0.677 pp` 表示这条消耗了 9.1K 个 token 的记录估计占每周总额度的 0.677%。GrokMeter 根据服务端报告的每周使用率和同一时段内订阅包含的 token 使用总数进行估算。
+
+### 如何知道某一笔用量特别大？
+
+<table align="center">
+  <tr><th width="50%">只显示圆环</th><th width="50%">收到大额用量记录时</th></tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/menubar-shared-compact.png"><img src="docs/screenshots/menubar-shared-compact.png" width="214" alt="隐藏数字后，Mac 菜单栏只显示外环和中心圆"></a></td>
+    <td align="center"><a href="docs/screenshots/menubar-shared-jump.png"><img src="docs/screenshots/menubar-shared-jump.png" width="255" alt="触发用量突增特效时，圆环变为火箭，25% 和 38% 仍然可见"></a></td>
+  </tr>
+  <tr>
+    <td valign="top" align="center">
+      <p>在 <strong>Settings → Display</strong> 中关闭 <strong>Show percentages</strong> 即可隐藏数字。</p>
+      <a href="docs/screenshots/settings-shared-display.png"><img src="docs/screenshots/settings-shared-display.png" width="300" alt="百分比显示、用量突增特效和 7 天图表设置"></a>
+    </td>
+    <td valign="top">
+      <p>使用每周共享额度套餐时，开启 <strong>Visual jump effect</strong> 后，应用会逐条检查新增的订阅内用量记录。</p>
+      <p>⚡ <strong>达到 0.08% 且低于 0.10%</strong><br>在 Normal 和 Bold 模式下显示 6 秒。</p>
+      <p>🚀 <strong>达到或超过 0.10%</strong><br>所有强度下均显示 15 秒。在 Bold 模式下，如果已允许 macOS 通知，每笔达到该阈值的用量都会触发通知。</p>
+      <p><strong>通知示例</strong></p>
+      <blockquote><strong>High usage detected</strong><br>grok-build · 210K tokens<br>≈0.12% of your weekly allowance</blockquote>
+      <p>同时收到的多条记录也会逐条计算。菜单栏效果取决于其中用量最大的一笔。</p>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>为什么单笔估算值与实际使用率有差异？</summary>
+
+应用根据服务端报告的每周额度使用率和 Token 数量估算每笔用量的占比。实际扣费请查看账单。一条提示词可能对应多条记录。两次刷新之间，如果某条记录已排在最近 30 条之外，应用可能会漏掉它。首次获取的列表用作基准，不触发提醒。
+
+每周共享额度套餐的 7 天图表以 UTC 为准。最近记录可选择按这台 Mac 的时区或 UTC 显示。重新打开应用时，应用会再次获取最近记录。
+
+</details>
+
+<details>
+<summary>为什么充值后预付额度使用率下降了？</summary>
+
+以开头的截图为例，充值总额为 20 美元，已用 7.60 美元，剩余 12.40 美元，使用率为 38%。再充值 20 美元后，已用金额不变，充值总额增至 40 美元，使用率就降到了 19%。
+
+一旦确认余额为 0，即使随后查询暂时出错，中心圆也会保持隐藏。余额未知时，应用不会将其视为 0。如果充值总额未知，应用只显示余额，不计算使用率。每月付费用量、支出上限和自动充值是独立项目。
+
+</details>
+
+<details>
+<summary>无法自动连接或刷新怎么办？</summary>
+
+请先确认编辑器已登录。如果你曾在 GrokMeter 中主动退出登录，需要重新连接。浏览器登录已弃用，后续版本可能不再支持，目前仍可通过 **Settings → General → Enable browser login** 开启。
+
+在 **Settings → General → Refresh** 中选择刷新间隔。开启 **Refresh on Grok Build activity** 或 **Refresh on Cursor activity** 后，应用会在检测到编辑器活动后约 1 分钟内请求刷新。服务端汇总记录可能需要更长时间。**Stale** 表示当前显示的是上次确认的数值。
+
+</details>
+
+## 旧版套餐如何显示用量？
+
+如果套餐包含两个模型组，可以分别查看各组的使用率并设置提醒阈值。如果套餐只有一个额度池，应用会根据服务端提供的数据展示使用率或请求次数。
+
+<table align="center">
+  <tr><th width="50%">两个模型组的使用率</th><th width="50%">圆环布局与单位 · Display</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-weekly.png"><img src="docs/screenshots/popover-weekly.png" width="300" alt="两个模型组的使用率"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-display.png"><img src="docs/screenshots/settings-display.png" width="300" alt="圆环布局与单位 · Display"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">通过中心圆和外环区分 <strong>Grok Models</strong> 和 <strong>Other Models</strong>。</td>
+    <td valign="top">可以切换外环显示的模型组，也可以同时显示百分比和美元金额。</td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr><th width="50%">各模型组的提醒 · Alerts</th><th width="50%">订阅涵盖的金额 · Usage</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-alerts.png"><img src="docs/screenshots/settings-alerts.png" width="340" alt="各模型组的提醒 · Alerts"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-usage.png"><img src="docs/screenshots/settings-usage.png" width="340" alt="订阅涵盖的金额 · Usage"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">可分别设置各模型组的用量提醒和付费预算提醒。</td>
+    <td valign="top"><strong>Included</strong> 旁的金额为订阅已涵盖的费用。额外费用请查看账单。</td>
+  </tr>
+</table>
+
+<details>
+<summary>查看另外 4 种显示方式</summary>
+
+<table align="center">
+  <tr><th width="50%">仅显示使用率</th><th width="50%">仅显示金额</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-percent.png"><img src="docs/screenshots/popover-percent.png" width="245" alt="仅显示使用率"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-dollars.png"><img src="docs/screenshots/popover-dollars.png" width="245" alt="仅显示金额"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">比较各组的用量占比。</td>
+    <td valign="top">查看记录中的金额。</td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr><th width="50%">同时显示两种单位和估算上限</th><th width="50%">关闭图表后</th></tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-estimated.png"><img src="docs/screenshots/popover-estimated.png" width="245" alt="同时显示两种单位和估算上限"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/popover.png"><img src="docs/screenshots/popover.png" width="245" alt="关闭图表后"></a></td>
+  </tr>
+  <tr>
+    <td valign="top">可选择显示估算上限，实际额度可能有所不同。</td>
+    <td valign="top">隐藏 7 天图表，查看当前账单周期的累计用量。</td>
+  </tr>
+</table>
+
+[估算上限说明](docs/screenshots/estimated-limits-help.png) · 估算上限默认关闭，不影响圆环的填充比例或提醒阈值。
+
+按模型组分配额度的旧版套餐会比较刷新前后的用量。两档阈值分别为订阅内用量金额或额外付费金额增加 0.05 和 0.30 美元，或各模型组使用率增加 5 和 15 个百分点。设置了付费上限时，付费金额的增量达到上限的 5% 和 15% 也会触发相应效果。
+
+</details>
+
+## 隐私与安全
+
+登录信息保存在 macOS 钥匙串中。对于旧版套餐，应用会在这台 Mac 上保存最近的用量记录，最多 30 条。GrokMeter 使用的非官方 API 可能在没有预先通知的情况下变更或停用。
+
+[安全政策与漏洞报告](SECURITY.md) · [应用使用的 API](docs/API_REFERENCE.md)
+
+## from Cursor to Grok
+
+为突出监控 Grok 用量这一用途，CursorMeter 已更名为 GrokMeter。原有的登录信息、设置和使用记录都会保留。安装脚本会自动迁移旧版 `CursorMeter.app`。如果手动升级，请先确认新版应用运行正常，再移除旧版应用并检查 **Launch at login** 设置。
+
+## 开发与反馈
+
+<details>
+<summary>从源码构建并运行测试</summary>
+
+需要 Swift 6 和 Xcode。应用基于 AppKit 构建，无需外部依赖包。
 
 ```bash
-# 构建并创建 .app 包（ad-hoc 签名）
+swift test
 bash Scripts/package_app.sh
-
-# 安装
-cp -r GrokMeter.app /Applications/
 ```
 
-需要 Swift 6.0+ 和 Xcode。若要为特定架构构建，请运行 `BUILD_ARCH=arm64 bash Scripts/package_app.sh` 或 `BUILD_ARCH=x86_64 bash Scripts/package_app.sh`。两者都会生成 `GrokMeter.app`；可设置 `APP_OUTPUT_DIR`，将它们保存在不同目录。
+[为本地构建签名](docs/LOCAL_SIGNING.md) · [手动验证清单](docs/test-checklist.md)
 
-如需减少替换本地构建时的钥匙串授权提示，请参阅[本地开发签名说明（英文）](docs/LOCAL_SIGNING.md)。下载的发布版本不受影响。
-
-## 测试
-
-```bash
-swift test    # 运行所有测试（需要 Xcode）
-```
-
-测试套件覆盖视图模型逻辑（凭据链、过期数据检测、阈值、突增事件）、自定义控件（双滑块范围控件）、通知规则、日志脱敏，以及通过 URLProtocol mock 进行的 API 客户端集成测试。手动测试场景请参阅 [test-checklist.md](docs/test-checklist.md)。
-
-## 免责声明
-
-本应用使用用量服务方的多个**未公开文档的内部端点**（使用量、认证和控制台 API；完整列表见 [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)）。这些端点可能随时变更或被封锁，恕不另行通知。
-
-## 参与贡献
-
-发现了问题或有新想法？欢迎[提交 issue](https://github.com/WoojinAhn/GrokMeter/issues)，我们始终欢迎反馈和建议。目前不接受 Pull Request。
-
-## 截图
-
-### 共享每周套餐
-
-使用合成数据渲染的原生 AppKit 截图；账单示例并非真实账户数据。
-
-<table>
-  <tr>
-    <th align="center">每周使用量与充值余额</th>
-    <th align="center">共享套餐显示设置</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/popover-shared.png"><img src="docs/screenshots/popover-shared.png" alt="每周使用量与充值余额" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-display.png"><img src="docs/screenshots/settings-shared-display.png" alt="共享套餐显示设置" width="300"></a></td>
-  </tr>
-  <tr>
-    <th align="center">当前套餐的提醒设置</th>
-    <th align="center">历史记录可用状态</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-alerts.png"><img src="docs/screenshots/settings-shared-alerts.png" alt="当前套餐的提醒设置" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-usage.png"><img src="docs/screenshots/settings-shared-usage.png" alt="历史记录可用状态" width="300"></a></td>
-  </tr>
-</table>
-
-### 旧版套餐
-
-<table>
-  <tr>
-    <th align="center">两类额度，一个仪表</th>
-    <th align="center">显示选项</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/popover-weekly.png"><img src="docs/screenshots/popover-weekly.png" alt="中央饼图显示 Grok Models，外环显示 Other Models，以及使用量数值和每周图表" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-display.png"><img src="docs/screenshots/settings-display.png" alt="Display 设置，包括菜单栏双行百分比、环形位置、弹出面板数值、可选估算和突增效果" width="300"></a></td>
-  </tr>
-  <tr>
-    <td align="center">两类额度及本周活动。</td>
-    <td align="center">选择数值、位置和效果。</td>
-  </tr>
-  <tr>
-    <th align="center">独立提醒</th>
-    <th align="center">最近请求</th>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-alerts.png"><img src="docs/screenshots/settings-alerts.png" alt="为各模型额度和额外付费预算分别提供开关及双滑块警告/严重阈值控件" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-usage.png"><img src="docs/screenshots/settings-usage.png" alt="最近请求，包含模型、时间、使用类型、token 数和金额" width="300"></a></td>
-  </tr>
-  <tr>
-    <td align="center">每类额度各有警告和严重级别。</td>
-    <td align="center">最多 30 次请求，使用本地时间或 UTC。</td>
-  </tr>
-</table>
-
-<p align="center"><em>当前原生 AppKit 界面，使用演示数据。模型名称、金额和推算上限仅为示例，不代表套餐权益。点击图片可查看原图。</em></p>
-
-<details>
-  <summary>百分比、美元金额和可选估算上限</summary>
-  <table>
-    <tr><th>百分比</th><th>美元金额</th><th>两者及估算值</th></tr>
-    <tr>
-      <td valign="top"><a href="docs/screenshots/popover-percent.png"><img src="docs/screenshots/popover-percent.png" alt="显示两类使用百分比的弹出面板" width="220"></a></td>
-      <td valign="top"><a href="docs/screenshots/popover-dollars.png"><img src="docs/screenshots/popover-dollars.png" alt="显示记录的美元金额和可选推算上限的弹出面板" width="220"></a></td>
-      <td valign="top"><a href="docs/screenshots/popover-estimated.png"><img src="docs/screenshots/popover-estimated.png" alt="显示百分比、记录的美元金额及可选推算上限的弹出面板" width="220"></a></td>
-    </tr>
-  </table>
-  <p>估算值默认关闭，仅在相互匹配的使用量和金额观测足以支持时显示。它们不会改变圆形显示或提醒。<a href="docs/screenshots/estimated-limits-help.png">查看应用内说明。</a></p>
 </details>
 
-<details>
-  <summary>关闭每周图表后的弹出面板</summary>
-  <p align="center">
-    <a href="docs/screenshots/popover.png"><img src="docs/screenshots/popover.png" alt="关闭每周图表后的双额度仪表弹出面板" width="300"></a>
-  </p>
-</details>
-
-## 许可证
-
-MIT
+[通过 Issue 报告问题或提出建议](https://github.com/WoojinAhn/GrokMeter/issues) · 目前不接受 Pull Request。 · [MIT](LICENSE)
