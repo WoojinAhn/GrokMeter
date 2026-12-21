@@ -24,6 +24,7 @@
 ## 功能
 
 - **共享每周使用量与预付余额** — 受支持的个人共享套餐沿用现有 IDE 连接。外环显示每周套餐内使用比例；中央根据已核实的累计充值额显示消耗比例，并同时显示余额。每月额外付费用量及上限与 Auto Top-up 分开显示。充值历史不完整时仍显示余额，但消耗比例标为不可用。此模式支持每周使用率提醒、突增效果、多产品最近记录和七天 Amount/Tokens 图表。图表日期与 Today 高亮采用 UTC，最近记录仍可选择 Local/UTC。额外付费用量的重置时间来自服务器。
+- **每周剩余额度** — 在共享周套餐的弹出窗口中，可从 **Daily activity** 切换到 **Allowance left**。圆环显示已用比例，柱形显示剩余比例，应用会记住你的选择。点击 **28-day history** 即可在设置 → 用量中查看大图。记录始于这台 Mac 首次获取数据的时间，每半天显示最后保存的读数。斜线表示没有读数，底部短线表示剩余 0%，虚线表示已确认的重置时间。悬停或使用方向键可查看各次读数。
 - **双额度使用情况一目了然** — 对于受支持的个人付费套餐，中央饼图显示 Grok Models，外环显示 Other Models。每个区域都有自己的百分比和颜色；可在 Display 设置中选择外环对应的额度。缺失的数据保持不可用状态。
 - **弹出面板中的今日用量占比** — 较浅的色块根据记录的套餐内使用金额估算今日用量的贡献，以韩国标准时间（UTC+9）午夜为日界线。将鼠标悬停在大圆上可查看其含义。只有数据相互匹配且通过验证时才会显示高亮；任一类额度达到 100% 时，高亮会隐藏。整体填充比例和提醒仍使用服务方报告的百分比。
 - 在菜单栏查看使用量和重置日期；单额度套餐还会在数据可用时显示请求次数
@@ -34,7 +35,7 @@
 - **旧版套餐每周图表的数据时效** — 暂时失败时保留上一次图表。连续两次失败后显示带日期的最近更新时间；如果尚未载入任何历史数据，则显示简短的重试提示。现有刷新计划会自动重试。
 - **使用量详情** — 弹出面板放大显示双额度仪表，可显示百分比、记录的美元金额或两者；在 Display 设置中选择格式。可选的估算上限默认关闭，仅在相互匹配的使用量与金额数据足以支持时显示。这些是非官方估算值，不代表套餐计费权益。圆形的整体填充比例和提醒始终使用报告的百分比。按需支出与 Bot 活动单独统计。
 - **最近使用记录** — Settings → Usage 最多显示最近 30 次请求，包括模型、时间、类型、token 数和美元金额。旧版套餐的 Included 金额表示套餐已覆盖的用量，并非额外收费。共享套餐显示服务器报告的计费金额，并区分赠送额度与调整。套餐内记录的金额确认为 0 时显示 **Included**；将鼠标悬停在共享套餐金额上可查看服务器报告的精确 USD 值。共享套餐内的记录还可显示以整周套餐内 token 总数和服务器使用率计算的**估算周额度消耗**，单位为百分点。说明文字区分观测到的周使用率变化与估算 token 容量；基准数据缺失或不一致时隐藏估算值。这是按 token 比例分摊的估算，并非单次请求的实测扣减。可选择 **Local**（此 Mac 的时区，默认）或 **UTC**；**Open Dashboard** 可打开完整历史记录和账单控制台。
-- **旧版套餐记录保存在此 Mac 上** — 一份大小受限的快照可跨重启保留，并显示原始缓存日期和时间。刷新失败时会保留符合使用条件的已保存数据。每台 Mac 有自己的缓存和刷新计划；这不是本地历史归档或设备同步服务。共享套餐记录仅保存在内存中，应用启动后从服务器重新获取。
+- **旧版套餐记录保存在此 Mac 上** — 一份大小受限的快照可跨重启保留，并显示原始缓存日期和时间。刷新失败时会保留符合使用条件的已保存数据。每台 Mac 有自己的缓存和刷新计划；这不是本地历史归档或设备同步服务。共享套餐的活动列表仅保存在内存中，应用启动后从服务器重新获取。
 - **共享刷新** — 弹出面板与 Usage 标签页共享一次进行中的刷新，两次获准开始的刷新之间至少间隔 3 秒，并提供至少 1.3 秒的进度反馈。旧版套餐列表复用每周事件响应，共享套餐则查询当前控制台的活动 API。打开标签页或切换时区不会发起请求。
 - 双额度套餐默认保持紧凑的菜单栏图标。在 Settings → Display 中开启 **Show percentages**，即可在圆形旁显示两个使用百分比：上方对应外环，下方对应中央。悬停提示仍会注明两类额度名称；点击可查看详情。单额度套餐保留仅图标、分数和百分比模式，以及你已保存的偏好。
 - 设置界面（刷新间隔、通知阈值、菜单栏显示格式、突增效果强度、每周图表样式、最近使用记录）
@@ -138,11 +139,19 @@ swift test    # 运行所有测试（需要 Xcode）
   </tr>
   <tr>
     <th align="center">当前套餐的提醒设置</th>
-    <th align="center">历史记录可用状态</th>
+    <th align="center">剩余额度与最近活动</th>
   </tr>
   <tr>
     <td align="center" valign="top"><a href="docs/screenshots/settings-shared-alerts.png"><img src="docs/screenshots/settings-shared-alerts.png" alt="当前套餐的提醒设置" width="300"></a></td>
-    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-usage.png"><img src="docs/screenshots/settings-shared-usage.png" alt="历史记录可用状态" width="300"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/settings-shared-usage.png"><img src="docs/screenshots/settings-shared-usage.png" alt="剩余额度与最近活动" width="300"></a></td>
+  </tr>
+  <tr>
+    <th align="center">每周剩余额度</th>
+    <th align="center">深色模式下的每周剩余额度</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-shared-allowance.png"><img src="docs/screenshots/popover-shared-allowance.png" alt="每周剩余额度" width="300"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/popover-shared-allowance-dark.png"><img src="docs/screenshots/popover-shared-allowance-dark.png" alt="深色模式下的每周剩余额度" width="300"></a></td>
   </tr>
 </table>
 

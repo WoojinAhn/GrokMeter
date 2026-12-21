@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>GrokMeter · Weekly allowance history</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark;--bg:#191b1f;--ink:#f2f3f6;--muted:#afb4bf;--panel:#2c2d30;--line:#4c4e54;--soft:#3b3d42;--field:#222328;--blue:#83c5ff;--selected:#60636a;--green:#46c05a;--shadow:#05060a61;--faint:#8d96a3;--warm:#ffc474}
+:root[data-light]{color-scheme:light;--bg:#e8edf3;--ink:#1b2027;--muted:#505968;--panel:#fbfcfe;--line:#c6ced9;--soft:#e0e6ee;--field:#f0f3f7;--blue:#1167b7;--selected:white;--green:#21a645;--shadow:#26394e26;--faint:#697786;--warm:#874a05}
+body{margin:0;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+button,select{color:inherit;font:inherit;cursor:pointer}
+button{border:0;background:none;padding:0}
+button:hover{background:var(--soft)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+::selection{color:var(--bg);background:var(--blue)}
+main{max-width:1180px;margin:auto;padding:30px 28px 45px}
+header,.row,.title,.menu,.meter,.stat,.toolset,footer,.toolbar{display:flex;align-items:center;gap:8px}
+header,footer,.row,.title,.stat,.menu{justify-content:space-between}
+header{flex-wrap:wrap;padding-bottom:21px;border-bottom:1px solid var(--line);gap:18px}
+h1,h2,p,figure{margin:0}
+h1{font-size:25px;letter-spacing:-.025em;line-height:1.25;font-weight:640}
+header p,footer,.hint,.dim{color:var(--muted)}
+header p{font-size:14px;margin-top:6px}
+.toolset{gap:16px;flex-wrap:wrap;font-size:13px}
+select,button.theme{padding:6px 10px;background:var(--soft);border:1px solid var(--line);border-radius:7px}
+select{max-width:100%;margin-left:4px}
+select:hover,.theme:hover{border-color:var(--blue)}
+.wrapcheck{display:flex;align-items:center;gap:6px;cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#1475d7}
+section{display:grid;grid-template-columns:300px 300px minmax(370px,440px);gap:clamp(18px,2.6vw,42px);justify-content:space-between;margin:24px 0 27px}
+figcaption{margin:0 0 14px}
+figcaption h2{font-size:16px;font-weight:620}
+figcaption p,.hint,footer{font-size:13px}
+figcaption p{margin-top:3px;color:var(--muted)}
+.tag{color:var(--blue)}
+.pop,.usage{background:var(--panel);box-shadow:0 12px 28px var(--shadow),0 0 0 1px var(--line);border-radius:14px;font-size:13px;line-height:1.3}
+.pop{width:300px;padding:7px 10px 9px;position:relative}
+.menu{border-bottom:1px solid var(--line);padding-bottom:5px;font-size:12px;min-height:22px}
+.menu b{font-size:13px;font-weight:620}
+.badge{font-size:10px;border-radius:4px;padding:1px 4px 2px;background:var(--soft);color:var(--muted);vertical-align:1px}
+.title{margin-top:8px;font-size:12px;font-weight:560;color:var(--muted)}
+svg{display:block;flex-shrink:0}
+.meter{gap:14px;min-height:130px}
+.ring{width:108px;height:108px;flex-shrink:0;margin-left:2px}
+.readings{flex:1;display:grid;gap:10px}
+.readings b{font-weight:570;font-size:12px;display:flex;align-items:center;gap:5px}
+.dot{width:9px;height:9px;display:inline-block;border:1px solid var(--muted);border-radius:50%}
+.dot.filled{background:var(--muted)}
+.readings strong{display:block;font-size:18px;font-weight:640;margin:1px 0}
+.readings small{font-size:11px;display:block;color:var(--muted)}
+.mini{font-size:11px;color:var(--muted);line-height:1.48;padding:2px 0 4px}
+.actions{border-top:1px solid var(--line);margin-top:5px;padding-top:3px}
+.item{height:28px;display:flex;align-items:center;width:100%;gap:7px;color:var(--muted);border-radius:5px;text-align:left;padding-left:3px}
+button.item{color:var(--ink)}
+button.item:hover{background:var(--selected)}
+.bottom{margin-top:3px;border-top:1px solid var(--line);padding-top:7px}
+.poll{display:flex;align-items:center;justify-content:end;gap:4px;height:20px;font-size:11px}
+.daily{display:flex;justify-content:space-between;gap:6px;padding:6px 6px 0;height:76px}
+.day{flex:1;display:grid;grid-template-rows:50px auto;align-items:end;text-align:center;font-size:11px;color:var(--muted)}
+.day:last-child{color:var(--ink);font-weight:650}
+.day span{background:var(--green);border-radius:2px 2px 0 0}
+.day:last-child span{outline:1px solid var(--ink);outline-offset:1px}
+.dailylabel{font-size:11px;color:var(--muted);margin-top:4px;min-height:14px}
+.seg{display:flex;flex:none;padding:2px;background:var(--soft);border-radius:7px;font-size:12px}
+.seg button{flex:1;font-weight:550;line-height:21px;min-height:22px;padding:0 9px;white-space:nowrap;color:var(--muted);border-radius:5px}
+.seg button[aria-pressed=true]{color:var(--ink);background:var(--selected);box-shadow:0 1px 3px var(--shadow)}
+.seg button:hover{color:var(--ink)}
+.pop>.seg{margin:6px 0 3px}
+#panel{min-height:107px;padding-top:2px}
+.history{--bar:var(--blue);--height:54px;--axis:27px;font-size:11px}
+.stat{min-height:26px;gap:4px}
+.stat strong{font-size:14px;font-weight:640;line-height:1.25;white-space:nowrap}
+.time{color:var(--muted);text-align:right}
+.trace{margin:4px var(--axis) 0 0;position:relative;height:var(--height);outline-offset:4px;border-radius:1px;cursor:crosshair;touch-action:pan-y;user-select:none}
+.trace:focus-visible{outline-width:2px}
+.mark,.boundary{font-style:normal}
+.mark{position:absolute;width:100%;height:1px;background:var(--line);pointer-events:none}
+.mark span{position:absolute;left:calc(100% + 3px);top:0;transform:translateY(-50%);font-size:10px;color:var(--muted)}
+.mark:first-child span{transform:translateY(-26%)}.mark:nth-child(3) span{transform:translateY(-78%)}
+.bar,.boundary,.needle{position:absolute;bottom:0;pointer-events:none}
+.bar{background:var(--bar);border-radius:1px 1px 0 0;min-height:1px}
+.bar.zero{height:2px;background:var(--ink)}
+.bar.absent{height:100%;background:repeating-linear-gradient(-50deg,transparent 0 4px,var(--faint) 4px 5px)}
+.boundary{height:calc(100% + 2px);width:0;border-left:1px dashed var(--ink);z-index:1}
+.boundary b{position:absolute;top:-19px;transform:translateX(-50%);font-size:11px;color:var(--muted);font-weight:500}
+.needle{top:-2px;width:1px;background:var(--ink);z-index:2}
+.inspect .bar:not(.picked){opacity:.28}
+.inspect .picked{background:var(--ink)}
+.inspect .picked.absent{background:var(--faint)}
+.axis{margin:5px var(--axis) 0 0;display:flex;justify-content:space-between;color:var(--muted);font-size:11px;align-items:center;min-height:16px}
+.axis button{display:flex;align-items:center;color:var(--blue);gap:2px;border-radius:3px}
+.axis .context{color:var(--ink)}
+.status,.readings small.status{color:var(--warm)}
+.hint{margin-top:16px;line-height:1.6;max-width:52ch;text-wrap:pretty}
+.usage{overflow:hidden}
+.toolbar{background:var(--soft);padding:12px 15px;display:grid;grid-template-columns:1fr auto 1fr;gap:6px;text-align:center;border-bottom:1px solid var(--line)}
+.traffic{display:flex;gap:6px}.traffic i{height:11px;width:11px;border-radius:50%;background:#ff6359}.traffic i:nth-child(2){background:#ffbe36}.traffic i:last-child{background:#29c840}
+.inset{padding:17px}
+.usage h3{font-size:15px;margin:0;font-weight:610}
+.usage .history{--height:105px;--axis:33px;margin:10px 0 13px;font-size:12px}
+.usage .stat strong{font-size:24px}
+.usage .stat{margin:14px 0 30px}
+.usage .mark span,.usage .axis{font-size:11px}
+.usage .axis{margin-top:8px}
+.usage .seg button{min-width:44px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:6px 0 14px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{display:inline-block;height:11px;width:12px}
+.legend .reset{width:0;border-left:1px dashed var(--ink)}
+.legend .none{background:repeating-linear-gradient(-50deg,transparent 0 3px,var(--muted) 3px 4px)}
+.legend .out{border-bottom:2px solid var(--ink);height:5px}
+.note{padding:10px 12px;background:var(--field);border-radius:8px;line-height:1.55;color:var(--muted);min-height:60px;font-size:12px}
+.recent{margin-top:20px}
+.record{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.record:last-of-type{border:0}
+.record>div{flex:1}
+.record small{display:block;color:var(--muted);font-size:11px}
+.record b{font-size:12px;font-weight:570}
+footer{border-top:1px solid var(--line);padding:16px 0;flex-wrap:wrap;gap:8px}
+@media(max-width:1115px){section{grid-template-columns:300px 300px;justify-content:center;gap:32px 36px}.detail{grid-column:1/-1;width:440px;max-width:100%;margin:auto}main{max-width:820px}}
+@media(max-width:705px){main{padding:22px 12px}section{display:flex;flex-direction:column;align-items:center;gap:28px}figure{width:300px;max-width:100%}.after{order:-2}.detail{order:-1}.pop{max-width:100%}.toolset{gap:12px}h1{font-size:22px}.stat strong{font-size:13px}.usage .stat strong{font-size:20px}.usage .stat{flex-wrap:wrap}.inset{padding:13px}.usage .boundary b{font-size:9px}.record{gap:6px}.readings small{font-size:10px}}
+</style></head>
+<body>
+<main>
+<header><div><h1>Weekly allowance history</h1><p>GrokMeter · Design review #165 · Synthetic readings</p></div>
+<div class="toolset"><label>Scenario <select id="scenario"><option value="normal">Four weeks</option><option value="first">First observation</option><option value="zero">Exhausted</option><option value="gap">Missing readings</option><option value="offline">Offline at reset</option><option value="stale">Refresh failed</option><option value="change">Revised reading</option><option value="waiting">Before first reading</option></select></label>
+<label class="wrapcheck"><input type="checkbox" id="credit">Prepaid credit</label><button class="theme" id="theme">Light mode</button></div></header>
+<section>
+<figure class="before"><figcaption><h2>Current · Daily activity</h2><p>7 days of reported amounts in UTC</p></figcaption><div class="pop" id="before"></div><p class="hint">Which day cost the most? The existing chart compares days. It doesn’t show when your weekly allowance reset.</p></figure>
+<figure class="after"><figcaption><h2 class="tag">Proposed · In the popover</h2><p>Switch views without leaving the menu</p></figcaption><div class="pop" id="after"></div><p class="hint">Move across the chart or use ← and →. The meter stays on the latest reading. Press Escape to return to it.</p></figure>
+<figure class="detail"><figcaption><h2>Detail · Settings → Usage</h2><p>Same observations at a larger scale</p></figcaption>
+<div class="usage" id="usage" tabindex="-1"><div class="toolbar"><span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span><b>Usage</b></div>
+<div class="inset"><div class="row"><h3>Weekly allowance left</h3><div class="seg" role="group" aria-label="Compare time ranges in both examples"><button data-days="14">14D</button><button data-days="28" aria-pressed="true">28D</button></div></div>
+<div id="expanded"></div><div class="legend"><span><i class="reset"></i>Confirmed reset</span><span><i class="none"></i>No reading</span><span><i class="out"></i>0% left</span></div>
+<p id="note" class="note"></p>
+<div class="row recent"><h3>Recent usage</h3><span class="dim">Latest entries · KST</span></div>
+<div id="rows"></div>
+</div></div><p class="hint">The range control changes both previews for comparison. Usage entries stay separate from the chart. Select the range under the small chart to open the larger view. Other menu actions are illustrative.</p></figure>
+</section>
+<footer><span>Demo clock · Dec 21, 21:00 KST · Each bar shows the last observation in a 12-hour window.</span><span>Local observations · No account connected</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const icons={
+  refresh:'M18 8a7 7 0 1 0 1 6 M18 3v5h-5',
+  dashboard:'M4 20 19 5M7 5h12v12',
+  card:'M3 5h18v14H3z M3 10h18 M6 15h4',
+  recent:'M12 5v7H7 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+  settings:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M9 4l1-2h4l1 2 2 1 3 .2 2 3-2 3v2l2 3-2 3-3 .2-2 1-1 2h-4l-1-2-2-1-3-.2-2-3 2-3v-2L2 8l2-3L7 5z',
+  out:'M9 3H3v18h6 M8 12h13l-5 5 M21 12l-5-5',
+  arrows:'M8 9l4-5 4 5 M8 15l4 5 4-5'
+}
+const icon=name=>'<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[name]+'"/></svg>'
+const base=[63,51,51,38,21,15,8,0, 94,93,87,86,74,73,65,48,44,32,24,18,14,9, 98,98,92,85,80,69,58,58,46,30,22,9,0,0, 97,92,88,87,71,71,64,53,49,37,36,33,18,12, 96,94,87,84,79,75]
+const end=Date.UTC(2026,11,21,21), step=43200000
+const edge=i=>new Date(end+(i-55)*step)
+const stamp=i=>new Date(+edge(i)-(resets.includes(i+1)?60000:0))
+const fmt=(d,hour=false)=>d.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})+(hour?' · '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'):'')
+const display=n=>n===null?'No reading':n>0&&n<.1?'&lt;0.1%':n<100&&n>=99.95?'&gt;99.9%':Number(n.toFixed(1))+'%'
+let mode='remaining',days=28,scenario='normal',values=[],resets=[]
+const note={
+  normal:'The dashed lines mark confirmed weekly resets. Each bar uses the last observed balance in its interval.',
+  zero:'The last reading is 0% left. A short baseline mark shows a confirmed zero, even when the bar has no height.',
+  offline:'A weekly boundary was confirmed after reconnecting. No readings were recorded for the first 24 hours of the new week.',
+  gap:'Striped intervals have no observations. A missing reading cannot establish exhaustion or a reset.',
+  first:'Recording began with the latest refresh. Earlier intervals are unknown. Daily activity is still available.',
+  waiting:'Waiting for the first valid weekly reading. A retry would use the usual refresh. The daily amounts are independent.',
+  stale:'The latest refresh failed. The last confirmed value and observation time remain visible. Newer slots are unknown.',
+  change:'A reading increased within the same week. No reset is marked there. The reason for the change is unknown.'
+}
+function daily(){
+  return '<div class="daily" role="img" aria-label="UTC daily amounts. Friday has the largest amount.">'+[12,19,33,49,35,8,23].map((v,i)=>'<div class="day"><span style="height:'+v+'px;background:'+ (v>44?'#e75a50':v>31?'#efa940':'var(--green)')+'"></span>'+['Tue','Wed','Thu','Fri','Sat','Sun','Mon'][i]+'</div>').join('')+'</div><p class="dailylabel">Daily activity · USD · UTC</p>'
+}
+function pop(id){
+  const after=id==='after', credit=$('credit').checked
+  const left=values.findLast(v=>v!==null), used=left==null?null:100-left
+  const stale=scenario==='stale'
+  const rate=used===null?'—':display(used)
+  const ring='<svg class="ring" viewBox="0 0 112 112" role="img" aria-label="'+rate+' weekly used">'+
+    '<circle cx="56" cy="56" r="49" fill="none" stroke="currentColor" opacity=".35" stroke-width="13"/>'+
+    '<circle cx="56" cy="56" r="49" fill="none" stroke="'+(used>=90?'#ed5249':used>=80?'#f2ad38':'var(--green)')+'" stroke-width="13" pathLength="100" stroke-dasharray="'+(used||0)+' 100" transform="rotate(-90 56 56)"/>'+
+    (credit?'<circle cx="56" cy="56" r="32" fill="var(--soft)" stroke="var(--line)" stroke-width="3"/><path d="M56 56V24A32 32 0 0 1 77.9 79.3Z" fill="var(--green)"/>':'')+'</svg>'
+  const actions=['Open Dashboard','Manage Credits…','Recent usage','Settings…','Log Out'].map((v,i)=>{
+    const txt=icon(['dashboard','card','recent','settings','out'][i])+v
+    return i===2?'<button type="button" class="item" aria-label="Open Recent usage preview">'+txt+'</button>':'<div class="item">'+txt+'</div>'
+  }).join('')
+  $(id).innerHTML='<div class="menu"><b>Demo User <span class="badge">Shared</span></b><span class="dim">demo@example.com</span></div>'+
+    '<div class="title">Included usage'+(credit?' &amp; credits':'')+icon('refresh')+'</div>'+
+    '<div class="meter">'+ring+'<div class="readings"><div><b><i class="dot"></i>Weekly included</b><strong>'+rate+(after&&used!==null?' used':'')+'</strong><small class="'+(stale?'status':'')+'">'+(stale?'Stale · ':'')+(used===null?'Waiting for data':'Resets Dec 25, 21:00')+'</small></div>'+
+    (credit?'<div><b><i class="dot filled"></i>Prepaid credit</b><strong>38%</strong><small>$12.40 left / $20.00</small></div>':'')+'</div></div>'+
+    (credit?'<div class="mini">Monthly paid: $7.60 / $50.00 cap<br>Auto Top-up: Off · Paid resets Jan 1, 09:00</div>':'')+
+    (after?'<div class="seg" role="group" aria-label="Popover chart"><button data-mode="daily">Daily activity</button><button data-mode="remaining">Allowance left</button></div><div id="panel"></div>':daily())+
+    '<div class="poll">'+icon('recent')+' 2 min '+icon('arrows')+'</div><div class="actions">'+actions+'<div class="bottom">Quit</div></div>'
+  $(id).querySelector('button.item').onclick=()=>{$('usage').scrollIntoView({block:'center'});$('usage').focus({preventScroll:true})}
+}
+function openHistory(){
+ $('usage').scrollIntoView({block:'center'})
+ $('expanded').querySelector('.trace').focus({preventScroll:true})
+}
+function chart(target,big){
+ const host=$(target),start=56-days*2, n=56-start
+ const visible=values.slice(start), latest=values.findLastIndex(v=>v!==null)
+ const dividers=resets.filter(i=>i>start)
+ const bars=visible.map((v,i)=>{
+   const left=100*i/n
+   return '<i class="bar '+(v===null?'absent':v===0?'zero':'')+'" style="left:calc('+left+'% + .6px);width:calc('+100/n+'% - 1.2px);'+(v>0?'height:'+v+'%':'')+'"></i>'
+ }).join('')
+ const rules=dividers.map(i=>'<i class="boundary" style="left:'+100*(i-start)/n+'%">'+(big?'<b>Reset</b>':'')+'</i>').join('')
+ host.innerHTML='<div class="history"><div class="stat"><strong></strong><span class="time"></span></div>'+
+  '<div class="trace" tabindex="0" role="slider" aria-label="Weekly remaining allowance, '+days+' days, KST" aria-valuemin="1" aria-valuemax="'+n+'" aria-orientation="horizontal">'+
+  [100,50,0].map(v=>'<i aria-hidden="true" class="mark" style="top:'+(100-v)+'%"><span>'+v+'%</span></i>').join('')+
+  '<div aria-hidden="true">'+bars+rules+'<div hidden class="needle"></div></div></div>'+
+  '<div class="axis"><span>'+fmt(edge(start-1))+'</span>'+
+  (big?'<span>'+days+' days · KST</span>':'<button class="historyLink" aria-label="Open '+days+' days of allowance history in Usage">'+days+' days · KST'+icon('dashboard')+'</button><span class="context" hidden></span>')+
+  '<span>'+fmt(edge(55))+'</span></div></div>'
+ const link=host.querySelector('.historyLink'),context=host.querySelector('.context')
+ if(link)link.onclick=openHistory
+ const plot=host.querySelector('.trace'),val=host.querySelector('strong'),time=host.querySelector('.time')
+ const columns=plot.querySelectorAll('.bar'),needle=plot.querySelector('.needle')
+ let active=-1,via='none'
+ function show(i=-1,how='none'){
+   if(active>=0)columns[active].classList.remove('picked')
+   active=i;via=how
+   const idle=i<0,idx=idle?latest:i+start
+   const remaining=idx<0?null:values[idx]
+   plot.classList.toggle('inspect',!idle);needle.hidden=idle
+   if(!idle){
+     columns[i].classList.add('picked')
+     needle.style.left=(i+.5)*100/n+'%'
+   }
+   const boundary=dividers.findLast(k=>k<=idx)
+   const isReset=!idle&&boundary!==undefined&&(boundary===idx||remaining!==null&&values.slice(boundary,idx).every(v=>v===null))
+   const resetAt=isReset?fmt(edge(boundary-1),true).replace(' · ', ', '):''
+   const rise=!idle&&!isReset&&idx>0&&values[idx-1]!==null&&remaining!==null&&values[idx-1]<remaining
+   const delayed=idle&&scenario==='stale'
+   const msg=remaining===null?'No reading':display(remaining)+' left'
+   val.innerHTML=msg
+   val.classList.toggle('status',delayed)
+   const label=idx<0?'Waiting for data':remaining===null?'Until · '+fmt(edge(idx),true):(delayed?'Stale · ':'Seen · ')+fmt(stamp(idx),true)
+   time.textContent=label
+   if(!big){
+     context.textContent=isReset?'Reset '+resetAt:rise?'Same week':idle&&scenario==='first'?'Recording started':idle&&scenario==='waiting'?'No history yet':''
+     link.hidden=Boolean(context.textContent)
+     context.hidden=!link.hidden
+   }
+   plot.setAttribute('aria-valuenow',String(idle?Math.max(1,idx-start+1):i+1))
+   plot.setAttribute('aria-valuetext',val.textContent+' · '+label+' KST'+(isReset?' · Reset at '+resetAt+' KST':rise?' · Same week':''))
+   if(!big)return
+   let detail='Observed at '+fmt(stamp(idx),true)+' KST. The menu bar still shows the latest usage.'
+   if(remaining===null)detail='No reading for the interval ending at the selected time.'
+   if(remaining===0)detail='The observed balance was zero. This interval was measured.'
+   if(rise)detail='An increase inside the same week. No cycle change was confirmed.'
+   if(isReset){
+     const first=remaining===null?'No reading in this interval.':'First reading on '+fmt(stamp(idx),true).replace(' · ', ', ')+' KST.'
+     detail='Reset at '+resetAt+' KST. '+first
+   }
+   $('note').textContent=idle?note[scenario]:detail
+ }
+ const nearest=e=>{const r=plot.getBoundingClientRect();return Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)*n/r.width)))}
+ plot.onpointermove=e=>{if(e.pointerType!=='touch')show(nearest(e),'mouse')}
+ plot.onpointerenter=e=>{if(e.pointerType==='mouse')show(nearest(e),'mouse')}
+ plot.onpointerleave=()=>{if(via==='mouse')show()}
+ plot.onpointerdown=e=>{if(e.pointerType==='touch')show(nearest(e),'touch')}
+ plot.onblur=()=>show()
+ plot.onkeydown=e=>{
+   if(e.key==='Escape'&&active!==-1){show();e.preventDefault();e.stopPropagation();return}
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+   e.preventDefault()
+   const cur=active<0?Math.max(0,latest-start):active
+   show(e.key==='Home'?0:e.key==='End'?n-1:Math.min(n-1,Math.max(0,cur+(e.key==='ArrowRight'?1:-1))),'key')
+ }
+ plot.clearSelection=()=>{if(via==='touch')show()}
+ show()
+}
+function renderMode(){
+  document.querySelectorAll('[data-mode]').forEach(b=>{
+    b.setAttribute('aria-pressed',String(mode===b.dataset.mode))
+    b.onclick=()=>{mode=b.dataset.mode;renderMode()}
+  })
+  if(mode==='remaining')chart('panel',false);else $('panel').innerHTML=daily()
+}
+function draw(){
+  scenario=$('scenario').value
+  values=base.slice();resets=[8,22,36,50]
+  if(scenario==='first'||scenario==='waiting'){values.fill(null);resets=[];if(scenario==='first')values[55]=75}
+  if(scenario==='zero')values.splice(50,6,96,76,43,21,8,0)
+  if(scenario==='gap')values.fill(null,42,48)
+  if(scenario==='offline')values.fill(null,50,52)
+  if(scenario==='change')values.splice(50,6,96,79,52,76,76,75)
+  if(scenario==='stale')values.fill(null,53)
+  pop('before');pop('after');renderMode();chart('expanded',true)
+  document.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.days===days)))
+  $('rows').innerHTML=[['grok-build','72.1K','19:48'],['grok-chat','18.5K','17:28'],['grok-build','48.2K','14:04']].map(r=>'<div class="record"><div>'+r[0]+'<small>Dec 21, '+r[2]+'</small></div><span class="dim">'+r[1]+'</span><b>Included</b></div>').join('')
+}
+document.addEventListener('pointerdown',e=>{document.querySelectorAll('.trace').forEach(p=>{if(!p.contains(e.target))p.clearSelection()})})
+document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{days=+b.dataset.days;draw()})
+$('theme').onclick=()=>{$('theme').textContent=document.documentElement.toggleAttribute('data-light')?'Dark mode':'Light mode'}
+$('credit').onchange=$('scenario').onchange=draw
+draw()
+</script>
+</body>
+</html>
