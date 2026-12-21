@@ -76,6 +76,9 @@ struct SharedUsageSnapshot: Sendable {
 @MainActor @Observable
 final class SharedUsageController {
     private(set) var mode: SharedUsageMode = .checking
+    private(set) var history = AllowanceHistory()
+    @ObservationIgnored private let historyStore: AllowanceHistoryStore?
+    @ObservationIgnored private var historyScope: AllowanceHistoryScope?
     private(set) var snapshot: SharedUsageSnapshot?
     private(set) var detectionError: GrokSharedAPIError?
     private(set) var lastCompleteSuccessAt: Date?
@@ -89,8 +92,13 @@ final class SharedUsageController {
         snapshot?.isStale == true || snapshot?.weeklyAvailability(at: now()) == .stale
     }
 
-    init(provider: (any GrokSharedUsageFetching)? = nil, now: @escaping @MainActor () -> Date = Date.init) {
+    var historyAsOf: Date { now() }
+    var historyIsStale: Bool { currentWeeklyUsage == nil }
+
+    init(provider: (any GrokSharedUsageFetching)? = nil, historyStore: AllowanceHistoryStore? = nil,
+         now: @escaping @MainActor () -> Date = Date.init) {
         self.provider = provider
+        self.historyStore = historyStore
         self.now = now
         if provider == nil { mode = .disabled }
     }
@@ -107,7 +115,14 @@ final class SharedUsageController {
         snapshot = snapshot?.failing(Self.safeError(error))
     }
 
-    func reset() {
+    private func detachHistory(removePersisted: Bool) {
+        history = AllowanceHistory()
+        historyScope = nil
+        if removePersisted { historyStore?.clear() }
+    }
+
+    func reset(removePersisted: Bool = false) {
+        detachHistory(removePersisted: removePersisted)
         owner = nil
         plan = nil
         snapshot = nil
@@ -117,13 +132,15 @@ final class SharedUsageController {
     }
 
     func acceptPlan(_ result: Result<GrokPlanInfoResponse, Error>, owner: SharedUsageOwner?,
-                    personalScope: Bool?, previouslyShared: Bool = false) {
+                    personalScope: Bool?, previouslyShared: Bool = false, membership: String? = nil) {
         guard provider != nil else { return }
         if self.owner != owner {
             reset()
+            if let owner { historyStore?.discardIfOwnerChanged(subjectDigest: owner.subjectDigest) }
             self.owner = owner
         }
         detectionError = nil
+        if personalScope == false { detachHistory(removePersisted: true) }
         if personalScope == false, (try? result.get().classification) != .legacy,
            mode == .sharedWeekly || previouslyShared {
             mode = .unsupported
@@ -141,20 +158,24 @@ final class SharedUsageController {
             self.plan = plan
             switch plan.classification {
             case .legacy:
+                detachHistory(removePersisted: true)
                 mode = .legacy
                 snapshot = nil
                 lastCompleteSuccessAt = nil
             case .unsupported:
+                // Missing, unspecified and unknown values don't establish a plan transition.
+                detachHistory(removePersisted: plan.planInfo?.includedUsagePeriod == "INCLUDED_USAGE_PERIOD_MONTHLY")
                 mode = .unsupported
                 snapshot = nil
                 lastCompleteSuccessAt = nil
             case .sharedWeekly:
-                guard owner != nil else {
+                guard let owner else {
                     mode = .unavailable
                     snapshot = nil
                     return
                 }
                 guard let personalScope else {
+                    detachHistory(removePersisted: false)
                     mode = .unavailable
                     snapshot = nil
                     lastCompleteSuccessAt = nil
@@ -165,6 +186,16 @@ final class SharedUsageController {
                     snapshot = nil
                     lastCompleteSuccessAt = nil
                     return
+                }
+                // Changes to the reset time and renewed credentials must not partition the same plan.
+                // The plan display name can be localized or absent. Prefer the verified membership.
+                let scope = AllowanceHistoryScope(subjectDigest: owner.subjectDigest,
+                    tier: membership ?? plan.planInfo?.planName ?? "")
+                if historyScope != scope {
+                    snapshot = nil
+                    lastCompleteSuccessAt = nil
+                    historyScope = scope
+                    history = historyStore?.load(scope: scope, now: now()) ?? AllowanceHistory()
                 }
                 mode = .sharedWeekly
                 if let old = snapshot, let period = old.weekly.value?.period,
@@ -179,12 +210,18 @@ final class SharedUsageController {
     func refresh(cookieHeader: String, owner: SharedUsageOwner, isCurrent: @MainActor () -> Bool) async -> Bool {
         guard let provider, let plan, self.owner == owner, mode == .sharedWeekly,
               detectionError == nil, isCurrent(), !Task.isCancelled else { return false }
+        let scope = historyScope
+        func acceptsResponse() -> Bool {
+            isCurrent() && !Task.isCancelled && self.owner == owner && mode == .sharedWeekly
+                && scope == historyScope && detectionError == nil
+                && self.plan?.planInfo?.includedUsageResetsAt == plan.planInfo?.includedUsageResetsAt
+        }
         return await withTaskGroup(of: Response.self) { group in
             group.addTask { .weekly(await Self.capture { try await provider.fetchCurrentPeriod(cookieHeader: cookieHeader) }) }
             group.addTask { .prepaid(await Self.capture { try await provider.fetchPrepaid(cookieHeader: cookieHeader) }) }
             group.addTask { .cap(await Self.capture { try await provider.fetchPaidCap(cookieHeader: cookieHeader) }) }
             for await response in group {
-                guard self.owner == owner, isCurrent(), !Task.isCancelled else {
+                guard acceptsResponse() else {
                     group.cancelAll()
                     continue
                 }
@@ -197,6 +234,10 @@ final class SharedUsageController {
                     case .success(let response):
                         let value = plan.weeklyUsage(from: response)
                         weekly = old.weekly.received(value?.hasIncludedUsage(at: date) == nil ? nil : value, at: date)
+                        if weekly.availability == .current, let period = value?.period, let used = value?.percentUsed, let scope {
+                            history.record(.init(observedAt: date, period: period, percentUsed: used))
+                            historyStore?.save(history, scope: scope)
+                        }
                     case .failure(let error): weekly = old.weekly.failed(error)
                     }
                     snapshot = .init(weekly: weekly, credit: old.credit, monthlyUsed: old.monthlyUsed,
@@ -227,7 +268,7 @@ final class SharedUsageController {
                                      paidCap: cap, autoTopUp: old.autoTopUp)
                 }
             }
-            guard self.owner == owner, isCurrent(), !Task.isCancelled else { return false }
+            guard acceptsResponse() else { return false }
             let complete = snapshot?.isComplete == true
             if complete { lastCompleteSuccessAt = now() }
             return complete
