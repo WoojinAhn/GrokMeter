@@ -439,9 +439,15 @@ final class SharedUsageUITests: XCTestCase {
     }
 
     func testExpiredWeeklyValueIsMarkedStaleAtRenderTime() async {
-        let fixture = SharedUsageUIFixture(now: Date().addingTimeInterval(-172800))
-        let vm = await makeSharedUsageUIViewModel(fixture, test: self)
-        let strings = labels(popover(vm).view)
+        final class Clock { var now = Date().addingTimeInterval(-172800) }
+        let clock = Clock()
+        let fixture = SharedUsageUIFixture(now: clock.now)
+        let vm = await makeSharedUsageUIViewModel(fixture, clock: { clock.now }, test: self)
+        clock.now = fixture.end
+        vm.setShowsAllowanceHistory(true)
+        let pop = popover(vm)
+        let strings = labels(pop.view)
+        XCTAssertTrue(views(pop.view).contains { $0.accessibilityValueDescription()?.contains("Stale") == true })
         XCTAssertTrue(strings.contains { $0.contains("Stale") })
         XCTAssertFalse(strings.contains { $0.contains("Included usage remains available") })
     }
@@ -690,7 +696,7 @@ final class SharedUsageUITests: XCTestCase {
         XCTAssertEqual(detail?.toolTip, detail?.accessibilityHelp())
         let paid = try XCTUnwrap(vc.tableView(table, viewFor: tokenColumn, row: 0))
         XCTAssertFalse(labels(paid).contains { $0.contains("pp") })
-        XCTAssertTrue(labels(vc.view).contains { $0.contains("Reported week: 25%") && $0.contains("current mix") })
+        XCTAssertTrue(labels(vc.view).contains { $0.contains("Reported week: 25% used") && $0.contains("current mix") })
         vm.sharedUsage.recordFailure(GrokSharedAPIError.transport)
         vc.updateUI()
         let stale = try XCTUnwrap(vc.tableView(table, viewFor: tokenColumn, row: 1))
@@ -709,7 +715,7 @@ final class SharedUsageUITests: XCTestCase {
         let vm = await makeSharedUsageUIViewModel(activity: SharedActivityFixture(), test: self)
         let vc = SettingsUsageTabViewController(viewModel: vm)
         _ = vc.view
-        XCTAssertTrue(labels(vc.view).contains { $0.contains("Reported week: 25%") })
+        XCTAssertTrue(labels(vc.view).contains { $0.contains("Reported week: 25% used") })
         XCTAssertFalse(labels(vc.view).contains { $0.contains("Est. capacity") })
     }
 
@@ -759,11 +765,27 @@ final class SharedUsageUITests: XCTestCase {
         let stale = await makeSharedUsageUIViewModel(.init(purchased: nil, autoTopUp: nil), test: self)
         stale.sharedUsage.recordFailure(GrokSharedAPIError.transport)
         let exhausted = await makeSharedUsageUIViewModel(.init(weekly: 100, balance: 0, purchased: 2000, cap: 0), test: self)
-        let empty = await makeSharedUsageUIViewModel(.init(balance: 0, purchased: 0, monthly: 0), test: self)
+        let empty = await makeSharedUsageUIViewModel(.init(balance: 0, purchased: 0, monthly: 0), activity: SharedActivityUIFixture(), test: self)
         let staleEmpty = await makeSharedUsageUIViewModel(.init(balance: 0, purchased: 0, monthly: 0), test: self)
         staleEmpty.sharedUsage.recordFailure(GrokSharedAPIError.transport)
+        staleEmpty.setShowsAllowanceHistory(true)
+        var history = AllowanceHistory()
+        let demo = SharedUsageUIFixture()
+        for index in 0..<55 where ![16, 17, 36, 37, 38].contains(index) {
+            let time = demo.now.addingTimeInterval((Double(index) - 55.5) * 43_200)
+            let weeks = floor(demo.end.timeIntervalSince(time) / 604_800)
+            let end = demo.end.addingTimeInterval(-weeks * 604_800)
+            let period = try XCTUnwrap(UsageCycle(start: end.addingTimeInterval(-604_800), end: end))
+            let fraction = time.timeIntervalSince(period.start) / 604_800
+            let used = min(100, fraction * [29, 83, 109, 68, 97][Int(weeks)])
+            history.record(.init(observedAt: time, period: period, percentUsed: used))
+        }
+        let trend = await makeSharedUsageUIViewModel(demo, history: history, activity: SharedActivityUIFixture(), test: self)
+        XCTAssertGreaterThan(trend.sharedUsage.history.observations.count, 45)
+        trend.setShowsAllowanceHistory(true)
         let surfaces: [(String, NSViewController)] = [
             ("shared-popover", popover(normal)),
+            ("shared-popover-allowance", popover(trend)),
             ("shared-popover-stale-unknown", popover(stale)),
             ("shared-popover-exhausted-cap", popover(exhausted)),
             ("shared-popover-no-purchases", popover(empty)),
@@ -772,7 +794,8 @@ final class SharedUsageUITests: XCTestCase {
             ("shared-display-no-purchases", SettingsAppearanceTabViewController(viewModel: empty)),
             ("shared-display-stale-empty", SettingsAppearanceTabViewController(viewModel: staleEmpty)),
             ("shared-alerts", SettingsNotificationsTabViewController(viewModel: normal)),
-            ("shared-recent", SettingsUsageTabViewController(viewModel: normal)),
+            ("shared-recent", SettingsUsageTabViewController(viewModel: trend)),
+            ("shared-recent-first", SettingsUsageTabViewController(viewModel: normal)),
         ]
         for (name, controller) in surfaces {
             _ = controller.view

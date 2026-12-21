@@ -61,15 +61,22 @@ actor SharedUsageUISequenceFixture: GrokSharedUsageFetching {
 func makeSharedUsageUIViewModel(_ fixture: SharedUsageUIFixture = .init(),
                                provider: (any GrokSharedUsageFetching)? = nil,
                                feedback: RefreshFeedback? = nil,
+                               history: AllowanceHistory? = nil,
+                               clock: (@MainActor () -> Date)? = nil,
                                activity: (any GrokSharedActivityFetching)? = nil, test: XCTestCase) async -> UsageViewModel {
     let suite = "SharedUsageUITests." + UUID().uuidString
     let defaults = UserDefaults(suiteName: suite)!
     test.addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+    let historyStore = AllowanceHistoryStore(defaults: defaults)
+    if let history {
+        let owner = UsageRevisionIdentity.accountDigest(subject: "synthetic-shared-ui", email: nil)!
+        historyStore.save(history, scope: AllowanceHistoryScope(subjectDigest: owner, tier: "premium"))
+    }
     let configuration = URLSessionConfiguration.ephemeral
     configuration.protocolClasses = [SharedUsageUIProtocol.self]
     let vm = makeTestUsageViewModel(apiClient: GrokAPIClient(configuration: configuration),
         refreshFeedback: feedback ?? RefreshFeedback(timing: .immediate),
-        sharedUsage: SharedUsageController(provider: provider ?? fixture, now: { fixture.now }),
+        sharedUsage: SharedUsageController(provider: provider ?? fixture, historyStore: historyStore, now: clock ?? { fixture.now }),
         sharedActivity: SharedActivityController(provider: activity, now: { fixture.now }), defaults: defaults)
     vm.keychainLoadHandler = { nil }
     vm.testHook_setCookieHeader("WorkosCursorSessionToken=synthetic-ui")

@@ -68,7 +68,7 @@ enum SharedAllowanceFormatter {
                         observation: SharedAllowanceObservation?, mode: RecentUsageTimeZone) -> String? {
         guard let percentUsed = weekly.percentUsed else { return nil }
         let percent = NumberFormatter.localizedString(from: NSNumber(value: percentUsed), number: .decimal)
-        var report = "Reported week: \(percent)%"
+        var report = "Reported week: \(percent)% used"
         if let observation, observation.weekly == weekly, let change = observation.change {
             let start = RecentUsageFormatter.eventTime(change.start, mode: mode)
             let end = RecentUsageFormatter.eventTime(change.end, mode: mode)

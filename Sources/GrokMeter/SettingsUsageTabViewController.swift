@@ -18,6 +18,9 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
     private let zoneLabel = NSTextField(labelWithString: "")
     private let zoneControl = NSSegmentedControl(labels: ["Local", "UTC"], trackingMode: .selectOne,
                                                  target: nil, action: nil)
+    private let allowanceChart = AllowanceHistoryView(expanded: true)
+    private lazy var historyRow = SettingsCardFactory.makeFullWidthCardRow(allowanceChart)
+    private var tableHeight: NSLayoutConstraint!
     private let tableView = NSTableView()
     private let scrollView = RecentUsageScrollView()
     private var rows: [RecentUsageEntry] = []
@@ -88,12 +91,13 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
         placeholder.spacing = 5
 
         let tableHost = NSView()
+        tableHeight = tableHost.heightAnchor.constraint(equalToConstant: 264)
         [scrollView, placeholder].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
             tableHost.addSubview($0)
         }
         NSLayoutConstraint.activate([
-            tableHost.heightAnchor.constraint(equalToConstant: 264),
+            tableHeight,
             scrollView.leadingAnchor.constraint(equalTo: tableHost.leadingAnchor, constant: 11),
             scrollView.trailingAnchor.constraint(equalTo: tableHost.trailingAnchor, constant: -11),
             scrollView.topAnchor.constraint(equalTo: tableHost.topAnchor),
@@ -135,8 +139,9 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
         footer.alignment = .centerY
         footer.edgeInsets = NSEdgeInsets(top: 9, left: 14, bottom: 9, right: 14)
 
+        historyRow.isHidden = true
         let recentCard = SettingsCardFactory.makeCard(units: [
-            header, SettingsCardFactory.makeDividedUnit(tableHost),
+            historyRow, header, SettingsCardFactory.makeDividedUnit(tableHost),
             SettingsCardFactory.makeDividedUnit(countRow), captionHost,
             SettingsCardFactory.makeDividedUnit(footer),
         ])
@@ -154,9 +159,30 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
         preferredContentSize = view.fittingSize
     }
 
+    func focusAllowanceHistory() {
+        if !historyRow.isHidden { allowanceChart.focusChart() }
+    }
+
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        allowanceChart.clearSelection()
+    }
+
     func updateUI() {
+        guard isViewLoaded else { return }
         let shared = viewModel.sharedUsage.suppressesLegacyMeter
         let sharedWeekly = viewModel.sharedUsage.mode == .sharedWeekly
+        let showsHistory = sharedWeekly && viewModel.authState == .loggedIn
+        if showsHistory || !historyRow.isHidden {
+            if !showsHistory { allowanceChart.clearSelection() }
+            allowanceChart.update(history: showsHistory ? viewModel.sharedUsage.history : .init(),
+                                  now: viewModel.sharedUsage.historyAsOf, stale: viewModel.sharedUsage.historyIsStale,
+                                  timeZone: viewModel.allowanceHistoryTimeZone)
+        }
+        if historyRow.isHidden == showsHistory {
+            historyRow.isHidden = !showsHistory
+            tableHeight.constant = showsHistory ? 4 * tableView.rowHeight : 264
+        }
         refreshButton.setAccessibilityLabel(shared && !sharedWeekly ? "Refresh usage" : "Refresh recent usage")
         refreshButton.toolTip = sharedWeekly ? "Refresh current activity and the shared meter." : nil
         zoneControl.isEnabled = !shared || sharedWeekly
@@ -237,6 +263,8 @@ final class SettingsUsageTabViewController: NSViewController, NSTableViewDataSou
             placeholderLabel.stringValue = "No recent usage"
             placeholderDetail.stringValue = sharedWeekly ? "No activity entries in the past 30 days." : "New requests will appear here after the provider reports them."
         }
+        let size = view.fittingSize
+        if preferredContentSize != size { preferredContentSize = size }
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }

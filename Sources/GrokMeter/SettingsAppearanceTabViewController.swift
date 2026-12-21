@@ -43,6 +43,7 @@ final class SettingsAppearanceTabViewController: NSViewController {
     private var weeklyChartMetricPopUp = NSPopUpButton()
     private let weeklyChartMetricCaption = SettingsCardFactory.makeCaption("")
     /// Header + card container.
+    private let chartCaption = SettingsCardFactory.makeCaption("Last 7 days.")
     private var weeklyChartSection = NSView()
 
     // MARK: - Init
@@ -223,6 +224,9 @@ final class SettingsAppearanceTabViewController: NSViewController {
 
         // Keep chart preferences reachable when the weekly endpoint is unavailable.
         weeklyChartSection.isHidden = viewModel.authState != .loggedIn
+        chartCaption.stringValue = sharedWeekly
+            ? "Popover shows 7 days of activity or 28 days of allowance left. Metric and Today apply to daily activity."
+            : "Last 7 days."
         weeklyChartToggle.isEnabled = !shared || sharedWeekly
         weeklyChartToggle.state = viewModel.weeklyChartEnabled ? .on : .off
         weeklyChartStyleSegmented.selectedSegment = viewModel.weeklyChartStyle.rawValue
@@ -440,7 +444,7 @@ final class SettingsAppearanceTabViewController: NSViewController {
         return SettingsCardFactory.makeCard(units: [
             SettingsCardFactory.makeCardRow(
                 title: "Show weekly chart",
-                caption: "Last 7 days.",
+                captionLabel: chartCaption,
                 control: weeklyChartToggle
             ),
             SettingsCardFactory.makeDividedUnit(metricUnit),
