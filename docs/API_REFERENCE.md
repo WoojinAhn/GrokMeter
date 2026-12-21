@@ -327,6 +327,26 @@ the official cost chart selects `costRank <= topN` and adds `other.points`;
 the token chart uses `tokenRank <= topN` and adds `other.points`. A combined union
 of ranked series can double-count. Weighted legacy request units are not tokens.
 
+### Weekly allowance history (#165)
+
+Use the accepted weekly meter reading and its local receipt time. The remaining
+percentage is 100 minus <code>planUsage.totalPercentUsed</code>. A successful
+weekly response contributes even when a separate billing request fails.
+Stale values, mismatched resets, invalid percentages and dates outside the
+half-open cycle contribute nothing. The chart makes no extra requests.
+
+Over a rolling 28 days, retain the first and last samples per UTC hour and
+cycle. Each of 56 elapsed half-days shows its last retained reading. Split an
+interval at a newly observed cycle start if needed to keep both sides visible.
+Mark a reset only when consecutive observed periods share the same boundary.
+The first reading after a reset can be later and below 100%. Local and UTC
+affect labels only. Missing intervals remain unknown.
+
+Daily token and cost aggregates do not supply historical shared balances.
+Bot-only daily contributions have not been verified across products or past
+cycles. Neither source fills missing observations. See the
+[scope and retention policy](../SECURITY.md#weekly-allowance-history-165).
+
 ### Shared allowance estimates
 
 An exact weekly-range `query-daily-usage` request, starting at the accepted

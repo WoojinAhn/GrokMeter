@@ -33,6 +33,7 @@ GrokMeter is a menu bar app that calls undocumented usage API endpoints at `curs
 - **Cursor Safe Storage derived key** (memory only), used to decrypt the IDE access token with macOS-granted access
 - **Account email / name**, derived from `/api/auth/me`
 - **Recent usage snapshot**, containing up to 30 bounded display entries and their original retrieval time
+- **Weekly allowance history**, containing local observation times, cycle bounds and usage percentages
 
 The login WebView is the only place GrokMeter loads third-party origins. Usage API requests, including `/api/usage-summary`, `/api/usage`, `/api/auth/me`, and the dashboard event endpoint, go directly to `cursor.com` over HTTPS using `URLSessionConfiguration.ephemeral`. HTTP responses are not cached to disk; the bounded snapshot below is separate.
 
@@ -45,6 +46,19 @@ or raw billing responses. This does not add a consumer `grok.com` login, read re
 change the existing IDE/browser authentication or Keychain storage. Shared billing
 reads cannot delete the primary IDE/dashboard credential merely because an RPC fails.
 
+## Weekly allowance history (#165)
+
+On verified personal shared weekly plans, normal refreshes populate one local
+record in the app’s UserDefaults, even when the popover chart is hidden. It
+contains the first and last observations per UTC hour and cycle, plus binding
+digests for the verified subject and its membership tier. These matching
+keys provide neither encryption nor anonymity. The record contains no
+credentials, email, raw identifiers, activity rows, model names or billing items.
+
+The chart covers the past 28 days. Older samples are pruned on the next valid
+reading or verified restore. An inactive Mac may retain them longer. Sign-out,
+confirmed account or plan changes and leaving personal scope discard the record.
+Restore requires a verified subject, personal tier and weekly plan. Removal is best effort.
 
 ## IDE Credential Reuse (#54)
 

@@ -59,6 +59,9 @@ Run through these scenarios after each feature change or before release.
 ## Notifications (#2)
 
 - [ ] First notification request prompts macOS permission dialog
+- [ ] On a shared weekly plan, toggle Daily activity and Allowance left without moving the popover actions. A 25% used ring pairs with 75% left. Remember the choice even after hiding and restoring the chart. Check that legacy plans have no selector.
+- [ ] In Usage, verify a first local reading, an unobserved gap, actual zero and a stale timestamp. Hover across a reset, inspect with arrow keys, return with Escape, then switch Local/UTC. Verify the time labels and unchanged percentages. Check VoiceOver and the smallest supported screen.
+- [ ] Verify same-account restoration and sign-out purging. Failed weekly fetches never create readings. A successful credit refresh cannot replace an expired week.
 - [ ] Shared weekly jumps start silently. For an estimated 175M-token weekly allowance, new included items of 140K and 175K trigger a 6-second moderate and a 15-second large jump respectively. Quiet shows only large jumps.
 - [ ] Bold shows a separate estimated-share notification for each large item, even with threshold alerts off. Refreshing the same rows, a top-up, and waking a Mac do not replay history.
 - [ ] Warning notification at 80% (default) threshold

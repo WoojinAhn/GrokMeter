@@ -25,6 +25,7 @@ private enum SettingsKey: String {
     case jumpIntensity
     case jumpGlyphStyle
     case weeklyChartEnabled
+    case showsAllowanceHistory
     case weeklyChartStyle
     case weeklyChartMetric
     case appStatusNotificationEnabled
@@ -300,6 +301,7 @@ final class UsageViewModel {
     /// the Settings weekly-chart section.
     var weeklyChartAvailable: Bool = false
     var weeklyChartEnabled: Bool = true
+    private(set) var showsAllowanceHistory = false
     var weeklyChartStyle: WeeklyChartStyle = .outline
     var weeklyChartMetric: WeeklyChartMetric = .amount
 
@@ -803,7 +805,7 @@ final class UsageViewModel {
     private func invalidateRefreshSession(revokePersisted: Bool, cancelCurrent: Bool = true) {
         sessionGeneration += 1
         if sharedEffectScope != nil { resetSharedUsageEffects() }
-        sharedUsage.reset()
+        sharedUsage.reset(removePersisted: revokePersisted)
         sharedActivity.reset()
         authenticatedUserInfo = nil
         splitUsage.suspend(removePersisted: revokePersisted,
@@ -850,7 +852,7 @@ final class UsageViewModel {
         let wasPolling = refreshTask != nil
         cancelOptimisticTasks()
         sessionGeneration += 1
-        sharedUsage.reset()
+        sharedUsage.reset(removePersisted: revokePersisted)
         sharedActivity.reset()
         authenticatedUserInfo = nil
         cancelDeferredRefreshes()
@@ -1134,7 +1136,7 @@ final class UsageViewModel {
             } else {
                 sharedUsage.acceptPlan(planRes, owner: owner,
                     personalScope: personalScope,
-                    previouslyShared: previouslyShared && !accountSwitched)
+                    previouslyShared: previouslyShared && !accountSwitched, membership: membership)
             }
             if sharedUsage.suppressesLegacyMeter {
                 sharedActivity.bind(sharedUsage.mode == .sharedWeekly ? owner : nil)
@@ -2101,6 +2103,15 @@ final class UsageViewModel {
         defaults.set(style.rawValue, for: .jumpGlyphStyle)
     }
 
+    func setShowsAllowanceHistory(_ enabled: Bool) {
+        showsAllowanceHistory = enabled
+        defaults.set(enabled, for: .showsAllowanceHistory)
+    }
+
+    var allowanceHistoryTimeZone: TimeZone {
+        recentUsageTimeZone == .utc ? TimeZone(secondsFromGMT: 0)! : .current
+    }
+
     func setWeeklyChartEnabled(_ enabled: Bool) {
         weeklyChartEnabled = enabled
         defaults.set(enabled, for: .weeklyChartEnabled)
@@ -2278,6 +2289,7 @@ final class UsageViewModel {
         {
             jumpGlyphStyle = style
         }
+        showsAllowanceHistory = defaults.object(for: .showsAllowanceHistory) as? Bool ?? false
         if let val = defaults.object(for: .weeklyChartEnabled) as? Bool {
             weeklyChartEnabled = val
         }

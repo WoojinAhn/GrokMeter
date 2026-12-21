@@ -95,6 +95,10 @@ enum SettingsCardFactory {
     /// partially swallowed (#101); hard anchors make the padding and the
     /// row's fitting height deterministic.
     static func makeCardRow(title: String, caption: String? = nil, control: NSView) -> NSView {
+        makeCardRow(title: title, captionLabel: caption.map(makeCaption), control: control)
+    }
+
+    static func makeCardRow(title: String, captionLabel: NSTextField?, control: NSView) -> NSView {
         let titleLabel = NSTextField(labelWithString: title)
         titleLabel.font = .systemFont(ofSize: 13)
         titleLabel.textColor = .labelColor
@@ -103,9 +107,7 @@ enum SettingsCardFactory {
         textStack.orientation = .vertical
         textStack.alignment = .leading
         textStack.spacing = 3
-        if let caption {
-            textStack.addArrangedSubview(makeCaption(caption))
-        }
+        if let captionLabel { textStack.addArrangedSubview(captionLabel) }
 
         control.setContentHuggingPriority(.required, for: .horizontal)
         control.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -119,7 +121,7 @@ enum SettingsCardFactory {
 
         // Captioned rows breathe a little more — a wrapped caption against
         // a 10 pt bottom edge reads cramped (#101).
-        let vPad: CGFloat = caption == nil ? 10 : 12
+        let vPad: CGFloat = captionLabel == nil ? 10 : 12
         NSLayoutConstraint.activate([
             textStack.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 14),
             textStack.topAnchor.constraint(equalTo: host.topAnchor, constant: vPad),

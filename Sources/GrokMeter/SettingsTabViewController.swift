@@ -50,9 +50,10 @@ final class SettingsTabViewController: NSTabViewController {
         usageVC.updateUI()
     }
 
-    func showRecentUsage() {
+    func showRecentUsage(focusHistory: Bool = false) {
         guard let index = tabViewItems.firstIndex(where: { $0.viewController === usageVC }) else { return }
         selectedTabViewItemIndex = index
+        if focusHistory { usageVC.focusAllowanceHistory() }
     }
 
     // MARK: - Helpers

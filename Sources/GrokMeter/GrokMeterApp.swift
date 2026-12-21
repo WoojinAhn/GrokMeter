@@ -62,7 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 validityPersistence: .preferences(domain: Bundle.main.bundleIdentifier ?? "com.woojin.CursorMeter")
             ), notificationManager: manager,
                 splitUsage: SplitUsageController(apiClient: apiClient, store: CycleUsageStore(fileURL: amountURL)),
-                sharedUsage: SharedUsageController(provider: GrokSharedAPIClient()),
+                sharedUsage: SharedUsageController(provider: GrokSharedAPIClient(),
+                    historyStore: AllowanceHistoryStore(defaults: .standard)),
                 sharedActivity: SharedActivityController(provider: GrokSharedActivityAPIClient()),
                 splitAlertStore: SplitUsageAlertStore(directory: SplitUsageAlertStore.applicationDirectory),
                 ideDisplayName: IDEIdentity.displayName(at: ideAppURL()))
@@ -264,7 +265,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private var sharedPresentation: SharedUsagePresentation? {
         guard viewModel.authState == .loggedIn, viewModel.sharedUsage.suppressesLegacyMeter else { return nil }
-        return SharedUsagePresentation(mode: viewModel.sharedUsage.mode, snapshot: viewModel.sharedUsage.snapshot, paidReset: viewModel.sharedActivity.paidReset)
+        return SharedUsagePresentation(mode: viewModel.sharedUsage.mode, snapshot: viewModel.sharedUsage.snapshot,
+            paidReset: viewModel.sharedActivity.paidReset, at: viewModel.sharedUsage.historyAsOf)
     }
 
     func currentStatusImage(activeJump: ActiveJump?) -> NSImage {
@@ -358,6 +360,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     // MARK: - Popover
 
+    private func openUsage(focusHistory: Bool) {
+        hidePopover()
+        openSettings()
+        (settingsWindow?.contentViewController as? SettingsTabViewController)?.showRecentUsage(focusHistory: focusHistory)
+    }
+
     private func setupPopover() {
         popover = NSPopover()
         popover.behavior = .transient
@@ -367,13 +375,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             viewModel: viewModel,
             onLogin: { [weak self] in self?.showLogin() },
             onSettings: { [weak self] in self?.hidePopover(); self?.openSettings() },
-            onRecentUsage: { [weak self] in
-                guard let self else { return }
-                self.hidePopover()
-                self.openSettings()
-                (self.settingsWindow?.contentViewController as? SettingsTabViewController)?.showRecentUsage()
-            }
+            onRecentUsage: { [weak self] in self?.openUsage(focusHistory: false) }
         )
+        popoverVC.onAllowanceHistory = { [weak self] in self?.openUsage(focusHistory: true) }
         popoverVC.onContentSizeChange = { [weak self] size in
             guard let self else { return }
             // Clamp to non-zero; fittingSize can briefly report zero pre-layout.
@@ -575,6 +579,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     // #54: the settings window is pull-based; this is its only push signal.
     private func observeSettings() {
         withObservationTracking {
+            _ = viewModel.sharedUsage.history
             _ = viewModel.sharedUsage.mode
             _ = viewModel.sharedUsage.snapshot
             _ = viewModel.sharedUsage.detectionError
@@ -714,6 +719,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private func observePopover() {
         withObservationTracking {
+            _ = viewModel.sharedUsage.history
             _ = viewModel.sharedUsage.mode
             _ = viewModel.sharedUsage.snapshot
             _ = viewModel.sharedUsage.detectionError
@@ -741,6 +747,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             _ = viewModel.refreshInterval
             _ = viewModel.weeklyData
             _ = viewModel.weeklyChartAvailable
+            _ = viewModel.showsAllowanceHistory
             _ = viewModel.weeklyChartEnabled
             _ = viewModel.weeklyChartStyle
             _ = viewModel.weeklyChartMetric

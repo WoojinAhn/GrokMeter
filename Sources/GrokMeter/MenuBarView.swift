@@ -57,10 +57,17 @@ final class MenuBarPopoverViewController: NSViewController {
     private let secondaryValue    = NSTextField(labelWithString: "")
 
     // Allocate chart views only when the popover is first opened.
+    var onAllowanceHistory: (() -> Void)?
+    private lazy var chartChoice = NSSegmentedControl(
+        labels: ["Daily activity", "Allowance left"], trackingMode: .selectOne,
+        target: self, action: #selector(chartChanged))
+    private let allowanceChart = AllowanceHistoryView(expanded: false)
     private lazy var weeklyChartContainer = NSView()
     private lazy var weeklyChartView = WeeklyUsageChartView(frame: .zero)
     private var weeklyChartHeightConstraint: NSLayoutConstraint!
     private var weeklyChartTopConstraint: NSLayoutConstraint!
+    private let weeklyStatusRow = NSView()
+    private var weeklyStatusHeight: NSLayoutConstraint!
     private let weeklyStatusLabel = NSTextField(labelWithString: "")
     @MainActor private static let weeklyTimeFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -136,6 +143,24 @@ final class MenuBarPopoverViewController: NSViewController {
         let shared = viewModel.sharedUsage.suppressesLegacyMeter && viewModel.authState == .loggedIn
         widthConstraint?.constant = shared || viewModel.splitUsage.suppressesLegacyMeter ? 300 : 260
         manageCreditsRow.isHidden = !shared || viewModel.sharedUsage.mode != .sharedWeekly
+        let offersChoice = shared && viewModel.sharedUsage.mode == .sharedWeekly && viewModel.weeklyChartEnabled
+        if offersChoice && chartChoice.superview == nil,
+           let index = dataStack.arrangedSubviews.firstIndex(of: allowanceChart) {
+            dataStack.insertArrangedSubview(chartChoice, at: index)
+            chartChoice.widthAnchor.constraint(equalTo: dataStack.widthAnchor).isActive = true
+        } else if !offersChoice {
+            chartChoice.removeFromSuperview()
+        }
+        chartChoice.isHidden = !offersChoice
+        chartChoice.selectedSegment = viewModel.showsAllowanceHistory ? 1 : 0
+        let showsHistory = offersChoice && viewModel.showsAllowanceHistory
+        if showsHistory || !allowanceChart.isHidden {
+            if !showsHistory { allowanceChart.clearSelection() }
+            allowanceChart.update(history: showsHistory ? viewModel.sharedUsage.history : .init(),
+                                  now: viewModel.sharedUsage.historyAsOf, stale: viewModel.sharedUsage.historyIsStale,
+                                  timeZone: viewModel.allowanceHistoryTimeZone)
+        }
+        allowanceChart.isHidden = !showsHistory
         refreshButton.render(
             phase: viewModel.refreshFeedback.phase,
             isReady: viewModel.refreshFeedback.isReady,
@@ -431,6 +456,18 @@ final class MenuBarPopoverViewController: NSViewController {
         // height constraint to 0 (instead of detaching the view) sidesteps
         // an NSStackView/AutoLayout quirk where `fittingSize` keeps caching
         // the inflated value after `removeArrangedSubview`.
+        chartChoice.controlSize = .small
+        chartChoice.segmentDistribution = .fillEqually
+        chartChoice.setAccessibilityLabel("Popover chart")
+        chartChoice.isHidden = true
+        chartChoice.translatesAutoresizingMaskIntoConstraints = false
+        allowanceChart.isHidden = true
+        allowanceChart.onOpenDetails = { [weak self] in
+            guard let self else { return }
+            (self.onAllowanceHistory ?? self.onRecentUsage ?? self.onSettings)()
+        }
+        dataStack.addArrangedSubview(allowanceChart)
+
         weeklyChartContainer.translatesAutoresizingMaskIntoConstraints = false
         weeklyChartView.translatesAutoresizingMaskIntoConstraints = false
         weeklyChartContainer.addSubview(weeklyChartView)
@@ -460,7 +497,18 @@ final class MenuBarPopoverViewController: NSViewController {
             .init(NSLayoutConstraint.Priority.fittingSizeCompression.rawValue - 1),
             for: .horizontal
         )
-        dataStack.addArrangedSubview(weeklyStatusLabel)
+        weeklyStatusRow.isHidden = true
+        weeklyStatusRow.addSubview(weeklyStatusLabel)
+        weeklyStatusLabel.translatesAutoresizingMaskIntoConstraints = false
+        weeklyStatusHeight = weeklyStatusRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 0)
+        NSLayoutConstraint.activate([
+            weeklyStatusHeight,
+            weeklyStatusLabel.centerYAnchor.constraint(equalTo: weeklyStatusRow.centerYAnchor),
+            weeklyStatusLabel.leadingAnchor.constraint(equalTo: weeklyStatusRow.leadingAnchor),
+            weeklyStatusLabel.trailingAnchor.constraint(equalTo: weeklyStatusRow.trailingAnchor),
+            weeklyStatusLabel.topAnchor.constraint(greaterThanOrEqualTo: weeklyStatusRow.topAnchor),
+        ])
+        dataStack.addArrangedSubview(weeklyStatusRow)
 
         // --- Reset date + interval ---
         let bottomRow = NSStackView()
@@ -603,7 +651,8 @@ final class MenuBarPopoverViewController: NSViewController {
     // MARK: - Apply state
 
     private func applySharedData() {
-        let presentation = SharedUsagePresentation(mode: viewModel.sharedUsage.mode, snapshot: viewModel.sharedUsage.snapshot, paidReset: viewModel.sharedActivity.paidReset)
+        let presentation = SharedUsagePresentation(mode: viewModel.sharedUsage.mode, snapshot: viewModel.sharedUsage.snapshot,
+            paidReset: viewModel.sharedActivity.paidReset, at: viewModel.sharedUsage.historyAsOf)
         nameLabel.stringValue = viewModel.authenticatedUserInfo?.name ?? "Account"
         emailLabel.stringValue = viewModel.authenticatedUserInfo?.email ?? ""
         let sharedWeekly = viewModel.sharedUsage.mode == .sharedWeekly
@@ -621,7 +670,7 @@ final class MenuBarPopoverViewController: NSViewController {
         progressRow.isHidden = true
         secondaryRow.isHidden = true
         splitRows.isHidden = false
-        splitPoolRows[0].update(presentation.weekly, outer: true)
+        splitPoolRows[0].update(presentation.weekly, outer: true, labelsUsed: !allowanceChart.isHidden)
         splitPoolRows[1].update(presentation.credit, outer: false)
         splitPoolRows[1].isHidden = !presentation.showsPrepaidCredit
         splitMeter.image = CircularProgressIcon.makeDualPercentImage(
@@ -634,7 +683,6 @@ final class MenuBarPopoverViewController: NSViewController {
         splitDetailLabel.stringValue = (presentation.detailLines + [presentation.status].compactMap { $0 }).joined(separator: "\n")
         splitDetailLabel.isHidden = splitDetailLabel.stringValue.isEmpty
         updateWeeklyChart()
-        updateWeeklyStatus()
         resetLabel.stringValue = ""
         resetLabel.toolTip = nil
         syncIntervalPopUp()
@@ -701,8 +749,6 @@ final class MenuBarPopoverViewController: NSViewController {
 
         updateWeeklyChart()
 
-        updateWeeklyStatus()
-
         // Reset
         resetLabel.stringValue = data.resetText ?? ""
         resetLabel.toolTip = data.resetAbsoluteText
@@ -711,8 +757,18 @@ final class MenuBarPopoverViewController: NSViewController {
         syncIntervalPopUp()
     }
 
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        allowanceChart.clearSelection()
+    }
+
+    @objc private func chartChanged() {
+        viewModel.setShowsAllowanceHistory(chartChoice.selectedSegment == 1)
+        updateUI()
+    }
+
     private func updateWeeklyChart() {
-        if viewModel.weeklyChartEnabled,
+        if allowanceChart.isHidden, viewModel.weeklyChartEnabled,
            viewModel.displayedWeeklyChartAvailable,
            let weekly = viewModel.displayedWeeklyData, weekly.count == 7
         {
@@ -728,8 +784,9 @@ final class MenuBarPopoverViewController: NSViewController {
 
     }
 
-    private func updateWeeklyStatus() {
-        weeklyStatusLabel.isHidden = true
+    private func updateWeeklyStatus(dailyVisible: Bool) {
+        weeklyStatusRow.isHidden = true
+        guard allowanceChart.isHidden else { return }
         weeklyStatusLabel.textColor = CircularProgressIcon.warnColor
         guard viewModel.authState == .loggedIn else { return }
         switch viewModel.displayedWeeklyChartStatus {
@@ -757,9 +814,16 @@ final class MenuBarPopoverViewController: NSViewController {
             weeklyStatusLabel.stringValue = "Daily activity · UTC" + (hasUnknown ? " · Values unavailable" : "")
             weeklyStatusLabel.toolTip = "Seven UTC calendar days, including today. A question mark means the reported value is unavailable."
         case .hidden:
-            return
+            guard !chartChoice.isHidden else { return }
+            weeklyStatusLabel.stringValue = "Waiting for daily activity · UTC"
+            weeklyStatusLabel.textColor = .secondaryLabelColor
+            weeklyStatusLabel.toolTip = nil
         }
+        let empty = !chartChoice.isHidden && !dailyVisible
+        weeklyStatusHeight?.constant = empty ? allowanceChart.intrinsicContentSize.height : 0
+        weeklyStatusLabel.alignment = empty ? .center : .left
         weeklyStatusLabel.isHidden = false
+        weeklyStatusRow.isHidden = false
     }
 
     private func setWeeklyChartVisible(_ visible: Bool) {
@@ -770,7 +834,9 @@ final class MenuBarPopoverViewController: NSViewController {
         guard let heightConstraint = weeklyChartHeightConstraint,
               let topConstraint = weeklyChartTopConstraint
         else { return }
-        heightConstraint.constant = visible ? 76 : 0
+        updateWeeklyStatus(dailyVisible: visible)
+        let dailyHeight = allowanceChart.intrinsicContentSize.height - weeklyStatusLabel.intrinsicContentSize.height
+        heightConstraint.constant = visible ? (chartChoice.isHidden ? 76 : dailyHeight) : 0
         topConstraint.constant = visible ? 4 : 0
         weeklyChartView.isHidden = !visible
         weeklyChartContainer.invalidateIntrinsicContentSize()
@@ -1088,13 +1154,13 @@ private final class SplitPoolRow: NSStackView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("use init()") }
 
-    func update(_ reading: SharedUsagePresentation.Reading, outer: Bool) {
+    func update(_ reading: SharedUsagePresentation.Reading, outer: Bool, labelsUsed: Bool = false) {
         titleLabel.stringValue = reading.title
         marker.image = NSImage(systemSymbolName: outer ? "circle" : "circle.fill", accessibilityDescription: nil)
-        valueLabel.stringValue = reading.percentText
+        valueLabel.stringValue = reading.percentText + (labelsUsed && reading.percent != nil ? " used" : "")
         amountLabel.stringValue = reading.detail
         amountLabel.isHidden = false
-        setAccessibilityLabel("\(outer ? "Outer" : "Center"): \(reading.title) \(reading.percentText) · \(reading.accessibilityDetail)")
+        setAccessibilityLabel("\(outer ? "Outer" : "Center"): \(reading.title) \(valueLabel.stringValue) · \(reading.accessibilityDetail)")
     }
 
     func update(_ pool: SplitPoolPresentation, todayPoints: Double? = nil) {
