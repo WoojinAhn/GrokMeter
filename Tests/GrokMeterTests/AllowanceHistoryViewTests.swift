@@ -53,7 +53,7 @@ final class AllowanceHistoryViewTests: XCTestCase {
     }
 
     func testResetIsSeparateFromFirstReadingAfterGapAndSameWeekIncrease() throws {
-        let readings = history([(72 + 1 / 60, 88), (37, 4), (13, 48), (1, 24)])
+        let readings = history([(72.0 + 1.0 / 60.0, 88), (37, 4), (13, 48), (1, 24)])
         let (view, plot) = try makeChart(readings, expanded: true)
         XCTAssertNil(view.subviews.first { $0 is NSButton })
         try key("\u{f72b}", in: plot) // End
